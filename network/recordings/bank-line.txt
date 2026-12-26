@@ -1,0 +1,38 @@
+05:10:53.015  payment company  0800 are you there?
+05:10:53.015  bank             0810 yes
+05:10:53.025  payment company  0200 sale            VITT3BNAYKGY  $1.00  card ...4444  locked PIN 4CD0140767A44C6DD88BD21EF0AA026C
+05:10:53.026  bank             0210 sale answer     VITT3BNAYKGY  code 00
+05:10:58.026  payment company  0800 are you there?
+05:10:58.026  bank             0810 yes
+05:10:58.039  payment company  0200 sale            XRO3FJ3MV6PR  $1.00  card ...1111  no PIN, the card checked it
+05:10:58.039  bank             0210 sale answer     XRO3FJ3MV6PR  code 00
+05:11:03.040  payment company  0800 are you there?
+05:11:03.040  bank             0810 yes
+05:11:03.047  payment company  0200 sale            D5RBNNFQHY5E  $1.00  card ...4444  locked PIN 2035AAA5E8900B8D69AEEE0F4C2F94ED
+05:11:03.047  bank             0210 sale answer     D5RBNNFQHY5E  code 00
+05:11:08.050  payment company  0800 are you there?
+05:11:08.051  bank             0810 yes
+05:11:08.059  payment company  0200 sale            SP27PJZSLOWX  $1.00  card ...1111  no PIN, the card checked it
+05:11:08.060  bank             0210 sale answer     SP27PJZSLOWX  code 00
+05:11:13.060  payment company  0800 are you there?
+05:11:13.060  bank             0810 yes
+05:11:13.067  payment company  0200 sale            Q5SAWTR3BD4T  $1.00  card ...4444  locked PIN AD5E544D583E93D1F483937BEB4EBC60
+05:11:13.068  bank             0210 sale answer     Q5SAWTR3BD4T  code 00
+05:11:18.068  payment company  0800 are you there?
+05:11:18.078  payment company  0200 sale            BV5D7PAVCZLT  $1.00  card ...1111  no PIN, the card checked it
+05:11:21.071  payment company  0800 are you there?
+05:11:24.072  payment company  0800 are you there?
+05:11:27.073  payment company  0800 are you there?
+05:11:28.922  bank             0810 yes
+05:11:30.095  payment company  0200 sale            LDB7I62EFKAX  $1.00  card ...1111  no PIN, the card checked it
+05:11:30.096  bank             0210 sale answer     LDB7I62EFKAX  code 00
+05:11:30.097  payment company  0420 cancel          BV5D7PAVCZLT
+05:11:30.098  bank             0430 cancel answer   BV5D7PAVCZLT  code 00
+05:11:35.098  payment company  0800 are you there?
+05:11:35.099  bank             0810 yes
+05:11:35.105  payment company  0200 sale            XI3NWQ72ESCS  $1.00  card ...4444  locked PIN 4CDD0B2A8A550DF280542CE953EA1148
+05:11:35.105  bank             0210 sale answer     XI3NWQ72ESCS  code 00
+05:11:40.106  payment company  0800 are you there?
+05:11:40.106  bank             0810 yes
+05:11:40.118  payment company  0200 sale            H2KMS25JJZ3K  $1.00  card ...1111  no PIN, the card checked it
+05:11:40.119  bank             0210 sale answer     H2KMS25JJZ3K  code 00

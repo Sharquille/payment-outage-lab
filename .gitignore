@@ -1,0 +1,13 @@
+/bin/
+/certs/
+/logs/
+/eve/
+.DS_Store
+# Cisco images, EVE-NG working files and captures stay off GitHub, except the
+# recordings with made-up cards.
+*.qcow2
+*.bin
+*.pcap
+*.pcapng
+!/network/recordings/*.pcap
+/data/

@@ -1,0 +1,20 @@
+{"time":"2026-12-26T05:10:53.025939985Z","level":"INFO","msg":"sale answered","part":"bank","sale":"VITT3BNAYKGY","terminal":"STORE001","code":"00","cents":100,"balance":9930200,"pin":"checked by bank","saved":false}
+{"time":"2026-12-26T05:10:58.03980822Z","level":"INFO","msg":"sale answered","part":"bank","sale":"XRO3FJ3MV6PR","terminal":"STORE001","code":"00","cents":100,"balance":9924300,"pin":"checked by card","saved":false}
+{"time":"2026-12-26T05:11:03.047895499Z","level":"INFO","msg":"sale answered","part":"bank","sale":"D5RBNNFQHY5E","terminal":"STORE001","code":"00","cents":100,"balance":9930100,"pin":"checked by bank","saved":false}
+{"time":"2026-12-26T05:11:08.059896254Z","level":"INFO","msg":"sale answered","part":"bank","sale":"SP27PJZSLOWX","terminal":"STORE001","code":"00","cents":100,"balance":9924200,"pin":"checked by card","saved":false}
+{"time":"2026-12-26T05:11:13.068214327Z","level":"INFO","msg":"sale answered","part":"bank","sale":"Q5SAWTR3BD4T","terminal":"STORE001","code":"00","cents":100,"balance":9930000,"pin":"checked by bank","saved":false}
+{"time":"2026-12-26T05:11:28.922422718Z","level":"INFO","msg":"line opened","part":"bank","from":"10.70.1.10:44580"}
+{"time":"2026-12-26T05:11:28.92247745Z","level":"INFO","msg":"line opened","part":"bank","from":"10.70.1.10:44586"}
+{"time":"2026-12-26T05:11:28.922496565Z","level":"INFO","msg":"line opened","part":"bank","from":"10.70.1.10:44590"}
+{"time":"2026-12-26T05:11:28.922506283Z","level":"INFO","msg":"sale answered","part":"bank","sale":"BV5D7PAVCZLT","terminal":"STORE001","code":"00","cents":100,"balance":9924100,"pin":"checked by card","saved":false}
+{"time":"2026-12-26T05:11:28.922542931Z","level":"WARN","msg":"reply not sent","part":"bank","sale":"BV5D7PAVCZLT","terminal":"STORE001","error":"connection closed"}
+{"time":"2026-12-26T05:11:28.922529055Z","level":"WARN","msg":"reply not sent","part":"bank","sale":"","terminal":"","error":"connection closed"}
+{"time":"2026-12-26T05:11:28.92253709Z","level":"INFO","msg":"line closed","part":"bank","from":"10.70.1.10:53138","reason":"failed to read message length: reading uint16 from reader: EOF"}
+{"time":"2026-12-26T05:11:28.922557207Z","level":"INFO","msg":"line closed","part":"bank","from":"10.70.1.10:44580","reason":"failed to read message length: reading uint16 from reader: EOF"}
+{"time":"2026-12-26T05:11:28.922567126Z","level":"WARN","msg":"reply not sent","part":"bank","sale":"","terminal":"","error":"connection closed"}
+{"time":"2026-12-26T05:11:28.922662833Z","level":"INFO","msg":"line closed","part":"bank","from":"10.70.1.10:44586","reason":"failed to read message length: reading uint16 from reader: EOF"}
+{"time":"2026-12-26T05:11:28.922688721Z","level":"WARN","msg":"reply not sent","part":"bank","sale":"","terminal":"","error":"connection closed"}
+{"time":"2026-12-26T05:11:30.095830927Z","level":"INFO","msg":"sale answered","part":"bank","sale":"LDB7I62EFKAX","terminal":"STORE001","code":"00","cents":100,"balance":9924000,"pin":"checked by card","saved":false}
+{"time":"2026-12-26T05:11:30.098081606Z","level":"INFO","msg":"cancel confirmed","part":"bank","sale":"BV5D7PAVCZLT","terminal":"STORE001","refunded":100}
+{"time":"2026-12-26T05:11:35.105721361Z","level":"INFO","msg":"sale answered","part":"bank","sale":"XI3NWQ72ESCS","terminal":"STORE001","code":"00","cents":100,"balance":9929900,"pin":"checked by bank","saved":false}
+{"time":"2026-12-26T05:11:40.1189261Z","level":"INFO","msg":"sale answered","part":"bank","sale":"H2KMS25JJZ3K","terminal":"STORE001","code":"00","cents":100,"balance":9924000,"pin":"checked by card","saved":false}

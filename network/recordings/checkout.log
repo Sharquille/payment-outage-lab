@@ -1,0 +1,34 @@
+{"time":"2026-12-26T05:10:53.019973987Z","level":"INFO","msg":"sale started","part":"checkout","sale":"VITT3BNAYKGY","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:10:53.02656925Z","level":"INFO","msg":"sale finished","part":"checkout","sale":"VITT3BNAYKGY","terminal":"STORE001","status":"approved","code":"00"}
+VITT3BNAYKGY approved 00
+{"time":"2026-12-26T05:10:58.031785583Z","level":"INFO","msg":"sale started","part":"checkout","sale":"XRO3FJ3MV6PR","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:10:58.04049891Z","level":"INFO","msg":"sale finished","part":"checkout","sale":"XRO3FJ3MV6PR","terminal":"STORE001","status":"approved","code":"00"}
+XRO3FJ3MV6PR approved 00
+{"time":"2026-12-26T05:11:03.042651538Z","level":"INFO","msg":"sale started","part":"checkout","sale":"D5RBNNFQHY5E","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:11:03.048346915Z","level":"INFO","msg":"sale finished","part":"checkout","sale":"D5RBNNFQHY5E","terminal":"STORE001","status":"approved","code":"00"}
+D5RBNNFQHY5E approved 00
+{"time":"2026-12-26T05:11:08.052583021Z","level":"INFO","msg":"sale started","part":"checkout","sale":"SP27PJZSLOWX","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:11:08.060301063Z","level":"INFO","msg":"sale finished","part":"checkout","sale":"SP27PJZSLOWX","terminal":"STORE001","status":"approved","code":"00"}
+SP27PJZSLOWX approved 00
+{"time":"2026-12-26T05:11:13.062683164Z","level":"INFO","msg":"sale started","part":"checkout","sale":"Q5SAWTR3BD4T","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:11:13.069096811Z","level":"INFO","msg":"sale finished","part":"checkout","sale":"Q5SAWTR3BD4T","terminal":"STORE001","status":"approved","code":"00"}
+Q5SAWTR3BD4T approved 00
+{"time":"2026-12-26T05:11:18.070634658Z","level":"INFO","msg":"sale started","part":"checkout","sale":"BV5D7PAVCZLT","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:11:20.070806355Z","level":"WARN","msg":"result unknown, cancelling","part":"checkout","sale":"BV5D7PAVCZLT","terminal":"STORE001","error":"gateway answered 504 Gateway Timeout"}
+{"time":"2026-12-26T05:11:20.073850302Z","level":"WARN","msg":"cancel not confirmed","part":"checkout","sale":"BV5D7PAVCZLT","terminal":"STORE001","error":"gateway answered 504 Gateway Timeout"}
+BV5D7PAVCZLT unknown  cancel saved, will be sent again
+{"time":"2026-12-26T05:11:25.078042948Z","level":"INFO","msg":"sale started","part":"checkout","sale":"65YP5J63INYZ","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:11:25.084026649Z","level":"WARN","msg":"bank unreachable","part":"checkout","sale":"65YP5J63INYZ","terminal":"STORE001"}
+{"time":"2026-12-26T05:11:25.084037018Z","level":"INFO","msg":"sale refused at the checkout","part":"checkout","sale":"65YP5J63INYZ","terminal":"STORE001","status":"offline","reason":"only the bank can check this card's PIN"}
+65YP5J63INYZ offline  only the bank can check this card's PIN
+{"time":"2026-12-26T05:11:30.088058043Z","level":"INFO","msg":"sale started","part":"checkout","sale":"LDB7I62EFKAX","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:11:30.096545711Z","level":"INFO","msg":"sale finished","part":"checkout","sale":"LDB7I62EFKAX","terminal":"STORE001","status":"approved","code":"00"}
+LDB7I62EFKAX approved 00
+{"time":"2026-12-26T05:11:30.098343872Z","level":"INFO","msg":"cancel confirmed","part":"checkout","sale":"BV5D7PAVCZLT","terminal":"STORE001"}
+BV5D7PAVCZLT was to cancel, now cancelled 
+{"time":"2026-12-26T05:11:35.100176893Z","level":"INFO","msg":"sale started","part":"checkout","sale":"XI3NWQ72ESCS","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:11:35.10620082Z","level":"INFO","msg":"sale finished","part":"checkout","sale":"XI3NWQ72ESCS","terminal":"STORE001","status":"approved","code":"00"}
+XI3NWQ72ESCS approved 00
+{"time":"2026-12-26T05:11:40.110700968Z","level":"INFO","msg":"sale started","part":"checkout","sale":"H2KMS25JJZ3K","terminal":"STORE001","cents":100}
+{"time":"2026-12-26T05:11:40.119426566Z","level":"INFO","msg":"sale finished","part":"checkout","sale":"H2KMS25JJZ3K","terminal":"STORE001","status":"approved","code":"00"}
+H2KMS25JJZ3K approved 00

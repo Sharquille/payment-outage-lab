@@ -1,0 +1,157 @@
+// Package bank is a pretend card issuer: it holds accounts, checks PINs and
+// cards, approves or declines sales, and undoes a charge when a cancel arrives.
+package bank
+
+import (
+	"crypto/subtle"
+	"fmt"
+	"sync"
+
+	"payment-outage-lab/cardmsg"
+	"payment-outage-lab/chip"
+)
+
+const maxWrongPINs = 3
+
+// Account is one customer's card at the bank.
+type Account struct {
+	Number  string `json:"number"`
+	Cents   int64  `json:"cents"`
+	PIN     string `json:"pin"`
+	ChipKey []byte `json:"chip_key"`
+}
+
+// Request is one sale as the bank sees it, with the PIN already unlocked.
+type Request struct {
+	Terminal, ID, Card string
+	Cents              int64
+	PIN                string // empty if the chip checked it
+	Proof              chip.Proof
+	Saved              bool // the card approved it offline, earlier
+}
+
+type account struct {
+	Account
+	wrongPINs int
+}
+
+type saleKey struct{ terminal, id string }
+
+type sale struct {
+	card      string
+	amount    int64
+	code      string
+	approval  string
+	cancelled bool
+}
+
+// Ledger keeps balances and past sales in memory.
+type Ledger struct {
+	mu        sync.Mutex
+	accounts  map[string]*account
+	sales     map[saleKey]*sale
+	approvals int
+}
+
+func NewLedger(accounts []Account) *Ledger {
+	l := &Ledger{accounts: map[string]*account{}, sales: map[saleKey]*sale{}}
+	for _, a := range accounts {
+		l.accounts[a.Number] = &account{Account: a}
+	}
+	return l
+}
+
+// Balance returns a card's balance in cents.
+func (l *Ledger) Balance(card string) int64 {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if a := l.accounts[card]; a != nil {
+		return a.Cents
+	}
+	return 0
+}
+
+// Charge takes the money at most once per terminal and sale ID. A repeat gets
+// the first answer again.
+func (l *Ledger) Charge(r Request) (code, approval string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	key := saleKey{r.Terminal, r.ID}
+	if s := l.sales[key]; s != nil {
+		switch {
+		case s.cancelled:
+			return cardmsg.InvalidSale, ""
+		case s.card != r.Card || s.amount != r.Cents:
+			return cardmsg.Duplicate, ""
+		}
+		return s.code, s.approval
+	}
+
+	a := l.accounts[r.Card]
+	if a == nil {
+		return cardmsg.UnknownCard, ""
+	}
+	if !cardAgreed(a, r) {
+		// Not recorded, so a forged request can't use up a real sale's ID.
+		return cardmsg.SecurityProblem, ""
+	}
+	s := &sale{card: r.Card, amount: r.Cents}
+	l.sales[key] = s
+	if s.code = a.checkPIN(r); s.code != cardmsg.Approved {
+		return s.code, ""
+	}
+	if a.Cents < r.Cents {
+		s.code = cardmsg.InsufficientFunds
+		return s.code, ""
+	}
+	l.approvals++
+	s.approval = fmt.Sprintf("%06d", l.approvals)
+	a.Cents -= r.Cents
+	return s.code, s.approval
+}
+
+// cardAgreed checks that the card signed this exact sale, and that its answer
+// fits how the sale arrived.
+func cardAgreed(a *account, r Request) bool {
+	want := chip.AskBank
+	if r.Saved {
+		want = chip.ApprovedOffline
+	}
+	return r.Proof.Decision == want &&
+		chip.Verify(a.ChipKey, chip.Sale{ID: r.ID, Terminal: r.Terminal, Cents: r.Cents}, r.Proof)
+}
+
+func (a *account) checkPIN(r Request) string {
+	switch {
+	case r.Proof.PINCheck == chip.PINCheckedHere:
+		return cardmsg.Approved
+	case a.wrongPINs >= maxWrongPINs:
+		return cardmsg.PINBlocked
+	case subtle.ConstantTimeCompare([]byte(r.PIN), []byte(a.PIN)) != 1:
+		a.wrongPINs++
+		return cardmsg.WrongPIN
+	}
+	a.wrongPINs = 0
+	return cardmsg.Approved
+}
+
+// Cancel returns the money if the sale was charged. It also remembers the
+// cancel, so a sale that arrives after its own cancel is refused.
+func (l *Ledger) Cancel(terminal, id string) (refunded int64) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	key := saleKey{terminal, id}
+	s := l.sales[key]
+	if s == nil {
+		l.sales[key] = &sale{cancelled: true}
+		return 0
+	}
+	if !s.cancelled && s.code == cardmsg.Approved {
+		refunded = s.amount
+		l.accounts[s.card].Cents += refunded
+	}
+	s.cancelled = true
+	return refunded
+}

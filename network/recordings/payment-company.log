@@ -1,0 +1,25 @@
+{"time":"2026-12-26T05:10:53.025490152Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"VITT3BNAYKGY","terminal":"STORE001","cents":100,"card":"...4444","saved":false}
+{"time":"2026-12-26T05:10:53.026217449Z","level":"INFO","msg":"bank answered","part":"gateway","sale":"VITT3BNAYKGY","terminal":"STORE001","status":"approved","code":"00"}
+{"time":"2026-12-26T05:10:58.039464333Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"XRO3FJ3MV6PR","terminal":"STORE001","cents":100,"card":"...1111","saved":false}
+{"time":"2026-12-26T05:10:58.040035912Z","level":"INFO","msg":"bank answered","part":"gateway","sale":"XRO3FJ3MV6PR","terminal":"STORE001","status":"approved","code":"00"}
+{"time":"2026-12-26T05:11:03.047624578Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"D5RBNNFQHY5E","terminal":"STORE001","cents":100,"card":"...4444","saved":false}
+{"time":"2026-12-26T05:11:03.048048032Z","level":"INFO","msg":"bank answered","part":"gateway","sale":"D5RBNNFQHY5E","terminal":"STORE001","status":"approved","code":"00"}
+{"time":"2026-12-26T05:11:08.059558869Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"SP27PJZSLOWX","terminal":"STORE001","cents":100,"card":"...1111","saved":false}
+{"time":"2026-12-26T05:11:08.060080875Z","level":"INFO","msg":"bank answered","part":"gateway","sale":"SP27PJZSLOWX","terminal":"STORE001","status":"approved","code":"00"}
+{"time":"2026-12-26T05:11:13.067871031Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"Q5SAWTR3BD4T","terminal":"STORE001","cents":100,"card":"...4444","saved":false}
+{"time":"2026-12-26T05:11:13.068635537Z","level":"INFO","msg":"bank answered","part":"gateway","sale":"Q5SAWTR3BD4T","terminal":"STORE001","status":"approved","code":"00"}
+{"time":"2026-12-26T05:11:18.078070037Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"BV5D7PAVCZLT","terminal":"STORE001","cents":100,"card":"...1111","saved":false}
+{"time":"2026-12-26T05:11:20.070105788Z","level":"WARN","msg":"bank line lost","part":"gateway","error":"line check: message send timeout"}
+{"time":"2026-12-26T05:11:20.07017159Z","level":"WARN","msg":"no answer from bank, result unknown","part":"gateway","sale":"BV5D7PAVCZLT","terminal":"STORE001","error":"connection closed"}
+{"time":"2026-12-26T05:11:20.07361123Z","level":"WARN","msg":"cancel not confirmed","part":"gateway","sale":"BV5D7PAVCZLT","terminal":"STORE001","error":"message never reached the bank"}
+{"time":"2026-12-26T05:11:23.071770489Z","level":"WARN","msg":"bank line down","part":"gateway","error":"line check: message send timeout"}
+{"time":"2026-12-26T05:11:25.08357379Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"65YP5J63INYZ","terminal":"STORE001","cents":100,"card":"...4444","saved":false}
+{"time":"2026-12-26T05:11:25.083586684Z","level":"WARN","msg":"bank unavailable","part":"gateway","sale":"65YP5J63INYZ","terminal":"STORE001","error":"message never reached the bank"}
+{"time":"2026-12-26T05:11:28.922959332Z","level":"INFO","msg":"bank line up","part":"gateway","bank":"10.70.2.10:5001"}
+{"time":"2026-12-26T05:11:30.095427981Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"LDB7I62EFKAX","terminal":"STORE001","cents":100,"card":"...1111","saved":false}
+{"time":"2026-12-26T05:11:30.096108121Z","level":"INFO","msg":"bank answered","part":"gateway","sale":"LDB7I62EFKAX","terminal":"STORE001","status":"approved","code":"00"}
+{"time":"2026-12-26T05:11:30.098192552Z","level":"INFO","msg":"cancel confirmed","part":"gateway","sale":"BV5D7PAVCZLT","terminal":"STORE001"}
+{"time":"2026-12-26T05:11:35.105260949Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"XI3NWQ72ESCS","terminal":"STORE001","cents":100,"card":"...4444","saved":false}
+{"time":"2026-12-26T05:11:35.105955325Z","level":"INFO","msg":"bank answered","part":"gateway","sale":"XI3NWQ72ESCS","terminal":"STORE001","status":"approved","code":"00"}
+{"time":"2026-12-26T05:11:40.118543501Z","level":"INFO","msg":"sale sent to bank","part":"gateway","sale":"H2KMS25JJZ3K","terminal":"STORE001","cents":100,"card":"...1111","saved":false}
+{"time":"2026-12-26T05:11:40.119148081Z","level":"INFO","msg":"bank answered","part":"gateway","sale":"H2KMS25JJZ3K","terminal":"STORE001","status":"approved","code":"00"}
