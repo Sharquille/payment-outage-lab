@@ -25,6 +25,7 @@ func TestBankChecksPINAndBlocksAfterThreeWrong(t *testing.T) {
 	wantStatus(t, l.pay(t, pos.NewSaleID(), bankCard, 1000), pos.Approved)
 	id := pos.NewSaleID()
 	for range 5 { // the same sale again is not another guess
+		l.forget(t)
 		if got := l.payWithPIN(t, id, bankCard, "000000", 1000); got.Code != cardmsg.WrongPIN {
 			t.Fatalf("got %+v, want code %s", got, cardmsg.WrongPIN)
 		}
@@ -124,7 +125,7 @@ func TestCaptureShowsLockedPINOrNone(t *testing.T) {
 	sentPIN := func(card string) (string, []byte, []byte) {
 		wantStatus(t, l.pay(t, pos.NewSaleID(), card, 1000), pos.Approved)
 		raw, body := line.take(), web.take()
-		m := findSale(t, raw)
+		m := findMessage(t, raw, cardmsg.Sale)
 		for name, data := range map[string][]byte{"bank line": raw, "checkout request": body} {
 			if bytes.Contains(data, []byte(pin)) {
 				t.Errorf("the PIN is readable in the %s", name)
@@ -147,8 +148,8 @@ func TestCaptureShowsLockedPINOrNone(t *testing.T) {
 	}
 }
 
-// findSale picks the sale out of a capture, which also holds line checks.
-func findSale(t *testing.T, raw []byte) cardmsg.Message {
+// findMessage picks one message out of a capture, which also holds line checks.
+func findMessage(t *testing.T, raw []byte, kind string) cardmsg.Message {
 	t.Helper()
 	for len(raw) > 2 {
 		size := 2 + int(binary.BigEndian.Uint16(raw))
@@ -160,12 +161,12 @@ func findSale(t *testing.T, raw []byte) cardmsg.Message {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if m.Type == cardmsg.Sale {
+		if m.Type == kind {
 			return m
 		}
 		raw = raw[size:]
 	}
-	t.Fatal("no sale in the capture")
+	t.Fatalf("no %s in the capture", kind)
 	return cardmsg.Message{}
 }
 

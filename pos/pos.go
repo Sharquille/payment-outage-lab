@@ -47,6 +47,7 @@ type SaleRequest struct {
 type CancelRequest struct {
 	ID       string `json:"id"`
 	Terminal string `json:"terminal"`
+	Amount   int64  `json:"amount,omitempty"` // cents, if the checkout still knows
 }
 
 type Result struct {
@@ -91,6 +92,7 @@ type Client struct {
 	Pad        *pinlock.Pad
 	Store      *Store
 	Limits     Limits
+	Settings   SettingsSource
 	Log        *slog.Logger
 
 	mu sync.Mutex
@@ -113,7 +115,8 @@ func (c *Client) Pay(ctx context.Context, id string, card *chip.Chip, pin string
 	if !ValidSaleID(id) || cents < 1 {
 		return Result{}, errors.New("a sale needs an ID of 12 capital letters or digits, and an amount above zero")
 	}
-	if e, ok := c.Store.entries[id]; ok {
+	// Asking again could replace a finished sale's record, or cancel it.
+	if e, ok := c.Store.get(id); ok {
 		return Result{}, fmt.Errorf("sale %s is already on this checkout (%s)", id, e.State)
 	}
 	log := c.Log.With("sale", id, "terminal", c.Terminal)
@@ -121,9 +124,10 @@ func (c *Client) Pay(ctx context.Context, id string, card *chip.Chip, pin string
 
 	sale := chip.Sale{ID: id, Terminal: c.Terminal, Cents: cents}
 	req := SaleRequest{ID: id, Terminal: c.Terminal, Card: card.Number(), Amount: cents}
+	entry := Entry{ID: id, State: Asked, Cents: cents, Last4: last4(req.Card), Since: time.Now().UTC()}
 	var err error
 	if req.Proof, err = card.Start(sale, pin); err != nil {
-		return refused(log, Declined, err)
+		return c.refuse(log, entry, Declined, err)
 	}
 	if card.NeedsBankPIN() {
 		locked, err := c.Pad.Lock(pin, card.Number())
@@ -132,7 +136,6 @@ func (c *Client) Pay(ctx context.Context, id string, card *chip.Chip, pin string
 		}
 		req.PIN = &locked
 	}
-	entry := Entry{ID: id, State: Asked, Cents: cents, Last4: last4(req.Card), Since: time.Now().UTC()}
 	if err := c.Store.put(entry); err != nil {
 		return Result{}, err
 	}
@@ -152,11 +155,17 @@ func (c *Client) Pay(ctx context.Context, id string, card *chip.Chip, pin string
 		log.Warn("bank unreachable")
 		return c.payOffline(log, card, sale, req, entry)
 	}
-	log.Info("sale finished", "status", result.Status, "code", result.Code)
+	log.Info("sale finished", "status", result.Status, "code", result.Code, "approval", result.Approval)
 	if result.Status == Approved {
 		err = card.BankApproved()
 	}
-	return result, errors.Join(err, c.Store.remove(id))
+	return result, errors.Join(err, c.finish(entry, result))
+}
+
+// finish keeps a sale that needs nothing more, for the report.
+func (c *Client) finish(e Entry, r Result) error {
+	e.State, e.Code, e.Reason, e.Approval, e.Sealed = string(r.Status), r.Code, r.Reason, r.Approval, nil
+	return c.Store.put(e)
 }
 
 // payOffline is only used when the bank can't have seen the sale. It keeps the
@@ -166,14 +175,13 @@ func (c *Client) payOffline(log *slog.Logger, card *chip.Chip, sale chip.Sale, r
 	switch {
 	case sale.Cents > c.Limits.PerSale:
 		err = chip.Refusal("too large to sell offline")
-	case c.Store.waitingCents()+sale.Cents > c.Limits.Waiting:
+	case c.Store.WaitingCents()+sale.Cents > c.Limits.Waiting:
 		err = chip.Refusal("too much money is already waiting to be sent")
 	default:
 		req.Proof, err = card.ApproveOffline(sale)
 	}
 	if err != nil {
-		result, err := refused(log, Offline, err)
-		return result, errors.Join(err, c.Store.remove(sale.ID))
+		return c.refuse(log, entry, Offline, err)
 	}
 	req.PIN = nil
 	sealed, err := seal(c.GatewayKey, req)
@@ -184,19 +192,20 @@ func (c *Client) payOffline(log *slog.Logger, card *chip.Chip, sale chip.Sale, r
 	if err := c.Store.put(entry); err != nil {
 		return Result{}, err
 	}
-	log.Info("sale saved", "cents", sale.Cents, "waiting_cents", c.Store.waitingCents())
+	log.Info("sale saved", "cents", sale.Cents, "waiting_cents", c.Store.WaitingCents())
 	return Result{Status: Saved}, nil
 }
 
-// refused turns a card's or the store's refusal into a result. Any other error
+// refuse turns a card's or the store's refusal into a result. Any other error
 // is passed on.
-func refused(log *slog.Logger, status Status, err error) (Result, error) {
+func (c *Client) refuse(log *slog.Logger, entry Entry, status Status, err error) (Result, error) {
 	var reason chip.Refusal
 	if !errors.As(err, &reason) {
-		return Result{}, err
+		return Result{}, errors.Join(err, c.Store.remove(entry.ID))
 	}
 	log.Info("sale refused at the checkout", "status", status, "reason", string(reason))
-	return Result{Status: status, Reason: string(reason)}, nil
+	result := Result{Status: status, Reason: string(reason)}
+	return result, c.finish(entry, result)
 }
 
 // Cancel undoes a sale. If the cancel can't be confirmed now it returns
@@ -207,7 +216,7 @@ func (c *Client) Cancel(ctx context.Context, id string) (Result, error) {
 	if !ValidSaleID(id) {
 		return Result{}, errors.New("sale ID must be 12 capital letters or digits")
 	}
-	entry, ok := c.Store.entries[id]
+	entry, ok := c.Store.get(id)
 	if !ok {
 		entry = Entry{ID: id, Since: time.Now().UTC()}
 	}
@@ -230,7 +239,7 @@ func (c *Client) cancel(ctx context.Context, entry Entry) (Result, error) {
 // and Unknown if the answer was lost; either way the entry stays on the disk.
 func (c *Client) sendCancel(ctx context.Context, e Entry) (Result, error) {
 	log := c.Log.With("sale", e.ID, "terminal", c.Terminal)
-	result, sent, err := c.post(ctx, "/v1/cancels", CancelRequest{e.ID, c.Terminal})
+	result, sent, err := c.post(ctx, "/v1/cancels", CancelRequest{e.ID, c.Terminal, e.Cents})
 	if err != nil {
 		log.Warn("cancel not confirmed", "error", err.Error())
 		if sent {
@@ -239,12 +248,29 @@ func (c *Client) sendCancel(ctx context.Context, e Entry) (Result, error) {
 		return Result{Status: Offline}, nil
 	}
 	log.Info("cancel confirmed")
-	return result, c.Store.remove(e.ID)
+	return result, c.finish(e, result)
+}
+
+// Online reports whether a sale made now would reach the bank. Unlike the rest
+// of Client, it doesn't wait for a sale in progress.
+func (c *Client) Online(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.GatewayURL+"/v1/line", nil)
+	if err != nil {
+		return false
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return resp.StatusCode == http.StatusNoContent
 }
 
 // SendSaved sends every waiting sale and cancel once, oldest first, and returns
 // the ones that are finished. Call it when the line is known to be up. It stops
-// early if the line is down.
+// early if the line goes down, but not if only one of the banks is away.
 func (c *Client) SendSaved(ctx context.Context) ([]Settled, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -265,7 +291,10 @@ func (c *Client) SendSaved(ctx context.Context) ([]Settled, error) {
 		}
 		switch result.Status {
 		case Offline:
-			return done, nil
+			if !c.Online(ctx) {
+				return done, nil
+			}
+			continue
 		case Unknown:
 			continue
 		}
@@ -291,7 +320,7 @@ func (c *Client) sendSale(ctx context.Context, e Entry) (Result, error) {
 		e.State, e.Code, e.Sealed = NotPaid, result.Code, nil
 		return result, c.Store.put(e)
 	}
-	return result, c.Store.remove(e.ID)
+	return result, c.finish(e, result)
 }
 
 func last4(card string) string { return card[len(card)-4:] }

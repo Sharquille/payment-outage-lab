@@ -291,6 +291,8 @@ func TestForgedSalesAreRefused(t *testing.T) {
 		"another card":             func(r *bank.Request) { r.Card = bankCard },
 		"bank skipped":             func(r *bank.Request) { r.Proof = online },
 		"decision rewritten":       func(r *bank.Request) { r.Proof = online; r.Proof.Decision = chip.ApprovedOffline },
+		"counter turned back":      func(r *bank.Request) { r.Proof.Counter = "0000" },
+		"signed amount rewritten":  func(r *bank.Request) { r.Proof.Amount = "000000009900" },
 		"no proof":                 func(r *bank.Request) { r.Proof = chip.Proof{} },
 		"offline proof, sent live": func(r *bank.Request) { r.Saved = false },
 	} {

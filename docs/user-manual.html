@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<!-- The source of user-manual.pdf. To make the PDF, open this file in Chrome,
+     press Print, and choose Save as PDF with background graphics on. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment outage lab: user manual</title>
+<style>
+:root { --ground: #f6c445; --pale: #fdf0c8; --ink: #1d1b16; --soft: #5d594e; --line: #d8d5cc; --good: #0b6b3a; --bad: #b3261e; --link: #0b4fb3; }
+@page { size: Letter; margin: 19mm 19mm 20mm; @bottom-left { content: "Payment outage lab: user manual"; font: 8.5pt "Avenir Next", "Segoe UI", sans-serif; color: #5d594e; } @bottom-right { content: counter(page); font: 8.5pt "Avenir Next", "Segoe UI", sans-serif; color: #5d594e; } }
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font: 10.5pt/1.52 "Avenir Next", "Segoe UI", "Liberation Sans", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@media screen { body { max-width: 178mm; margin: 0 auto; padding: 0 16px; } }
+h1, h2, h3 { line-height: 1.2; break-after: avoid; }
+h2 { font-size: 20pt; margin: 0 0 9pt; padding-top: 3pt; border-top: 5pt solid var(--ground); }
+h3 { font-size: 13pt; margin: 17pt 0 5pt; }
+section { break-before: page; }
+section.flow { break-before: auto; margin-top: 24pt; }
+.tight table { font-size: 9.2pt; line-height: 1.35; margin-bottom: 7pt; }
+.tight td { padding-top: 2pt; padding-bottom: 2pt; }
+.tight h3 { margin-top: 10pt; }
+p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 8pt; padding-left: 17pt; }
+li { margin-bottom: 4pt; break-inside: avoid; }
+a { color: var(--link); text-decoration: none; }
+code { font: 9pt/1.45 ui-monospace, Menlo, Consolas, monospace; background: #f1efe8; padding: 1pt 3.5pt; border-radius: 3pt; overflow-wrap: anywhere; }
+pre { margin: 5pt 0 9pt; padding: 8pt 11pt; background: #f1efe8; border-radius: 6pt; font: 9pt/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+pre code { padding: 0; background: none; font: inherit; }
+table { width: 100%; border-collapse: collapse; margin: 5pt 0 11pt; font-size: 9.7pt; line-height: 1.42; }
+th { text-align: left; font-weight: 600; border-bottom: 1.5pt solid var(--ink); padding: 4pt 10pt 4pt 0; vertical-align: bottom; }
+td { border-bottom: .6pt solid var(--line); padding: 5pt 10pt 5pt 0; vertical-align: top; }
+tr { break-inside: avoid; }
+table { break-inside: avoid; }
+table.long { break-inside: auto; }
+.narrow { width: 66%; margin: 6pt auto 8pt; }
+th:last-child, td:last-child { padding-right: 0; }
+.note { background: var(--pale); border-radius: 7pt; padding: 9pt 13pt; margin: 9pt 0 12pt; break-inside: avoid; }
+.note p:last-child { margin: 0; }
+figure { margin: 9pt 0 12pt; break-inside: avoid; }
+figure img { display: block; width: 100%; border: .8pt solid var(--line); border-radius: 6pt; }
+figure svg { display: block; width: 100%; height: auto; }
+figcaption { font-size: 9pt; color: var(--soft); margin-top: 5pt; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; align-items: start; }
+.keep { break-inside: avoid; }
+.fields code, .fields td:first-child { white-space: nowrap; }
+.snug td { padding-top: 2.6pt; padding-bottom: 2.6pt; }
+.snug .two figure { margin: 0; }
+.box { display: inline-block; width: 9pt; height: 9pt; border: 1.2pt solid #8b877a; border-radius: 2pt; vertical-align: -1pt; }
+.cover { page: cover; break-before: auto; height: 279.3mm; background: var(--ground); padding: 34mm 24mm 22mm; display: flex; flex-direction: column; }
+.cover h1 { font-size: 43pt; line-height: 1.05; margin: 0 0 12pt; letter-spacing: -.5pt; }
+.cover .lead { font-size: 16pt; line-height: 1.4; max-width: 128mm; }
+.cover img { width: 100%; border-radius: 9pt; margin-top: 13mm; }
+.cover .foot { margin-top: auto; font-size: 10.5pt; }
+.toc { list-style: none; padding: 0; margin: 0 0 14pt; font-size: 11.5pt; }
+.toc li { margin: 0; border-bottom: .6pt solid var(--line); }
+.toc a { color: var(--ink); display: flex; justify-content: space-between; padding: 5.2pt 0; }
+svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink); }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>Payment outage lab</h1>
+  <p class="lead">User manual. Learn how a card payment works, then find out why it stopped working.</p>
+  <img src="images/case.png" alt="The lab's page during a case">
+  <p class="foot">Version 0.6.3, December 2026<br>All cards, banks and money in this lab are made up.</p>
+</section>
+
+<section id="contents">
+  <h2>Contents</h2>
+  <ol class="toc">
+    <li><a href="#welcome"><span>Welcome</span><span data-page="welcome">3</span></a></li>
+    <li><a href="#payment"><span>How a card payment works</span><span data-page="payment">4</span></a></li>
+    <li><a href="#where"><span>Choose where to run it</span><span data-page="where">5</span></a></li>
+    <li><a href="#setup"><span>Set it up</span><span data-page="setup">6</span></a></li>
+    <li><a href="#open"><span>Open the lab in EVE-NG</span><span data-page="open">9</span></a></li>
+    <li><a href="#tour"><span>A tour of the page</span><span data-page="tour">10</span></a></li>
+    <li><a href="#first"><span>Your first lesson, step by step</span><span data-page="first">12</span></a></li>
+    <li><a href="#case"><span>How to work a case</span><span data-page="case">13</span></a></li>
+    <li><a href="#files"><span>Logs and settings</span><span data-page="files">14</span></a></li>
+    <li><a href="#packets"><span>Reading packets</span><span data-page="packets">15</span></a></li>
+    <li><a href="#routers"><span>The routers</span><span data-page="routers">16</span></a></li>
+    <li><a href="#list"><span>All lessons and cases</span><span data-page="list">19</span></a></li>
+    <li><a href="#record"><span>Your record, and starting again</span><span data-page="record">20</span></a></li>
+    <li><a href="#trouble"><span>When something doesn't work</span><span data-page="trouble">21</span></a></li>
+    <li><a href="#rules"><span>The rules, and who answers for them</span><span data-page="rules">22</span></a></li>
+    <li><a href="#safe"><span>Safe use, and what is simplified</span><span data-page="safe">23</span></a></li>
+    <li><a href="#quick"><span>Quick reference</span><span data-page="quick">24</span></a></li>
+    <li><a href="#words"><span>Words you will meet</span><span data-page="words">26</span></a></li>
+  </ol>
+  <div class="note"><p><b>In a hurry?</b> Pick your row in <a href="#where">Choose where to run it</a>, follow that one set-up, then do <a href="#first">your first lesson</a>. You can read the rest when you need it.</p></div>
+</section>
+
+<section id="welcome">
+  <h2>Welcome</h2>
+  <p>This lab is a small, complete card payment system: a shop, two internet providers, two routers, a payment company, a switch and two banks. It works. Then you pick a case, and the lab breaks it on purpose. You get the complaint, find the cause, repair it, and explain it to the person who complained.</p>
+  <p>It joins three subjects that are usually taught apart. One wrong line in a router is also a red light on a till, a queue of customers, and money that somebody loses.</p>
+  <h3>Who it is for</h3>
+  <ul>
+    <li><b>Beginners.</b> You need no knowledge of payments, networks or security. The six lessons start from nothing.</li>
+    <li><b>IT and network people</b> who want to know what an outage costs a shop, and how payment messages look on a cable.</li>
+    <li><b>Security people</b> who work, or want to work, with payment companies and banks.</li>
+  </ul>
+  <h3>What you will do</h3>
+  <table>
+    <thead><tr><th>Part</th><th>How many</th><th>What happens</th></tr></thead>
+    <tr><td>Lessons</td><td>6</td><td>Nothing is broken. You read a little, do something on the running system, and answer from what you see.</td></tr>
+    <tr><td>Cases</td><td>22</td><td>Something is broken, exposed or odd. You find out what, and repair it. Each case has four or five hints.</td></tr>
+  </table>
+  <h3>What you need to know about this manual</h3>
+  <ul>
+    <li>It never gives away the answer to a case.</li>
+    <li>Text <code>like this</code> is something to type, or something you will see on the screen. Press Enter after each command.</li>
+    <li>Words in angle brackets, such as <code>&lt;sale ID&gt;</code>, stand for your own value. Leave the brackets out.</li>
+    <li>Commands that start with <code>scripts/</code> only work in the project's folder. To get there, type <code>cd</code> and a space, drag the folder from your file window into the terminal, and press Enter.</li>
+  </ul>
+  <div class="note"><p><b>Don't open the <code>drills</code> folder yet.</b> It holds every answer. Read it when you have finished.</p></div>
+</section>
+
+<section id="payment">
+  <h2>How a card payment works</h2>
+  <p>A card payment is a question: can this card pay this much? It travels through several companies, and the answer comes back the same way, usually in about a second.</p>
+  <figure>
+    <svg viewBox="0 0 700 196" role="img" aria-label="A sale goes from the checkout to the payment company, the switch and the card's bank. The answer comes back the same way.">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1d1b16"/></marker></defs>
+      <g fill="#fdf0c8" stroke="#1d1b16" stroke-width="1.2">
+        <rect x="2" y="52" width="132" height="74" rx="9"/><rect x="190" y="52" width="132" height="74" rx="9"/><rect x="378" y="52" width="132" height="74" rx="9"/><rect x="566" y="52" width="132" height="74" rx="9"/>
+      </g>
+      <g font-size="14" font-weight="600" text-anchor="middle"><text x="68" y="84">Checkout</text><text x="256" y="84">Payment company</text><text x="444" y="84">Switch</text><text x="632" y="84">The card's bank</text></g>
+      <g font-size="11" text-anchor="middle" fill="#5d594e"><text x="68" y="104">asks for the money</text><text x="256" y="104">carries the question</text><text x="444" y="104">finds the right bank</text><text x="632" y="104">says yes or no</text></g>
+      <g stroke="#1d1b16" stroke-width="1.6" fill="none"><path d="M136 78h50" marker-end="url(#a)"/><path d="M324 78h50" marker-end="url(#a)"/><path d="M512 78h50" marker-end="url(#a)"/><path d="M562 102h-50" marker-end="url(#a)"/><path d="M374 102h-50" marker-end="url(#a)"/><path d="M186 102h-50" marker-end="url(#a)"/></g>
+      <text x="350" y="28" font-size="12.5" text-anchor="middle">The question: card, amount, sale ID</text>
+      <text x="350" y="160" font-size="12.5" text-anchor="middle">The answer: a response code, and an auth number if it is yes</text>
+      <text x="350" y="184" font-size="11" text-anchor="middle" fill="#5d594e">Most cases have no switch. There, the payment company talks to the bank directly.</text>
+    </svg>
+  </figure>
+  <h3>Five ideas that explain most cases</h3>
+  <ol>
+    <li><b>One ID follows the sale.</b> Every program writes the same sale ID in its log, so you can follow one sale from end to end.</li>
+    <li><b>The response code says why.</b> <code>00</code> is yes. Anything else is no, with a reason.</li>
+    <li><b>No answer isn't "no".</b> The bank may have taken the money before the line failed. So the checkout sends a cancel, and keeps sending it until the bank confirms.</li>
+    <li><b>The shop can sell without a line, at its own risk.</b> The card approves a small sale itself, and the till sends it later. If the bank then says no, the shop loses that money.</li>
+    <li><b>The PIN never travels in the open between companies.</b> Either the card's chip checks it in the shop, or it is locked up and sent to the bank.</li>
+  </ol>
+  <h3>The test cards</h3>
+  <table>
+    <thead><tr><th>Card</th><th>Number</th><th>What it is for</th></tr></thead>
+    <tr><td>Everyday card</td><td><code>4111 1111 1111 1111</code></td><td>The chip checks the PIN. It can pay small amounts with no line.</td></tr>
+    <tr><td>Bank PIN card</td><td><code>5555 5555 5555 4444</code></td><td>Only the bank can check the PIN, so it always needs a line.</td></tr>
+    <tr><td>Empty card</td><td><code>4000 0000 0000 0002</code></td><td>There is no money in the account.</td></tr>
+  </table>
+  <p>Every PIN is 1234. These are published test numbers, and no real card has them. Three wrong PINs block a card until the next lesson or case.</p>
+</section>
+
+<section id="where">
+  <h2>Choose where to run it</h2>
+  <p>It is the same lab everywhere. The six network cases need the routers, so only the two full labs have them.</p>
+  <table>
+    <thead><tr><th style="width:25%">Choose</th><th style="width:33%">If you want</th><th>You need</th></tr></thead>
+    <tr><td><b>EVE-NG, full</b></td><td>Everything: 6 lessons and 22 cases, on 12 machines with a map</td><td>EVE-NG Pro, 11 GB of free memory on it, your own Cisco CSR1000v image, and Go on your computer</td></tr>
+    <tr><td><b>EVE-NG, small</b></td><td>6 lessons and 16 cases on one machine</td><td>EVE-NG Pro, 2 GB of free memory on it, and Go on your computer</td></tr>
+    <tr><td><b>Docker, full</b></td><td>Everything, on the same 12 machines, in your own browser. The routers are Linux instead of Cisco</td><td>Docker 28 or later, 1 GB of free memory and about 3 GB of disk. It is tested on Linux. Docker Desktop on a Mac, or on Windows with WSL, should work too</td></tr>
+    <tr><td><b>Docker, small</b></td><td>6 lessons and 16 cases in your own browser</td><td>Docker 28 or later</td></tr>
+    <tr><td><b>Your computer</b></td><td>The same, without Docker</td><td>A Mac or Linux, Go 1.27.5 or later, Wireshark, <code>tcpdump</code> and <code>jq</code>. A recent Mac already has the last two</td></tr>
+  </table>
+  <p><b>Not sure?</b> If you have EVE-NG Pro and a Cisco image, use the full lab there. If you don't, use Docker, full.</p>
+  <h3>The full lab's map</h3>
+  <figure>
+    <svg viewBox="0 0 1240 640" role="img" aria-label="The map in EVE-NG: the shop, two internet providers, the payment company, the banks and the switch, and your desk below them">
+      <g stroke-width="2" stroke-dasharray="7 5">
+        <rect x="14" y="20" width="340" height="440" rx="14" fill="#e9f6ee" stroke="#16a34a"/><rect x="368" y="20" width="204" height="440" rx="14" fill="#f0f2f5" stroke="#64748b"/><rect x="586" y="20" width="344" height="440" rx="14" fill="#fcf1e6" stroke="#d97706"/><rect x="944" y="20" width="282" height="440" rx="14" fill="#f3eefd" stroke="#7c3aed"/><rect x="368" y="480" width="562" height="140" rx="14" fill="#eaf0fd" stroke="#2563eb"/>
+      </g>
+      <g font-size="21" font-weight="600"><text x="32" y="54">The shop</text><text x="386" y="54">The internet</text><text x="604" y="54">The payment company</text><text x="962" y="54">The banks and switch</text><text x="386" y="514">Your desk</text></g>
+      <g stroke="#334155" stroke-width="2.4" fill="none"><path d="M95 130 275 250M95 370 275 250M275 250 465 130M275 250 465 370M465 130 755 250M465 370 755 250M755 250V130M660 130H860M755 250H1010M1010 250 1130 130M1010 250H1130M1010 250 1130 370"/></g>
+      <g fill="#fff" stroke="#1d1b16" stroke-width="2">
+        <rect x="32" y="102" width="126" height="56" rx="9"/><rect x="32" y="342" width="126" height="56" rx="9"/><rect x="212" y="222" width="126" height="56" rx="9" fill="#f6c445"/><rect x="402" y="102" width="126" height="56" rx="9"/><rect x="402" y="342" width="126" height="56" rx="9"/><rect x="692" y="222" width="126" height="56" rx="9" fill="#f6c445"/><rect x="592" y="102" width="156" height="56" rx="9"/><rect x="768" y="102" width="154" height="56" rx="9"/><rect x="1062" y="102" width="136" height="56" rx="9"/><rect x="1062" y="222" width="136" height="56" rx="9"/><rect x="1062" y="342" width="136" height="56" rx="9"/><rect x="402" y="534" width="126" height="56" rx="9"/>
+      </g>
+      <g font-size="17" text-anchor="middle"><text x="95" y="136">checkout</text><text x="95" y="376">guest-wifi</text><text x="275" y="256">store-edge</text><text x="465" y="136">provider-a</text><text x="465" y="376">provider-b</text><text x="755" y="256">pay-edge</text><text x="670" y="136">payment-company</text><text x="845" y="136">settings-server</text><text x="1130" y="136">bank</text><text x="1130" y="256">switch</text><text x="1130" y="376">harbour-bank</text><text x="465" y="568">desk</text></g>
+      <g font-size="15" fill="#5d594e"><text x="465" y="180" text-anchor="middle">main line</text><text x="465" y="420" text-anchor="middle">backup line</text><text x="548" y="558">Start here. It reaches every machine over its own</text><text x="548" y="580">cables, so breaking the shop can't lock you out.</text></g>
+    </svg>
+    <figcaption>The two yellow boxes are the routers. The other machines are small Linux systems.</figcaption>
+  </figure>
+</section>
+
+<section id="setup">
+  <h2>Set it up</h2>
+  <p>Get the project first. Download it from GitHub with the green Code button, or:</p>
+  <pre><code>git clone https://github.com/Sharquille/payment-outage-lab.git
+cd payment-outage-lab</code></pre>
+  <p>Then follow one of the five ways below.</p>
+
+  <h3>Your computer</h3>
+  <ol>
+    <li>Install <a href="https://go.dev/dl/">Go</a> and <a href="https://www.wireshark.org">Wireshark</a>.</li>
+    <li>Allow recording. On a Mac, run <b>Install ChmodBPF</b>, which comes in the Wireshark download. On Linux, install <code>tcpdump</code>, <code>tshark</code> and <code>jq</code>, then run <code>sudo setcap cap_net_raw+ep "$(command -v tcpdump)"</code> once.</li>
+    <li>In the project's folder, type:
+    <pre><code>scripts/drills.sh</code></pre></li>
+  </ol>
+  <p>The first start takes a minute. Then the page opens at <code>http://127.0.0.1:8090</code>. Press Ctrl-C in the terminal to stop.</p>
+
+  <h3>Docker, full</h3>
+  <ol>
+    <li>In the project's folder, type this. The first time it builds the machines, which takes a few minutes and needs the internet:
+    <pre><code>scripts/docker.sh start</code></pre></li>
+    <li>Open <code>http://127.0.0.1:8090</code> in your browser.</li>
+    <li>For a terminal on the desk, open a second terminal window and type:
+    <pre><code>docker exec -it -u desk payment-lab-desk sh</code></pre></li>
+  </ol>
+  <p><code>scripts/docker.sh stop</code> stops the lab and keeps your record. <code>scripts/docker.sh remove</code> deletes the lab and your record. Some of its machines get more rights than Docker normally gives, so run it on a computer for practice, not on a server that does real work.</p>
+
+  <h3>Docker, small</h3>
+  <ol>
+    <li>In the project's folder, build the lab. This happens once and needs the internet:
+    <pre><code>docker build --target desk -t payment-lab-desk:0.6.3 .</code></pre></li>
+    <li>Start it:
+    <pre><code>docker run --rm --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.3</code></pre></li>
+    <li>Open <code>http://127.0.0.1:8090</code> in your browser.</li>
+    <li>For a terminal inside the lab, open a second terminal window and type:
+    <pre><code>docker exec -it -u desk payment-lab sh</code></pre></li>
+  </ol>
+  <p>Press Ctrl-C to stop. Docker then throws your progress away, so download your case file first.</p>
+
+  <h3>EVE-NG, small</h3>
+  <p>Follow the steps for the full lab, but skip step 1, and import <code>payment-lab-small-0-6-3.zip</code> in step 5.</p>
+
+  <h3 id="full" style="break-before: page">EVE-NG, full</h3>
+  <p>These steps use <code>eve-ng</code> as the name of your server in <code>ssh</code>. If you haven't set up a name like that, do <a href="#sshname">that part</a> first.</p>
+  <ol>
+    <li>Put your Cisco image on the server, at exactly this place. The lab has no Cisco software in it.
+    <pre><code>/opt/unetlab/addons/qemu/csr1000vng-universalk9.17.03.05-serial/virtioa.qcow2</code></pre>
+    Then type this on the server, so EVE-NG may use it:
+    <pre><code>sudo /opt/unetlab/wrappers/unl_wrapper -a fixpermissions</code></pre></li>
+    <li>On your computer, in the folder above the project, copy the project to the server:
+    <pre><code>scp -r payment-outage-lab eve-ng:</code></pre></li>
+    <li>On the server, build the machines. This takes a few minutes and needs the internet:
+    <pre><code>cd payment-outage-lab
+for app in bank gateway pos switch settings guest isp desk; do
+  docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.3" .
+done</code></pre></li>
+    <li>On your computer, in the project's folder, make the lab files:
+    <pre><code>go run ./cmd/labfile</code></pre></li>
+    <li>In EVE-NG's file list, press Import and choose <code>eve/payment-lab-0-6-3.zip</code> from the project's folder.</li>
+    <li>Open the lab. In the menu on the left, choose More actions, then Start all nodes.</li>
+  </ol>
+  <div class="note"><p><b>Keep the zip files to yourself.</b> They hold the keys to the lab's machines. Each time you run <code>labfile</code>, it makes new keys.</p></div>
+</section>
+
+<section id="open">
+  <h2>Open the lab in EVE-NG</h2>
+  <p>There are two ways, and you can use both at once. The full lab needs about two minutes after you start it, because the routers are slow to wake up. The page waits for them.</p>
+  <h3>On the desk</h3>
+  <p>Click <code>desk</code> on the map. A screen opens with everything on it: the lab's page, Wireshark, a terminal and a text editor. The bar at the bottom opens each one again if you close it.</p>
+  <h3 id="mac">In your own browser</h3>
+  <p>The machines stay in EVE-NG, and you work from your own computer. In the project's folder, type:</p>
+  <pre><code>scripts/eve.sh eve-ng</code></pre>
+  <p>Use your own server's name in place of <code>eve-ng</code>. The page opens in your browser, and the till and the reports work too. Leave the terminal window open while you work, and press Ctrl-C when you're done. The lab in EVE-NG keeps running.</p>
+  <table>
+    <thead><tr><th>What</th><th>Where it is when you use <code>eve.sh</code></th></tr></thead>
+    <tr><td>The page, the till, the reports</td><td>Your own browser</td></tr>
+    <tr><td>Wireshark</td><td>Your own computer. The button on the page downloads the recording, opens it, and keeps a copy in the <code>captures</code> folder</td></tr>
+    <tr><td>Logs, settings, routers</td><td>On the desk. The page shows the command that opens a terminal there, under Look around</td></tr>
+  </table>
+  <p>Everything travels inside your <code>ssh</code> connection. It works over a VPN such as Tailscale, and nobody else on your network can open the pages.</p>
+
+  <h3 id="sshname">Give your server a name</h3>
+  <p>You do this once. <code>eve.sh</code> needs to reach the server without a password.</p>
+  <ol>
+    <li>If you have no key yet, make one. Press Enter at each question:
+    <pre><code>ssh-keygen</code></pre></li>
+    <li>Open the file <code>~/.ssh/config</code> on your computer and add this, with your server's address and your user name on it:
+    <pre><code>Host eve-ng
+  HostName 192.0.2.10
+  User your-name</code></pre></li>
+    <li>Copy your key to the server. It asks for your password one last time:
+    <pre><code>ssh-copy-id eve-ng</code></pre></li>
+    <li>Check it. This should print nothing and ask for nothing:
+    <pre><code>ssh eve-ng true</code></pre></li>
+  </ol>
+</section>
+
+<section id="tour" class="flow snug">
+  <h2>A tour of the page</h2>
+  <p>Everything starts from one page, called Payment drills. The list on the left holds the lessons and cases, and a green dot marks the ones you have solved. Click one to start it. That stops the one before it and puts everything back in order.</p>
+  <figure><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case has just started. The complaint is in the yellow box, with links to the till and its report below it.</figcaption></figure>
+  <table>
+    <thead><tr><th style="width:25%">Part of the page</th><th>What it does</th></tr></thead>
+    <tr><td>First, how urgent is it?</td><td>Choose Now, Today or This week before you dig. The page then says what we would choose, and why.</td></tr>
+    <tr><td>Look around</td><td>Shows every program in this case, whether it is running, and a Restart button for each. It also tells you where the logs and settings are.</td></tr>
+    <tr><td>Packets</td><td>Everything the programs sent each other since the case began. Open it in Wireshark, or download it.</td></tr>
+    <tr><td>Hints</td><td>Four or five for each case and three for each lesson, one at a time, from a gentle push to the full answer. Using them is fine.</td></tr>
+    <tr><td>Check your work</td><td>Asks what you found, then makes test sales to see if your repair works.</td></tr>
+    <tr><td>Your record</td><td>At the top. Lists what you have shown you can do, and lets you download your case file.</td></tr>
+    <tr><td>Surprise me</td><td>At the top. Starts a case and hides its name, because real problems don't come with a title.</td></tr>
+  </table>
+  <h3>The till and the reports</h3>
+  <div class="two">
+    <figure><img src="images/till.png" alt="The practice till after an approved sale"><figcaption>The till. Its light is green while there is a line to the bank.</figcaption></figure>
+    <figure><img src="images/till-report.png" alt="The till's report with one sale opened"><figcaption>The till's report. Click a sale to see its steps and its ID.</figcaption></figure>
+  </div>
+  <figure class="narrow"><img src="images/switch-report.png" alt="The switch report with one sale"><figcaption>The switch report, in lessons and cases that have a switch.</figcaption></figure>
+</section>
+
+<section id="first">
+  <h2>Your first lesson, step by step</h2>
+  <p>Lesson 1 follows one sale through every company. Nothing is broken, so you can't do anything wrong.</p>
+  <ol>
+    <li><b>Start it.</b> In the list on the left, click <b>One sale, from tap to yes</b>. Wait a few seconds until the page shows the lesson.</li>
+    <li><b>Read the first question</b> and choose an answer. If you aren't sure, look at the picture in <a href="#payment">How a card payment works</a>.</li>
+    <li><b>Make a sale.</b> Click <b>Open the till</b>. Type an amount from $10.00 to $49.99: for $12.50, press 1, 2, 5, 0. Click the Everyday card, type 1234 and press OK. The till says Approved.</li>
+    <li><b>Find the sale ID.</b> On the till, click <b>Report</b>, then click your sale. The ID has 12 letters and digits. Copy it.</li>
+    <li><b>Open a terminal in the lab's folder.</b> The command is on the page, under Look around.
+      <ul>
+        <li>On the desk, click Terminal in the bar at the bottom. It is already in the right folder.</li>
+        <li>With <code>eve.sh</code>, type the first command that the page shows, then the second.</li>
+        <li>On your own computer or in Docker, type the <code>cd</code> command that the page shows.</li>
+      </ul></li>
+    <li><b>Follow the sale.</b> Type this, with your own sale ID:
+    <pre><code>../scripts/trace.sh &lt;sale ID&gt; logs/*.log</code></pre>
+    You get a table of everything that the programs did, in the order it happened. The PART column says which program it was. Count the different names.</li>
+    <li><b>Find the auth number.</b> Go back to the page and click <b>Open the switch report</b>. Your sale is there, with its auth number.</li>
+    <li><b>Press Check.</b> Each answer gets <b>Yes</b> or <b>Not yet</b>. If one says Not yet, look at the evidence again and press Check again. You can try as often as you like.</li>
+  </ol>
+  <figure class="narrow"><img src="images/solved.png" alt="The end of lesson 1, with every answer right"><figcaption>When every answer is right, the page explains what you saw.</figcaption></figure>
+  <p>Do the other five lessons in order. Together they give you every tool that the cases ask for.</p>
+</section>
+
+<section id="case">
+  <h2>How to work a case</h2>
+  <p>A case starts with a complaint, not with a fault. The person who complains tells you what they see. They are often wrong about the cause. This order works for every case:</p>
+  <ol>
+    <li><b>Decide how urgent it is.</b> Is money or card data being lost right now? Can a whole group of customers not pay?</li>
+    <li><b>See it for yourself.</b> Open the till and sell something with each card. Which ones fail, and what does the screen say?</li>
+    <li><b>Draw the path.</b> Checkout, payment company, bank. Some cases add a switch, a settings server or the routers.</li>
+    <li><b>Find the first step that goes wrong.</b> Follow one sale by its ID through the logs. The last program that saw it, and the first one that didn't, are the two ends of your problem.</li>
+    <li><b>Prove it.</b> Find the log line or the packet that shows the cause. If you can't point at it, you are still guessing.</li>
+    <li><b>Repair one thing.</b> Change one setting, restart that program on the page, and try again. If it didn't help, put it back before you try something else.</li>
+    <li><b>Press Check.</b> It asks what you found and makes its own test sales. A shortcut that leaves the system unsafe doesn't count.</li>
+    <li><b>Write the update.</b> Two or three sentences to the person who complained: what happened, what it means for them, and what comes next. Then compare it with the example. If you changed a setting, write the change record too.</li>
+  </ol>
+  <div class="note"><p><b>Stuck for ten minutes?</b> Take a hint. The first ones only tell you where to look. Then do the case again another day with Surprise me, without hints.</p></div>
+  <h3>Three habits worth building</h3>
+  <ul>
+    <li><b>Look before you restart.</b> A restart can destroy the evidence.</li>
+    <li><b>Test from both ends.</b> "It works from here" only proves that it works from there.</li>
+    <li><b>Never switch off a security check to make an error go away.</b> The check may be the only part that is right.</li>
+  </ul>
+  <h3>The alarm</h3>
+  <p>After you solve one of six of the cases, the page asks for an alarm: a Wireshark filter that would catch this next time. The lab tests it on your own recording and tells you how many bad sales it caught, and how often it raised a false alarm. A good alarm catches all of the bad and none of the good.</p>
+</section>
+
+<section id="files">
+  <h2>Logs and settings</h2>
+  <p>All of the lab's files are in one folder, called <code>drill-lab</code>. It appears when you start a lesson or a case, and each new one empties it.</p>
+  <table>
+    <thead><tr><th>Folder</th><th>What it holds</th></tr></thead>
+    <tr><td><code>settings</code></td><td>One settings file for each program. This is what you change.</td></tr>
+    <tr><td><code>logs</code></td><td>What each program wrote down, live. One line for each thing it did.</td></tr>
+    <tr><td><code>certs</code></td><td>The certificates and keys.</td></tr>
+    <tr><td><code>packets</code></td><td>What each machine recorded. Full lab only.</td></tr>
+  </table>
+  <h3>Reading logs</h3>
+  <table>
+    <thead><tr><th style="width:52%">Type</th><th>To</th></tr></thead>
+    <tr><td><code>tail logs/bank.log</code></td><td>See the last ten lines of the bank's log</td></tr>
+    <tr><td><code>tail -f logs/payment-company.log</code></td><td>Watch new lines arrive. Ctrl-C stops it</td></tr>
+    <tr><td><code>grep &lt;word&gt; logs/checkout.log</code></td><td>Show only the lines with that word</td></tr>
+    <tr><td><code>tail logs/bank.log | jq .</code></td><td>The same lines, with each field on its own line</td></tr>
+    <tr><td><code>../scripts/trace.sh &lt;sale ID&gt; logs/*.log</code></td><td>Show one sale's journey through every program, as a table</td></tr>
+  </table>
+  <h3>Changing a setting</h3>
+  <ol>
+    <li>In the terminal, open the file:
+    <pre><code>nano settings/payment-company.conf</code></pre></li>
+    <li>Move with the arrow keys and change the line. A line that starts with <code>#</code> is switched off. Remove the <code>#</code> and the space after it to switch the line on.</li>
+    <li>Press Ctrl-O and Enter to save, then Ctrl-X to close.</li>
+    <li>On the page, under Look around, press Restart next to that program. A change only counts after a restart.</li>
+  </ol>
+  <p>On the desk you can also use Text editor, in the bar at the bottom. The files are in <code>/lab/drill-lab/settings</code>.</p>
+  <div class="keep" style="break-before: page">
+  <h3>Getting on a machine</h3>
+  <p>In the full lab, each program has its own machine. From the desk's terminal, type <code>ssh</code> and a name from the map:</p>
+  <pre><code>ssh checkout</code></pre>
+  </div>
+  <p>Type <code>exit</code> to come back. You can also run one command there and come straight back, which is good for testing if one machine can reach another:</p>
+  <pre><code>ssh checkout nc -vz -w 5 10.70.1.10 8443</code></pre>
+  <p>The <code>-w 5</code> makes it give up after 5 seconds. Without it, you can wait for minutes.</p>
+  <table>
+    <thead><tr><th>The answer</th><th>What it usually means</th></tr></thead>
+    <tr><td><code>succeeded</code></td><td>The port is open. It doesn't prove that the program behind it works.</td></tr>
+    <tr><td><code>Connection refused</code></td><td>You reached the machine, but no program is listening there.</td></tr>
+    <tr><td><code>timed out</code></td><td>Something on the way threw your question away.</td></tr>
+  </table>
+</section>
+
+<section id="packets" class="flow">
+  <h2>Reading packets</h2>
+  <p>A packet is one small piece of a conversation between two machines. The lab records them all from the moment a lesson or case starts, and Wireshark shows them. Packets are the best evidence there is: a log says what a program thinks it did, and a packet shows what it sent.</p>
+  <h3>Open a recording</h3>
+  <ol>
+    <li>Do something first, such as one sale. The recording is a copy from the moment you press the button, so press it again after new sales.</li>
+    <li>On the page, under Packets, press <b>Open in Wireshark</b>. In the full lab, first choose the machine next to Recorded at.</li>
+    <li>In Wireshark, click the bar at the top, type a filter and press Enter.</li>
+    <li>Click a row. The panel below shows what is inside it.</li>
+  </ol>
+  <p><b>With Docker</b> there is no such button. Install <a href="https://www.wireshark.org">Wireshark</a> on your computer. Press Download on the page, then open the file from the project's folder, so that Wireshark can read the card messages:</p>
+  <pre><code>scripts/wireshark.sh ~/Downloads/&lt;file&gt;</code></pre>
+  <h3 style="break-before: page">Filters to start with</h3>
+  <table>
+    <thead><tr><th style="width:44%">Filter</th><th>Shows</th></tr></thead>
+    <tr><td><code>card</code></td><td>Every card message between the companies</td></tr>
+    <tr><td><code>card.sale == "&lt;sale ID&gt;"</code></td><td>One sale, from start to end</td></tr>
+    <tr><td><code>card.code != "00"</code></td><td>Every answer that wasn't yes</td></tr>
+    <tr><td><code>card.amount == "$20.00"</code></td><td>Sales of one amount</td></tr>
+    <tr><td><code>tcp.flags.syn == 1</code></td><td>Who tried to connect, and to which port</td></tr>
+    <tr><td><code>tcp.flags.reset == 1</code></td><td>Connections that were refused or cut off</td></tr>
+    <tr><td><code>tls.handshake</code></td><td>Encrypted connections being set up</td></tr>
+    <tr><td><code>http</code></td><td>What the checkout and the payment company say. Only in a recording with keys</td></tr>
+  </table>
+  <h3>With keys, or without</h3>
+  <p><b>Open in Wireshark</b> shows what a stranger on the network would see. The line from the checkout is encrypted, so it looks like noise. <b>Open with the checkout's keys</b> unlocks it. That only works because this practice till writes its keys to a file, which a real till must never do.</p>
+  <h3>What a card message looks like</h3>
+  <p>With the filter <code>card</code>, the Info column shows one sale and its answer like this. The first four digits are the type of message:</p>
+  <pre><code>0200 Sale         $12.50  H2KMS25JJZ3K
+0210 Sale answer  $12.50  H2KMS25JJZ3K  code 00, approved</code></pre>
+  <p>The <a href="#quick">quick reference</a> lists every type and code in the lab.</p>
+</section>
+
+<section id="routers" class="flow">
+  <h2>The routers</h2>
+  <p>Only the full labs have them. <code>store-edge</code> stands in the shop, and <code>pay-edge</code> in front of the payment company. In EVE-NG they run Cisco's own software. In Docker they are Linux, with FRR for the routes and nftables for the firewall, as in many cloud networks.</p>
+  <h3 style="break-before: page">Get on a router</h3>
+  <p>From the desk's terminal:</p>
+  <pre><code>ssh store-edge</code></pre>
+  <table>
+    <thead><tr><th style="width:44%">Type</th><th>To see</th></tr></thead>
+    <tr><td><code>show ip route 10.70.1.10</code></td><td>Which way a packet to the payment company goes</td></tr>
+    <tr><td><code>show ip bgp</code></td><td>Every route the other networks offered, and which one won</td></tr>
+    <tr><td><code>show ip access-lists</code></td><td>What may pass, and how often each rule was used. Cisco only</td></tr>
+    <tr><td><code>show logging</code></td><td>What the router threw away, and other events. Cisco only</td></tr>
+    <tr><td><code>show running-config</code></td><td>All of its settings</td></tr>
+  </table>
+  <p>If a list is long, the space bar shows the next page and <code>q</code> stops. Type <code>exit</code> to go back to the desk.</p>
+  <h3>Change something</h3>
+  <ol>
+    <li>Type <code>configure terminal</code>. The router now expects changes.</li>
+    <li>Type the line you want. To remove a line, type <code>no</code> in front of it.</li>
+    <li>Type <code>end</code>.</li>
+  </ol>
+  <p>A change counts at once, with one exception: after you change which internet line a Cisco router prefers, wait about half a minute.</p>
+  <h3>Firewall rules on a Linux router</h3>
+  <p>In Docker, the rules are in a file. Sign in as <code>root</code> to read or change them, such as with <code>ssh root@store-edge</code>:</p>
+  <table>
+    <thead><tr><th style="width:44%">Type</th><th>To</th></tr></thead>
+    <tr><td><code>nft list ruleset</code></td><td>See what may pass, and how often each rule was used</td></tr>
+    <tr><td><code>nano /etc/nftables.conf</code></td><td>Change the rules</td></tr>
+    <tr><td><code>nft -f /etc/nftables.conf</code></td><td>Load them. Until then, nothing has changed</td></tr>
+  </table>
+  <div class="note"><p><b>You can't break it for good.</b> Every new case puts back what the last one changed. If you have locked yourself out of a router, stop and start it on the map, or stop and start the lab in Docker.</p></div>
+  <h3>Watch one cable</h3>
+  <p>The page records the payment machines that the case uses, and both providers. In EVE-NG you can also right-click any machine on the map and choose Capture. To record one there and open the file on your own computer, type this in the project's folder and press Ctrl-C when you have enough:</p>
+  <pre><code>scripts/packets.sh eve-ng bank</code></pre>
+  <p>To see what a router sends, record the machine at the other end of the cable.</p>
+</section>
+
+<section id="list" class="tight">
+  <h2>All lessons and cases</h2>
+  <p>Do the lessons first, in order. Then the easy cases, and after that whatever you want to get better at.</p>
+  <h3>Lessons</h3>
+  <table>
+    <thead><tr><th style="width:5%"></th><th style="width:36%">Lesson</th><th>What it is about</th></tr></thead>
+    <tr><td><span class="box"></span></td><td>1. One sale, from tap to yes</td><td>Who does what between a tap and an approval</td></tr>
+    <tr><td><span class="box"></span></td><td>2. Read a card message</td><td>Message types, response codes and auth numbers, in Wireshark</td></tr>
+    <tr><td><span class="box"></span></td><td>3. Where the PIN goes</td><td>How a PIN is checked without anyone seeing it</td></tr>
+    <tr><td><span class="box"></span></td><td>4. No answer isn't no</td><td>Cancels, and selling without a line</td></tr>
+    <tr><td><span class="box"></span></td><td>5. Follow the money</td><td>What the banks owe each other at the end of the day</td></tr>
+    <tr><td><span class="box"></span></td><td>6. What a thief wants</td><td>Which card data may be kept, shown and sent</td></tr>
+  </table>
+  <h3>Cases</h3>
+  <table>
+    <thead><tr><th style="width:5%"></th><th style="width:36%">Case</th><th>Track</th><th style="width:13%">Level</th></tr></thead>
+    <tr><td><span class="box"></span></td><td>No card reaches the bank</td><td>Networks and servers</td><td>Easy</td></tr>
+    <tr><td><span class="box"></span></td><td>"It's not us"</td><td>Networks and servers</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>Nobody changed anything</td><td>Networks and servers</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>Only some cards fail</td><td>Payments</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>Where is my money?</td><td>Payments</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>The books don't match</td><td>Payments</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>The auditor's visit</td><td>Security</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>One dollar at a time</td><td>Security</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>Everything works</td><td>Security</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>Refused, then fine</td><td>Terminal settings</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>Refused, then fine, again</td><td>Terminal settings</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>"Just switch the check off"</td><td>Terminal settings</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>Someone else's shop</td><td>The switch</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>Turned away</td><td>The switch</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>Who said no?</td><td>The switch</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>After the tidy-up</td><td>The network, full lab only</td><td>Easy</td></tr>
+    <tr><td><span class="box"></span></td><td>The spare line</td><td>The network, full lab only</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>Back, but slow</td><td>The network, full lab only</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>Ask the guest</td><td>The network, full lab only</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>It connects, then nothing</td><td>The network, full lab only</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>The long way round</td><td>The network, full lab only</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>Six alerts before coffee</td><td>On shift</td><td>Hard</td></tr>
+  </table>
+</section>
+
+<section id="record">
+  <h2>Your record, and starting again</h2>
+  <h3>Keep what you did</h3>
+  <p>The lab remembers what you solved, and the updates, change records and alarms you wrote. Press <b>Your record</b> at the top of the page to see it, and <b>Download your case file</b> to keep it. The case file holds each complaint, its cause, your own words, and where it fits in the lists that security teams use. It is a practice record, not a certificate, and it gives away the answers.</p>
+  <p>Your record isn't shared between versions of the lab. If you use it in EVE-NG and on your own computer, each has its own.</p>
+  <h3>What stops and what stays</h3>
+  <table>
+    <thead><tr><th>When you</th><th>Your record</th><th>The case you were in</th></tr></thead>
+    <tr><td>Stop the lab on your computer with Ctrl-C</td><td>Stays</td><td>Starts again from the beginning</td></tr>
+    <tr><td>Stop <code>eve.sh</code> with Ctrl-C</td><td>Stays</td><td>Stays, because the lab keeps running in EVE-NG</td></tr>
+    <tr><td>Stop the machines in EVE-NG</td><td>Stays</td><td>Starts again from the beginning</td></tr>
+    <tr><td>Choose Wipe on <code>desk</code> in EVE-NG</td><td>Is gone for good</td><td>Is gone</td></tr>
+    <tr><td><code>scripts/docker.sh stop</code></td><td>Stays</td><td>Starts again from the beginning</td></tr>
+    <tr><td><code>scripts/docker.sh remove</code>, or stop the small lab in Docker</td><td>Is gone, unless you downloaded your case file</td><td>Is gone</td></tr>
+  </table>
+  <h3>Start one case again</h3>
+  <p>Click it in the list. Everything is put back, with new amounts and new sale IDs.</p>
+  <h3>Start all over</h3>
+  <p>This moves your record aside, so you can still go back to it.</p>
+  <ul>
+    <li><b>On your computer:</b> stop the lab, type this in the project's folder, and start the lab again:
+    <pre><code>mv drill-progress.json old-progress.json</code></pre></li>
+    <li><b>In EVE-NG:</b> type this in the desk's terminal, then stop <code>desk</code> on the map and start it again:
+    <pre><code>mv /lab/drill-progress.json /lab/old-progress.json</code></pre></li>
+    <li><b>In Docker, full:</b> type the same in the desk's terminal, then <code>scripts/docker.sh stop</code> and <code>scripts/docker.sh start</code>.</li>
+  </ul>
+</section>
+
+<section id="trouble">
+  <h2>When something doesn't work</h2>
+  <p>First make sure it isn't the case. Lesson 1 breaks nothing, so if lesson 1 works, the lab is fine and you have found your fault.</p>
+  <table class="long">
+    <thead><tr><th style="width:42%">What you see</th><th>What to do</th></tr></thead>
+    <tr><td>"port 8080 is already in use", or 8090 or 8092. Docker says "address already in use"</td><td>Another copy of the lab is running on this computer, or another program uses that port. Find its window and stop it.</td></tr>
+    <tr><td>"can't reach eve-ng with ssh"</td><td>Type <code>ssh eve-ng true</code>. If that fails too, check that the server is on, and your VPN if you use one. If it asks for a password, do <a href="#sshname">Give your server a name</a> again.</td></tr>
+    <tr><td>"the lab isn't running"</td><td>In EVE-NG, open the lab and start all the machines.</td></tr>
+    <tr><td>"more than one lab with a desk is running"</td><td>Stop the machines of the other lab in EVE-NG. An older version counts too.</td></tr>
+    <tr><td>"Waiting for the machines"</td><td>Cisco routers take about two minutes. If it takes more than five, check on the map that all 12 machines are running. In Docker it takes seconds. If it doesn't, type <code>scripts/docker.sh stop</code>, then <code>start</code>.</td></tr>
+    <tr><td>A router doesn't start in EVE-NG</td><td>The Cisco image is missing, or in the wrong place. See step 1 of <a href="#full">EVE-NG, full</a>.</td></tr>
+    <tr><td>"The drills program has stopped"</td><td>Wait a few seconds. In EVE-NG it starts again by itself. With <code>eve.sh</code>, check that its terminal window is still open. On your computer, start the lab again.</td></tr>
+    <tr><td>"This part of the lab isn't answering"</td><td>The till and the reports only run during a lesson or a case, so start one. If one is running, restart that part on the page.</td></tr>
+    <tr><td>"Packets aren't being recorded"</td><td>This computer doesn't allow it yet. See step 2 of <a href="#setup">Your computer</a>. Then start the case again.</td></tr>
+    <tr><td>Wireshark opens, but <code>card</code> is red or shows nothing</td><td>Open the recording with the button on the page, or with <code>scripts/wireshark.sh</code>. They load the part that reads card messages. If the page has a list next to Recorded at, choose <code>bank</code> or <code>payment-company</code>.</td></tr>
+    <tr><td>A card says it is blocked</td><td>Three wrong PINs do that, as in real life. Start the lesson or case again for new cards.</td></tr>
+    <tr><td>You repaired it, but Check still says no</td><td>Did you restart the program? Did you save the file? Read the lines marked Not yet: they say what the lab still sees.</td></tr>
+    <tr><td><code>drill-lab</code> doesn't exist</td><td>It appears when you start a lesson or a case. With <code>eve.sh</code> it is on the desk, not on your computer.</td></tr>
+  </table>
+</section>
+
+<section id="rules">
+  <h2>The rules, and who answers for them</h2>
+  <p>Every company that handles card numbers has to follow the card industry's security rules, called PCI DSS. The lab uses version 4.0.1. After you solve a case, the page lists the rules that it touches. These come up most:</p>
+  <table>
+    <thead><tr><th>Rule</th><th>In plain words</th><th>Where you see it</th></tr></thead>
+    <tr><td>3.3.1</td><td>Never keep a PIN, a card code or a full stripe once the bank has answered, not even locked</td><td>No log or report in the lab has a PIN in it. Lessons 3 and 6</td></tr>
+    <tr><td>3.4.1</td><td>On a screen, show no more than the first digits and the last four</td><td>The card column of the switch report</td></tr>
+    <tr><td>4.2.1</td><td>Encrypt card numbers on open networks</td><td>"The auditor's visit"</td></tr>
+    <tr><td>6.5.1</td><td>Approve, test and write down every change to a live system</td><td>The change record, after a case that you repaired</td></tr>
+    <tr><td>10.2.2</td><td>A log line says who, what, when, where, and whether it worked</td><td><code>trace.sh</code> shows the idea for one sale, with a till in place of a person</td></tr>
+    <tr><td>10.4.1</td><td>Look at security logs every day</td><td>"Six alerts before coffee"</td></tr>
+  </table>
+  <h3>The change record</h3>
+  <p>When you have repaired a live system, the page asks for a change record as well as an update. The update is for the person who complained. The change record is for the next person who has to touch that system, and for the auditor. It has six lines: why, what changed, what it does to security, who approved it, how it was tested, and how to get back to a safe state. In an emergency the approval may be a phone call, but it is still written down. Your records go into your case file.</p>
+  <h3>Who answers for what</h3>
+  <table>
+    <thead><tr><th>Who</th><th>Answers for</th></tr></thead>
+    <tr><td>The shop</td><td>Its tills and its own network, and who may touch them. It also keeps a list of which rules it follows itself and which ones the payment company follows for it (12.8.5)</td></tr>
+    <tr><td>The payment company</td><td>Its servers, keys, certificates and logs, and the line to the bank or the switch</td></tr>
+    <tr><td>The switch</td><td>Sending each sale to the right bank, and locking PINs again for that bank</td></tr>
+    <tr><td>The card's bank</td><td>The customer's money, checking the PIN and the card, and the yes or no</td></tr>
+  </table>
+  <p>A shop that pays another company to handle its cards still has to check that the company follows the rules.</p>
+</section>
+
+<section id="safe">
+  <h2>Safe use, and what is simplified</h2>
+  <h3>Use it safely</h3>
+  <ul>
+    <li><b>Never type a real card number or a real PIN into the lab.</b> It writes things down that a real system must never keep.</li>
+    <li><b>Keep it off the internet.</b> The till and the reports have no sign-in. The scripts only open them for your own computer, so leave that as it is.</li>
+    <li><b>Keep the Cisco software inside the lab.</b> Cisco no longer updates this version.</li>
+    <li><b>Only try these skills on systems you own or may test.</b> Looking at other people's traffic, or testing their doors, is against the law in many places.</li>
+  </ul>
+  <h3>What a real payment system does differently</h3>
+  <table>
+    <thead><tr><th>Here</th><th>In real life</th></tr></thead>
+    <tr><td>PIN keys are ordinary files</td><td>They live in sealed machines called HSMs, and nobody can read them</td></tr>
+    <tr><td>You type the PIN on a web page</td><td>A sealed PIN pad locks it at once, and destroys its keys if someone opens it</td></tr>
+    <tr><td>The checkout can hand over its keys, so you can read its traffic</td><td>It must never do that</td></tr>
+    <tr><td>Every machine has a terminal and a packet recorder</td><td>A real payment server has neither</td></tr>
+    <tr><td>The till always says that it read the chip, although you only click a card</td><td>The message also tells contactless, stripe and typed-in numbers apart, and the last two are riskier</td></tr>
+    <tr><td>One message asks for the money and takes it (<code>0200</code>)</td><td>Many networks only ask first (<code>0100</code>), and collect the money later</td></tr>
+    <tr><td>The line to the bank isn't encrypted until you switch it on in a case</td><td>It is encrypted from the first day</td></tr>
+    <tr><td>The banks and the switch forget everything when they restart</td><td>They keep every sale for years</td></tr>
+    <tr><td>The switch only shows what the banks owe each other</td><td>The money really moves, usually a day or more later</td></tr>
+  </table>
+  <p>The lab is a learning project. It isn't certified against PCI DSS or any other payment standard. It practises the rules that a payment fault brings up, and leaves out the yearly assessment, the scans by approved companies and the separate rules for PIN machines. The links to security lists on the page are this project's own reading, and none of those organisations made or approved it.</p>
+</section>
+
+<section id="quick">
+  <h2>Quick reference</h2>
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">Message types</h3>
+      <table>
+        <thead><tr><th>Type</th><th>Meaning</th></tr></thead>
+        <tr><td><code>0200</code></td><td>Sale</td></tr>
+        <tr><td><code>0210</code></td><td>Sale answer</td></tr>
+        <tr><td><code>0220</code></td><td>Saved sale, sent later</td></tr>
+        <tr><td><code>0230</code></td><td>Saved sale answer</td></tr>
+        <tr><td><code>0420</code></td><td>Cancel</td></tr>
+        <tr><td><code>0430</code></td><td>Cancel answer</td></tr>
+        <tr><td><code>0800</code></td><td>Are you there?</td></tr>
+        <tr><td><code>0810</code></td><td>Yes, I am here</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Response codes</h3>
+      <table>
+        <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+        <tr><td><code>00</code></td><td>Approved</td></tr>
+        <tr><td><code>12</code></td><td>The sale was already cancelled</td></tr>
+        <tr><td><code>14</code></td><td>Unknown card</td></tr>
+        <tr><td><code>51</code></td><td>Not enough money</td></tr>
+        <tr><td><code>55</code></td><td>Wrong PIN</td></tr>
+        <tr><td><code>63</code></td><td>Security check failed</td></tr>
+        <tr><td><code>75</code></td><td>PIN blocked after three wrong tries</td></tr>
+        <tr><td><code>91</code></td><td>The bank can't be reached</td></tr>
+        <tr><td><code>92</code></td><td>No route for this card</td></tr>
+        <tr><td><code>94</code></td><td>This sale ID was already used</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="keep">
+  <h3>Ports</h3>
+  <table>
+    <thead><tr><th>Port</th><th>What listens there</th><th>Address in the full lab</th></tr></thead>
+    <tr><td><code>8090</code></td><td>The lab's page</td><td>Only on the desk</td></tr>
+    <tr><td><code>8080</code></td><td>The till and its report</td><td><code>10.50.10.10</code></td></tr>
+    <tr><td><code>8092</code></td><td>The switch report</td><td>Only on the desk's own network</td></tr>
+    <tr><td><code>8443</code></td><td>The payment company</td><td><code>10.70.1.10</code></td></tr>
+    <tr><td><code>8445</code></td><td>The settings server</td><td><code>10.70.1.20</code></td></tr>
+    <tr><td><code>5001</code></td><td>Our bank</td><td><code>10.70.2.10</code></td></tr>
+    <tr><td><code>5010</code></td><td>The switch</td><td><code>10.70.2.20</code></td></tr>
+    <tr><td><code>5003</code></td><td>Harbour Bank</td><td><code>10.70.2.30</code></td></tr>
+  </table>
+  <p>On one computer, every part is at <code>127.0.0.1</code>.</p>
+  </div>
+  <div class="keep" style="break-before: page">
+  <h3>What is in a card message</h3>
+  <table class="fields">
+    <thead><tr><th>Field</th><th>What it is</th><th>Name at work</th><th>Example</th></tr></thead>
+    <tr><td>2</td><td>Card number</td><td>PAN</td><td><code>4111111111111111</code></td></tr>
+    <tr><td>4</td><td>Amount, in cents</td><td>Transaction amount</td><td><code>000000001250</code></td></tr>
+    <tr><td>7</td><td>When it was sent, in UTC</td><td>Transmission date and time</td><td><code>1227025850</code></td></tr>
+    <tr><td>11</td><td>Number of this one message. Every company on the way gives it a new one</td><td>STAN, trace number</td><td><code>000123</code></td></tr>
+    <tr><td>18</td><td>Kind of shop</td><td>MCC</td><td><code>5411</code>, groceries</td></tr>
+    <tr><td>22</td><td>How the card was read</td><td>POS entry mode</td><td><code>051</code>, chip</td></tr>
+    <tr><td>32</td><td>Whose shop it is. Only in cases with a switch</td><td>Acquirer ID</td><td><code>400001</code></td></tr>
+    <tr><td>37</td><td>Sale ID. It stays the same all the way</td><td>RRN</td><td><code>H2KMS25JJZ3K</code></td></tr>
+    <tr><td>38</td><td>The bank's proof that it said yes</td><td>Auth number, approval code</td><td><code>000001</code></td></tr>
+    <tr><td>39</td><td>Yes, or why not</td><td>Response code</td><td><code>00</code></td></tr>
+    <tr><td>41</td><td>The till</td><td>Terminal ID, TID</td><td><code>STORE001</code></td></tr>
+    <tr><td>42, 43</td><td>The shop, and its name and place</td><td>Merchant ID, MID</td><td><code>PRACTICESHOP001</code></td></tr>
+    <tr><td>52</td><td>The locked PIN, if the bank checks it</td><td>PIN block</td><td>16 bytes</td></tr>
+    <tr><td>55</td><td>What the chip said: its signature, its counter and the amount it signed</td><td>EMV data, DE 55</td><td>Open it in Wireshark</td></tr>
+    <tr><td>90</td><td>In a cancel, the message that it undoes</td><td>Original data elements</td><td>Type, trace number, time</td></tr>
+  </table>
+  </div>
+  <div class="keep" style="break-before: page">
+  <h3>Commands in the project's folder</h3>
+  <table>
+    <thead><tr><th style="width:44%">Command</th><th>What it does</th></tr></thead>
+    <tr><td><code>scripts/drills.sh</code></td><td>Runs the lab on this computer</td></tr>
+    <tr><td><code>scripts/docker.sh start</code></td><td>Runs the full lab in Docker. Also <code>stop</code> and <code>remove</code></td></tr>
+    <tr><td><code>scripts/eve.sh &lt;server&gt;</code></td><td>Opens the lab in EVE-NG in this computer's browser</td></tr>
+    <tr><td><code>scripts/till.sh</code></td><td>Only the till, with a line you can cut and mend</td></tr>
+    <tr><td><code>scripts/demo.sh</code></td><td>Shows seven situations in the terminal, in a few seconds</td></tr>
+    <tr><td><code>scripts/packets.sh</code></td><td>Records packets on this computer until you press Ctrl-C</td></tr>
+    <tr><td><code>scripts/packets.sh &lt;server&gt; &lt;machine&gt;</code></td><td>Records one machine in EVE-NG</td></tr>
+    <tr><td><code>scripts/wireshark.sh &lt;file&gt;</code></td><td>Opens a recording so that card messages can be read</td></tr>
+    <tr><td><code>scripts/trace.sh &lt;sale ID&gt; &lt;log files&gt;</code></td><td>Prints one sale's journey</td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="words" class="flow">
+  <h2>Words you will meet</h2>
+  <table class="long">
+    <thead><tr><th style="width:25%">Word</th><th>What it means</th></tr></thead>
+    <tr><td>Acquirer</td><td>The shop's side of a payment. Here, the payment company.</td></tr>
+    <tr><td>Auth number</td><td>The number that proves the bank said yes. Also called an approval code.</td></tr>
+    <tr><td>BGP</td><td>How networks tell each other which addresses they can reach.</td></tr>
+    <tr><td>Certificate</td><td>A file that proves who a machine is, signed by someone you trust.</td></tr>
+    <tr><td>Checkout</td><td>The shop's machine that takes the payment. The till is its screen.</td></tr>
+    <tr><td>Clearing and settlement</td><td>After the sale: the banks work out who owes what, and then the money moves.</td></tr>
+    <tr><td>Firewall</td><td>Rules that decide which packets may pass.</td></tr>
+    <tr><td>ISO 8583</td><td>The format of the messages that card companies send each other.</td></tr>
+    <tr><td>Issuer</td><td>The bank that gave the customer the card.</td></tr>
+    <tr><td>Key check value</td><td>A short fingerprint of a key. Two sides compare it to see if they have the same key, without showing the key.</td></tr>
+    <tr><td>Log</td><td>A file in which a program writes down what it does.</td></tr>
+    <tr><td>Offline sale</td><td>A sale that the card approves by itself while there is no line. The shop carries the risk.</td></tr>
+    <tr><td>On-us</td><td>The shop and the card belong to the same bank's side. In "them-on-us" the card is another bank's, and in "us-on-them" the shop is.</td></tr>
+    <tr><td>Packet</td><td>One small piece of a conversation between two machines.</td></tr>
+    <tr><td>PCI DSS</td><td>The card industry's security rules.</td></tr>
+    <tr><td>Port</td><td>A numbered door on a machine. Each program listens at its own.</td></tr>
+    <tr><td>Reversal</td><td>The trade's word for a cancel: it undoes a sale whose answer never came.</td></tr>
+    <tr><td>Router</td><td>A machine that passes packets from one network to the next.</td></tr>
+    <tr><td>Switch</td><td>In payments, the company that finds the right bank for each card. It isn't a network switch.</td></tr>
+    <tr><td>TLS</td><td>The encryption behind HTTPS. It hides what is sent, and proves who you are talking to.</td></tr>
+  </table>
+  <p>For how the lab is built, and for its limits and test results, see <code>README.md</code> in the project and <code>network/README.md</code> for the network.</p>
+</section>
+</body>
+</html>

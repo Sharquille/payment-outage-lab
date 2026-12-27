@@ -1,0 +1,8 @@
+# Only the support desk gets in, over a network of its own.
+Include /etc/ssh/listen.conf
+HostKey /etc/ssh/host_key
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowTcpForwarding local
+MaxSessions 40

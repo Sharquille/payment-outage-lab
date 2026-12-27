@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment drills</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="style.css">
+<script src="board.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Payment drills</h1>
+  <p id="total"></p>
+  <span class="buttons">
+    <button id="mine">Your record</button>
+    <button id="surprise">Surprise me</button>
+  </span>
+</header>
+<div class="columns">
+  <nav id="list" aria-label="Drills"></nav>
+  <main>
+    <p id="busy" role="status"></p>
+    <p id="problem" role="alert"></p>
+
+    <section id="welcome">
+      <h2>A payment system that breaks on purpose</h2>
+      <p><b>New to card payments?</b> Start with lesson 1. Six short lessons take you from one sale to what a thief would look for. Nothing is broken in them.</p>
+      <p><b>Ready for a real case?</b> Pick a drill. You get the complaint, the way a support desk would hear it. Find the cause, repair it, and check your work.</p>
+      <ol>
+        <li><b>See it for yourself.</b> Open the till and sell something.</li>
+        <li><b>Follow the path.</b> Checkout, payment company, bank. Find the first step that goes wrong.</li>
+        <li><b>Prove it.</b> Read the logs and the packets before you change anything.</li>
+        <li><b>Repair one thing.</b> Edit a settings file, restart that part, and check.</li>
+      </ol>
+      <p>Stuck? Every drill has hints, one at a time. Using them is fine. "Surprise me" picks a drill and hides its name.</p>
+    </section>
+
+    <section id="record" hidden>
+      <h2>Your record</h2>
+      <p id="none">Nothing solved yet. Every lesson and drill you finish adds a skill here.</p>
+      <div id="some">
+        <p>What you have shown you can do:</p>
+        <ul id="skills"></ul>
+        <p>The case file holds each complaint, what it was, the update and the alarm you wrote, and where it sits in the official security lists. It is a practice record, not a certificate, and it gives away the answers.</p>
+        <p><a href="case-file.md" download>Download your case file</a></p>
+      </div>
+      <button id="back">Back</button>
+    </section>
+
+    <article id="drill" hidden>
+      <p id="kind"></p>
+      <h2 id="title"></h2>
+      <blockquote id="complaint"></blockquote>
+      <p id="links"><a id="till" target="_blank" rel="noopener">Open the till</a> <a id="report" target="_blank" rel="noopener">Open its report</a> <a id="switch" target="_blank" rel="noopener">Open the switch report</a></p>
+
+      <section id="urgent">
+        <h3>First, how urgent is it?</h3>
+        <p>Decide before you dig. Is money or card data being lost right now, or can a whole group of customers not pay?</p>
+        <p class="buttons"><button data-level="Now">Now</button> <button data-level="Today">Today</button> <button data-level="This week">This week</button></p>
+        <p id="verdict" role="status"></p>
+      </section>
+
+      <section id="look">
+        <h3>Look around</h3>
+        <p>In a terminal, go to the lab's folder. <b>settings</b> holds what you can change, <b>logs</b> what each part wrote down, and <b>certs</b> the keys.</p>
+        <p id="folder"></p>
+        <p>To change a file, type <code>nano</code> and its name, such as <code>nano settings/bank.conf</code>. Ctrl-O and Enter save it, and Ctrl-X closes it. Then restart that part here.</p>
+        <table id="parts"></table>
+        <details id="machines" hidden>
+          <summary>Get on a machine or a router</summary>
+          <p>Every part runs on its own machine. From the terminal, <code>ssh checkout</code> takes you there, and <code>exit</code> brings you back. <span data-router="cisco">The names are the ones on the EVE-NG map. You can also click a machine on the map.</span></p>
+          <p>The two <span data-router="cisco">Cisco</span><span data-router="linux">Linux</span> routers are <code>ssh store-edge</code>, in the shop, and <code>ssh pay-edge</code>, in front of the payment company. Useful commands there:</p>
+          <table>
+            <tr><th>Command</th><th>What it shows</th></tr>
+            <tr><td><code>show ip route 10.70.1.10</code></td><td>Which way a packet to the payment company goes</td></tr>
+            <tr><td><code>show ip bgp</code></td><td>Every route the other networks announced, and which one won</td></tr>
+            <tr data-router="cisco"><td><code>show ip access-lists</code></td><td>What may pass, and how often each rule was used</td></tr>
+            <tr data-router="cisco"><td><code>show logging</code></td><td>What the router threw away, and other events</td></tr>
+            <tr><td><code>show running-config</code></td><td>All its settings</td></tr>
+            <tr><td><code>configure terminal</code></td><td>Starts a change. <code>no</code> in front of a line removes it, and <code>end</code> stops</td></tr>
+          </table>
+          <div data-router="linux">
+            <p>Those are the routes. The firewall rules belong to Linux itself. For them, type <code>ssh root@store-edge</code> or <code>ssh root@pay-edge</code>:</p>
+            <table>
+              <tr><th>Command</th><th>What it does</th></tr>
+              <tr><td><code>nft list ruleset</code></td><td>Shows what may pass, and how often each rule was used</td></tr>
+              <tr><td><code>nano /etc/nftables.conf</code></td><td>Opens the rules to change them</td></tr>
+              <tr><td><code>nft -f /etc/nftables.conf</code></td><td>Loads the changed rules</td></tr>
+            </table>
+          </div>
+          <p>Every new drill puts the routers back the way they were, so you can't break anything for good.</p>
+        </details>
+      </section>
+
+      <section id="packets">
+        <h3>Packets</h3>
+        <p>Everything the parts have sent each other since the drill began.</p>
+        <p id="where" hidden>
+          <label>Recorded at <select id="at"></select></label>
+        </p>
+        <p id="twice" hidden>A provider passes packets on, so it sees each one twice: coming in, and going out. One that only came in was thrown away there.</p>
+        <p class="buttons">
+          <button data-open="">Open in Wireshark</button>
+          <button data-open="yes">Open with the checkout's keys</button>
+          <a href="packets" download>Download</a>
+          <a href="packets?keys=yes" data-keys="yes" download>Download with keys</a>
+        </p>
+        <p id="saved" role="status"></p>
+        <p id="nobutton" hidden>This lab can't open Wireshark for you. Where a text says Open in Wireshark, press Download. Then open the file from the project's folder on your computer, with its own name in this command: <code>scripts/wireshark.sh ~/Downloads/name.pcap</code></p>
+        <p id="nopackets"></p>
+        <details>
+          <summary>New to Wireshark? Start here</summary>
+          <p>Each row is one packet. Type a filter in the bar at the top and press Enter. Click a row, and the panel below shows what is inside it.</p>
+          <table>
+            <tr><th>Filter</th><th>What it shows</th></tr>
+            <tr><td><code>card</code></td><td>Messages between the payment company and the bank, in plain words</td></tr>
+            <tr><td><code>card.code != "00"</code></td><td>Sales the bank refused</td></tr>
+            <tr><td><code>tcp.flags.syn == 1</code></td><td>Who tried to connect, and to which port</td></tr>
+            <tr><td><code>tcp.flags.reset == 1</code></td><td>Connections that were refused or cut</td></tr>
+            <tr><td><code>tls.handshake</code></td><td>The start of encrypted connections</td></tr>
+            <tr><td><code>http</code></td><td>What the checkout and the payment company say. It only works in a recording with keys</td></tr>
+          </table>
+          <p>The first button shows what a stranger on the network would see. The second unlocks the checkout's HTTPS, which only works because the checkout gave us its keys.</p>
+          <p>If you downloaded a file, <code>card</code> only works after you put <a href="card-messages.lua">this decoder</a> in Wireshark's plugins folder. To find the folder, look in About Wireshark, under Folders.</p>
+        </details>
+      </section>
+
+      <section id="help">
+        <h3>Hints</h3>
+        <ol id="hints"></ol>
+        <button id="hint">Show a hint</button>
+      </section>
+
+      <form id="check">
+        <h3 id="checking">Check your work</h3>
+        <div id="questions"></div>
+        <button class="go">Check</button>
+        <ul id="findings" aria-live="polite"></ul>
+      </form>
+
+      <section id="learned" hidden>
+        <h3 id="ended">Solved. What it was</h3>
+        <p id="cause"></p>
+        <h4>In a real job</h4><p id="work"></p>
+        <h4>In your studies</h4><p id="study"></p>
+        <h4>Say it out loud</h4><p id="explain"></p>
+        <div id="refs">
+          <h4>On the official lists</h4>
+          <ul id="references"></ul>
+        </div>
+        <form id="alarm">
+          <h4>Catch it next time</h4>
+          <p id="wanted"></p>
+          <label>Your Wireshark filter
+            <input id="filter" autocomplete="off" spellcheck="false" maxlength="300">
+          </label>
+          <button>Try it on the recording</button>
+          <p id="score" role="status"></p>
+          <details>
+            <summary>Show an example</summary>
+            <p><code id="example"></code></p>
+            <p id="because"></p>
+          </details>
+        </form>
+        <h4 id="writing">Write the update</h4>
+        <label><span id="write"></span>
+          <textarea id="update" rows="4" maxlength="2000"></textarea>
+        </label>
+        <button id="compare" type="button">Save and compare with an example</button>
+        <blockquote id="tell" hidden></blockquote>
+        <div id="changed" hidden>
+          <h4>Write the change record</h4>
+          <label><span>You changed a live payment system. The card industry's rules (PCI DSS 6.5.1) want this written down every time, so that the next person knows what happened and can undo it. One line for each is enough.</span>
+            <textarea id="change" rows="7" maxlength="2000"></textarea>
+          </label>
+          <button id="keep" type="button">Save in my case file</button>
+          <p id="kept" role="status"></p>
+          <details>
+            <summary>Show an example from another job</summary>
+            <blockquote>Why: the clock of the report server was four minutes slow, so its logs didn't match the others.
+What changed: its time server, from 192.0.2.9 to 192.0.2.5. Nothing else.
+Effect on security: better. Its logs can be used as evidence again.
+Approved by: the head of operations, by phone at 14:10.
+How it was tested, security too: its clock was compared with two other machines, twice, an hour apart. No new port is open.
+How to get back to a safe state: put the old address back and restart the service.</blockquote>
+          </details>
+        </div>
+      </section>
+    </article>
+  </main>
+</div>
+</body>
+</html>

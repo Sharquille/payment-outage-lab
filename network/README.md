@@ -1,74 +1,241 @@
 # The network lab
 
-Eight machines in EVE-NG Pro: a store, two internet providers, and the payment side behind a firewall.
+Twelve machines, in EVE-NG Pro or in [Docker](#in-docker-without-eve-ng): a shop, two internet providers, a payment company behind a firewall, a switch, two banks, and your desk.
 
 ```mermaid
 flowchart LR
-  pos["pos-1<br/>checkout"] --- store["store-edge<br/>Cisco router"]
-  guest["guest-1<br/>guest Wi-Fi"] --- store
-  store --- a["isp-a<br/>main line"]
-  store --- b["isp-b<br/>backup line"]
-  a --- pay["pay-edge<br/>Cisco router and firewall"]
-  b --- pay
-  pay --- gateway["gateway-1<br/>payment company"]
-  pay --- bank["bank-1<br/>bank"]
+  subgraph shop["The shop"]
+    checkout["checkout<br/>10.50.10.10"]
+    guest["guest-wifi<br/>10.50.30.10"]
+    store["store-edge<br/>router"]
+  end
+  subgraph net["The internet"]
+    a["provider-a<br/>main line"]
+    b["provider-b<br/>backup line"]
+  end
+  subgraph company["The payment company"]
+    pay["pay-edge<br/>router and firewall"]
+    gateway["payment-company<br/>10.70.1.10"]
+    settings["settings-server<br/>10.70.1.20"]
+  end
+  subgraph banks["The banks and the switch"]
+    bank["bank<br/>10.70.2.10"]
+    switch["switch<br/>10.70.2.20"]
+    harbour["harbour-bank<br/>10.70.2.30"]
+  end
+  checkout --- store
+  guest --- store
+  store --- a --- pay
+  store --- b --- pay
+  pay --- gateway
+  pay --- settings
+  pay --- bank
+  pay --- switch
+  pay --- harbour
 ```
 
-The checkout makes a $1.00 sale every 5 seconds. The guest machine tries to break in every 10 seconds.
+`desk` isn't in the picture. It has a network of its own to every machine, 10.99.0.0/24, the way a support team does. Breaking the shop's network can't lock you out. The guest's laptop is set up to reach only the desk on it, so it isn't a way around the shop's router.
 
-## Set it up
+## Set it up in EVE-NG
 
-You need EVE-NG Pro, about 9 GB of free memory on it, and your own Cisco image named `csr1000vng-universalk9.17.03.05-serial`. This repo doesn't include Cisco software. The CSR1000v is past Cisco's end of support, so keep it inside the lab.
+You need EVE-NG Pro, about 11 GB of free memory on it, and your own Cisco CSR1000v image, version 17.03.05. This repo doesn't include Cisco software. The CSR1000v is past Cisco's end of support, so keep it inside the lab. On your computer you need Go, for the small lab too, and `ssh`.
 
-1. On the EVE-NG server, from a copy of this repo, build the images:
+Put the Cisco image on the server, at exactly this place:
+
+```text
+/opt/unetlab/addons/qemu/csr1000vng-universalk9.17.03.05-serial/virtioa.qcow2
+```
+
+Then let EVE-NG set its permissions. On the server:
+
+```sh
+sudo /opt/unetlab/wrappers/unl_wrapper -a fixpermissions
+```
+
+The rest takes four steps:
+
+1. On the EVE-NG server, from a copy of this repo, build the images. The first time, the server needs an internet connection:
 
    ```sh
-   for app in bank gateway pos isp guest; do
-     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.4.0" .
+   for app in bank gateway pos switch settings guest isp desk; do
+     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.3" .
    done
    ```
 
 2. On your computer, from the project folder, make the lab files:
 
    ```sh
-   go run ./cmd/labcert && go run ./cmd/labfile
+   go run ./cmd/labfile
    ```
 
-3. In EVE-NG's file manager, import `eve/payment-lab-0-4-0.zip`, open the lab and start all nodes. The routers need about two minutes to boot. Until then the checkout saves up to 5 sales, then reports `offline`.
+3. In EVE-NG's file manager, import `eve/payment-lab-0-6-3.zip`, open the lab and start all the machines.
 
-`eve/payment-lab-small-0-4-0.zip` holds only the checkout, payment company and bank on one shared network. Use it to check the programs without the routers.
+4. Click `desk`. Its screen opens on the lab's page, which waits for the two routers. They need a few minutes to start.
 
-The lab files contain every key in the lab, so git ignores them. Don't share them.
+The lab file holds the keys to its machines, so git ignores it. Don't share it. Every run of `labfile` makes new keys.
 
-## Addresses
+`eve/payment-lab-small-0-6-3.zip` is the lab on one machine, with no routers and no network cases. It needs no Cisco image.
 
-| Machine | Address |
+## In Docker, without EVE-NG
+
+From the project folder, on a computer with Docker 28 or later:
+
+```sh
+scripts/docker.sh start
+```
+
+These are the same machines, cables and addresses, and all 28 lessons and cases. The two routers are the difference:
+
+| | EVE-NG | Docker |
+|---|---|---|
+| The routers | Cisco CSR1000v, from your own image | Linux |
+| Routes | Cisco's commands | [FRR](https://frrouting.org), which takes nearly the same commands: `ssh store-edge` |
+| Firewall rules | Access lists and a zone firewall | nftables, the firewall inside Linux: `ssh root@store-edge` |
+| Ready after | About two minutes | About ten seconds |
+| Your screen | The desk's own, with Wireshark on it | Your own browser. Download the packets to read them |
+
+The page shows the right commands and hints for the routers you have. Cisco is what many job adverts ask for. FRR and nftables are what many cloud and data centre networks run, so neither is second best.
+
+Docker's networks play the part of the switches and cables. Only the desk can be reached from outside them, and only from your own computer, on ports 8090, 8080 and 8092. The desk is also the only machine with a way out to the internet, and the lab doesn't use it. The routers and providers get more rights than a normal container (`SYS_ADMIN`), because FRR doesn't start without them, and the script changes two network settings from a short-lived privileged container. Run it on a computer you use for practice, not on a server that does real work.
+
+This has been tested with Docker 29 on Linux. It should also work with Docker Desktop on a Mac, or on Windows inside WSL, but nobody has tried that yet. The case "Back, but slow" needs a part of Linux called `sch_netem`, which some of those systems leave out.
+
+`scripts/docker.sh stop` stops the lab and keeps your record. `scripts/docker.sh remove` deletes the machines, and your record with them.
+
+## Work at the desk
+
+In EVE-NG, the bar at the bottom of the desk's screen opens the page, Wireshark, a terminal and a text editor. The terminal starts in the lab's folder:
+
+| Folder | What it holds |
 |---|---|
-| pos-1 | 10.50.10.10 |
-| guest-1 | 10.50.30.10 |
-| gateway-1 | 10.70.1.10 |
-| bank-1 | 10.70.2.10 |
-| Provider A links | 203.0.113.0/29 |
-| Provider B links | 198.51.100.0/29 |
+| `settings` | One settings file for each part. A change counts once you restart that part on the page |
+| `logs` | What each part writes down, live |
+| `certs` | The certificates and keys |
+| `packets` | What each machine recorded since the case began |
+
+From the terminal, `ssh checkout` takes you to that machine and `ssh store-edge` to that router. Every name on the map works. You can also click a machine on the map and type there.
+
+To see one cable, right-click a machine in EVE-NG and choose Capture. The page's own recordings cover the payment machines that the case uses and both providers, all at the same moment, so you can compare what left the shop with what arrived.
+
+Every new case puts back what the last one changed on the routers and the providers. If you have locked the desk out of a router, stop that machine in EVE-NG and start it again, or run `scripts/docker.sh stop` and `start`.
+
+## Work from your computer
+
+You can leave the machines in EVE-NG and use the lab in your own browser. From the project folder on your computer:
+
+```sh
+scripts/eve.sh <server>
+```
+
+`<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. If you leave it out, it is `eve-ng`. To set that name up, add this to `~/.ssh/config` on your computer, with your server's address and your user name on it:
+
+```text
+Host eve-ng
+  HostName 192.0.2.10
+  User your-name
+```
+
+Then copy your key to the server, which asks for the password one last time. If you have no key yet, run `ssh-keygen` first:
+
+```sh
+ssh-copy-id eve-ng
+```
+
+`ssh eve-ng true` should now print nothing and ask for nothing. The page, the till and the switch report open at `127.0.0.1`, and only for your computer. The command also prints how to open a terminal on `desk`, where you change settings and reach the routers.
+
+Everything travels inside your `ssh` connection, so it works wherever that does, such as over a VPN. The Wireshark buttons on the page open the recording in Wireshark on your computer, if it is installed, and keep a copy in `captures`. Press Ctrl-C to stop. The lab in EVE-NG keeps running.
 
 ## What may connect
 
 | From | To | Port |
 |---|---|---|
 | Checkout | Payment company | 8443 |
-| Payment company | Bank | 5001 |
+| Checkout | Settings server | 8445, and 8444 for a retired server that one case needs |
+| Payment company | Banks and switch | 5001 to 5010 |
 
-The routers also exchange routes with the providers. Everything else is dropped, except that guests may ping the store router. That ping shows a guest is connected, so a failed attack means it was blocked.
+Other shops reach the payment company over the internet too, so its firewall lets anyone try port 8443. The payment company can ask every checkout for a certificate, but that is off until you switch it on in a security case. The routers also exchange routes with the providers. Everything else is dropped, except that guests may ping the store router. That ping shows a guest is connected, so a failed attack means it was blocked.
 
 Both routers prefer provider A. BGP chooses the line, and BFD checks twice a second that the other end is alive.
 
-## Break it
+## Record packets from your computer
 
-To cut a line, right-click `isp-a` or `isp-b` in EVE-NG and choose Stop. The bank and payment company keep their records in memory, so stopping either one clears its records.
+From the project folder on your computer:
+
+```sh
+scripts/packets.sh <server> bank
+```
+
+`<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. Press Ctrl-C to stop. The recording is saved in `captures` on your computer and opens in Wireshark. Nothing stays on the server except a 10 MB recorder image, which is built the first time.
+
+Any machine that isn't a Cisco router will do. To see what a router sends, record the machine at the other end. The internet providers have two connections, so add `eth1` for the second one.
+
+## Test the lab itself
+
+The tests that solve every case on one computer can also solve them on the machines, with the real routers. Stop any case on the page first. On your computer, build the tests:
+
+```sh
+GOOS=linux GOARCH=amd64 go test -c -o drills.test ./drills
+```
+
+Copy `drills.test` to `/lab/test` on `desk`. Then, on `desk`, from that folder:
+
+```sh
+LAB_DESK=1 ./drills.test -test.parallel 1 -test.v
+```
+
+In the Docker lab, the desk is `payment-lab-desk`, and it is `LAB_DESK=docker`.
 
 ## Test results
 
-Run on 26 December 2026 (UTC) with EVE-NG Pro 7.2.0-18 and version 0.4.0. A second checkout made about three $1.00 sales a second, half of them with the card whose PIN only the bank can check. After every test, the sales the store counted as paid were compared with the sales the bank charged for. They matched every time.
+These are this project's own results, written down after each run.
+
+### Version 0.6
+
+Run on 26 December 2026 (UTC) with EVE-NG Pro 7.2.0-18, two CSR1000v routers and version 0.6.0. A program worked at `desk`, the way a learner does. It started each case, answered its questions, made the repair from the last hint, and pressed Check.
+
+| What was tried | Result |
+|---|---|
+| The 6 lessons and 16 cases that also run on one computer | 22 of 22 solved |
+| The 6 network cases on the Cisco routers | 6 of 6 solved |
+| Checking a case before its repair, or without its answers | Refused, as it should be |
+| All 28, one after another | 8 minutes 20 seconds |
+
+Version 0.6.1 has the hints and start-up fixes that those tests led to. Started from nothing, it was ready in about two minutes. One lesson, one switch case and one network case were solved on it. The small lab has only been tested in Docker, not in EVE-NG.
+
+Version 0.6.2 changes only the map: one set of icons, even spacing, and the desk's own cables hidden. All 28 were solved on it again. `scripts/eve.sh` was then used from another computer over a VPN, to start four of them, solve a lesson and download the packets. It also ran the small lab, in Docker.
+
+Version 0.6.3 closes the gaps that a review of the whole project found. The main ones:
+
+- A guest on the shop's Wi-Fi could reach `checkout` over the desk's own cables. Now only the desk can use them. The fix was tried on the running lab: the guest's request timed out, and the desk could still reach the guest.
+- One sale ID could be used again for another card or amount. The checkout, the payment company and the switch now refuse that.
+- Another website, open in the same browser, could have used the till. The till and the switch report now refuse such requests.
+
+The new drills program solved all 28 again on the real routers, while the other machines still ran 0.6.2. The finished 0.6.3 desk solved the 22 of the small lab in Docker. The full 0.6.3 lab has not been started in EVE-NG yet.
+
+Two things the routers taught us:
+
+- A new route preference doesn't count at once. The router acts on it after about 33 seconds, and `clear ip bgp * soft in` doesn't speed it up.
+- `clear ip bgp *` is no shortcut either. It also makes the router forget the shop's own network, for up to a minute.
+
+The Docker lab came last. All 28 were solved on it with Docker 29.5.2 on Linux, with FRR 10.7.1 and nftables 1.1 on the two routers. It starts in about 4 seconds and uses 160 MB of memory before the first case. Stopping and starting it kept the record, and a start that was interrupted on purpose repaired itself the next time.
+
+Building it, and a last review of everything, found faults that the EVE-NG lab had too:
+
+- In the first case, the last hint corrected the port, but on separate machines the address was wrong as well. Now only the port is.
+- In "The spare line", provider B threw the shop's packets away, although the right answer says that they reach the payment company.
+- "It connects, then nothing" couldn't be played twice within ten minutes after one of its two repairs.
+- Two cases accepted a repair that opened too many ports, or left half of the fault behind.
+- A restarted payment company told the bank to cancel $0.00. The bank gave back the right amount, but the messages didn't add up.
+- Two cards with the same last four digits counted as one card, if they also had the same sale ID.
+- Wireshark showed only the first of two card messages in one packet.
+
+The fixes were tested on the Docker lab. They haven't been run on the Cisco routers yet.
+
+### Versions 0.4.0 and 0.5.0
+
+These versions had nine machines and other names: `pos-1` is now `checkout`, `gateway-1` is `payment-company`, `bank-1` is `bank`, `isp-a` and `isp-b` are `provider-a` and `provider-b`, and `guest-1` is `guest-wifi`.
+
+Run on 26 December 2026 (UTC) with EVE-NG Pro 7.2.0-18 and version 0.4.0, before the practice till was added. A second checkout made about three $1.00 sales a second, half of them with the card whose PIN only the bank can check. After every test, the sales the store counted as paid were compared with the sales the bank charged for. They matched every time.
 
 | What broke | What customers saw | What happened to the money |
 |---|---|---|
@@ -93,9 +260,23 @@ These tests found one fault. When the payment company hung, every customer waite
 | Checkout tries the bank directly | Blocked |
 | Memory on the 64 MB machines | 9 MB or less each |
 
+### With the practice till
+
+Run the same day with version 0.5.0. Sales came from `browser-1`, about two a second while the lines were cut one at a time.
+
+| What was tried | Result |
+|---|---|
+| Main line cut | 12 sales, none failed. The slowest took 1.7 seconds |
+| Both lines cut | The sale in progress was cancelled after 13 seconds. Two small sales were saved. A bank PIN sale and one of $50.01 were refused |
+| Both lines mended | The light turned green and the saved sales were sent within 4 seconds. One was paid. The other, from the empty card, was lost by the store |
+| Time for the light to turn red | About 4 seconds |
+| Store's records against the bank's | 35 paid, 35 charged, matched sale by sale |
+| Guest tries the till | Blocked by `store-edge` |
+| Memory | 5 MB for the checkout |
+
 ## Recordings
 
-`recordings` holds one minute of network traffic and the three logs from the same minute. The main line was cut at 05:11:03, and the bank was frozen from 05:11:17 to 05:11:29.
+`recordings` holds 47 seconds of network traffic and the three logs from the same time. The main line was cut at 05:11:03, and the bank was frozen from 05:11:17 to 05:11:29.
 
 | File | What it shows |
 |---|---|

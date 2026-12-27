@@ -11,3 +11,8 @@
 *.pcapng
 !/network/recordings/*.pcap
 /data/
+/captures/
+/drill-lab/
+/drill-progress.json
+/old-progress.json
+/drills.test

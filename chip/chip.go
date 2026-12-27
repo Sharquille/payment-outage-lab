@@ -4,6 +4,7 @@ package chip
 
 import (
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
@@ -47,6 +48,9 @@ type Sale struct {
 type Proof struct {
 	Decision string `json:"decision" iso8583:"9F27"`
 	PINCheck string `json:"pin_check" iso8583:"9F34"`
+	Amount   string `json:"amount" iso8583:"9F02"`
+	Counter  string `json:"counter" iso8583:"9F36"` // goes up by one with every sale
+	Random   string `json:"random" iso8583:"9F37"`  // makes every Code different
 	Code     string `json:"code" iso8583:"9F26"`
 }
 
@@ -56,9 +60,10 @@ type Refusal string
 func (r Refusal) Error() string { return string(r) }
 
 type memory struct {
-	WrongPINs    int   `json:"wrong_pins"`
-	OfflineSales int   `json:"offline_sales"` // since the bank last approved a sale
-	OfflineCents int64 `json:"offline_cents"`
+	Sales        uint16 `json:"sales"` // every sale started, whatever came of it
+	WrongPINs    int    `json:"wrong_pins"`
+	OfflineSales int    `json:"offline_sales"` // since the bank last approved a sale
+	OfflineCents int64  `json:"offline_cents"`
 }
 
 // Chip is a card in use.
@@ -87,6 +92,11 @@ func (c *Chip) NeedsBankPIN() bool { return c.card.PIN == "" }
 // the bank to approve the sale.
 func (c *Chip) Start(s Sale, pin string) (Proof, error) {
 	c.started = Sale{}
+	m := c.memory
+	m.Sales++
+	if err := c.remember(m); err != nil {
+		return Proof{}, err
+	}
 	if !c.NeedsBankPIN() {
 		if err := c.checkPIN(pin); err != nil {
 			return Proof{}, err
@@ -155,7 +165,12 @@ func (c *Chip) remember(m memory) error {
 }
 
 func (c *Chip) sign(decision string) Proof {
-	p := Proof{Decision: decision, PINCheck: PINCheckedHere}
+	random := make([]byte, 4) // a real card gets this from the till
+	rand.Read(random)
+	p := Proof{
+		Decision: decision, PINCheck: PINCheckedHere, Amount: fmt.Sprintf("%012d", c.started.Cents),
+		Counter: fmt.Sprintf("%04X", c.memory.Sales), Random: fmt.Sprintf("%X", random),
+	}
 	if c.NeedsBankPIN() {
 		p.PINCheck = PINForBank
 	}
@@ -173,6 +188,6 @@ func Verify(key []byte, s Sale, p Proof) bool {
 // HMAC-SHA256, cut to the 8 bytes the message has room for.
 func code(key []byte, s Sale, p Proof) string {
 	h := hmac.New(sha256.New, key)
-	fmt.Fprintf(h, "%s|%s|%d|%s|%s", s.Terminal, s.ID, s.Cents, p.Decision, p.PINCheck)
+	fmt.Fprintf(h, "%s|%s|%d|%s|%s|%s|%s|%s", s.Terminal, s.ID, s.Cents, p.Decision, p.PINCheck, p.Amount, p.Counter, p.Random)
 	return fmt.Sprintf("%X", h.Sum(nil)[:8]) // capitals, as the bank's messages use
 }

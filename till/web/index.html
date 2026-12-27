@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice till</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="till.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Practice till</h1>
+  <nav><a href="./" aria-current="page">Till</a><a href="report.html">Report</a></nav>
+  <p id="light" role="status">Checking the line</p>
+</header>
+<main class="counter">
+  <section class="device" aria-label="Card machine">
+    <div id="screen" class="screen">
+      <p id="label">Amount</p>
+      <p id="big">$0.00</p>
+      <p id="hint" role="status">Type an amount, then tap a card</p>
+    </div>
+    <div id="keys" class="keys">
+      <button>1</button><button>2</button><button>3</button>
+      <button>4</button><button>5</button><button>6</button>
+      <button>7</button><button>8</button><button>9</button>
+      <button data-key="Escape" class="stop">Cancel</button><button>0</button><button data-key="Backspace" class="back">Clear</button>
+      <button data-key="Enter" class="go" id="go">OK</button>
+    </div>
+  </section>
+  <section class="wallet">
+    <h2>Test cards</h2>
+    <button class="card one" data-card="approve"><b>Everyday card</b><i></i><span>•••• 1111</span><small>The card checks the PIN. It can pay small amounts with no line.</small></button>
+    <button class="card two" data-card="bankpin"><b>Bank PIN card</b><i></i><span>•••• 4444</span><small>Only the bank can check the PIN, so it needs a line.</small></button>
+    <button class="card three" data-card="decline"><b>Empty card</b><i></i><span>•••• 0002</span><small>There is no money in the account.</small></button>
+    <div id="sync" hidden>
+      <button id="syncnow">Synchronize settings</button>
+      <ol id="steps" role="status"></ol>
+    </div>
+    <p>Every PIN is 1234. The cards, the money and the bank are made up.</p>
+  </section>
+</main>
+</body>
+</html>

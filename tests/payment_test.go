@@ -142,6 +142,17 @@ func (l *lab) restartCheckout(t *testing.T) {
 	l.checkout = l.newCheckout(t, l.dir)
 }
 
+// forget empties the checkout's records, so it can send a sale ID again.
+func (l *lab) forget(t *testing.T) {
+	t.Helper()
+	store, err := pos.OpenStore(filepath.Join(t.TempDir(), "STORE001"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	l.checkout.Store = store
+}
+
 // newCard makes a fresh copy of a card, with an empty memory.
 func (l *lab) newCard(t *testing.T, number string) *chip.Chip {
 	t.Helper()
@@ -202,6 +213,7 @@ func (l *lab) startGateway(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	g.Acquirer = "400001" // only a switch looks at it
 	l.gateway = httptest.NewTLSServer(g.Handler())
 	l.gateway.Client().Timeout = 2 * time.Second
 	t.Cleanup(l.gateway.Close)
@@ -297,6 +309,7 @@ func TestRepeatAfterGatewayRestartChargesOnce(t *testing.T) {
 	id := pos.NewSaleID()
 	first := l.pay(t, id, goodCard, 2000)
 	l.restartGateway(t)
+	l.forget(t)
 	if again := l.pay(t, id, goodCard, 2000); again != first {
 		t.Errorf("repeat = %+v, want the first answer %+v", again, first)
 	}
@@ -308,11 +321,51 @@ func TestReusedIDWithDifferentAmountIsRejected(t *testing.T) {
 	l := start(t)
 	id := pos.NewSaleID()
 	l.pay(t, id, goodCard, 2000)
-	if got, err := l.checkout.Pay(t.Context(), id, l.insert(t, goodCard), pin, 9900); err == nil {
-		t.Errorf("got %+v, want an error", got)
+	again := func(who string) {
+		t.Helper()
+		if got, err := l.checkout.Pay(t.Context(), id, l.insert(t, goodCard), pin, 9900); err == nil {
+			t.Errorf("%s: got %+v, want an error", who, got)
+		}
 	}
+	again("the checkout knows the ID")
+	if h := l.checkout.Store.History(); len(h) != 1 || h[0].State != string(pos.Approved) || h[0].Cents != 2000 {
+		t.Errorf("the report now says %+v", h)
+	}
+	l.forget(t)
+	again("the payment company knows the ID")
+	l.restartGateway(t)
+	again("the bank knows the ID")
 	// The first sale must survive: a rejected request is never cancelled.
 	l.wantBalance(t, opening-2000)
+}
+
+// The last four digits, and even the first six, can be the same on two cards.
+func TestReusedIDWithAnotherCardIsRejected(t *testing.T) {
+	t.Parallel()
+	const twin = "4111112222221111"
+	l := start(t)
+	l.cards[twin] = chip.Card{Number: twin, PIN: pin, Key: testKey(4)}
+	id := pos.NewSaleID()
+	l.pay(t, id, goodCard, 2000)
+	l.forget(t)
+	if got, err := l.checkout.Pay(t.Context(), id, l.insert(t, twin), pin, 2000); err == nil {
+		t.Errorf("another card got the first card's answer: %+v", got)
+	}
+	l.wantBalance(t, opening-2000)
+}
+
+func TestCardNumberInTheWrongPlaceStaysOutOfLogs(t *testing.T) {
+	t.Parallel()
+	l := start(t)
+	resp, err := l.gateway.Client().Post(l.gateway.URL+"/v1/saved-sales", "application/json",
+		strings.NewReader(`{"id":"ABCDEFGHJKLM","terminal":"`+goodCard+`","sealed":""}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if logs := l.logs.String(); resp.StatusCode != http.StatusBadRequest || !strings.Contains(logs, "can't be opened") || strings.Contains(logs, goodCard) {
+		t.Errorf("answer %s, and the logs say:\n%s", resp.Status, logs)
+	}
 }
 
 func TestLostBankReplyIsCancelled(t *testing.T) {
@@ -325,6 +378,7 @@ func TestLostBankReplyIsCancelled(t *testing.T) {
 	if !strings.Contains(l.logs.String(), `"refunded":2000`) {
 		t.Error("bank never charged and refunded the sale, so the test proved nothing")
 	}
+	l.forget(t)
 	wantStatus(t, l.pay(t, id, goodCard, 2000), pos.Cancelled)
 	wantStatus(t, l.pay(t, pos.NewSaleID(), goodCard, 2000), pos.Approved)
 	l.wantBalance(t, opening-2000)

@@ -16,7 +16,7 @@ func TestHungPaymentCompanyIsGivenUpOnQuickly(t *testing.T) {
 	}
 	defer hung.Close()
 	began := time.Now()
-	resp, err := httpClient(nil).Get("https://" + hung.Addr().String())
+	resp, err := httpClient(nil, nil).Get("https://" + hung.Addr().String())
 	if err == nil {
 		resp.Body.Close()
 		t.Fatal("got an answer from a hung server")

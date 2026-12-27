@@ -3,17 +3,19 @@ package pos
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"payment-outage-lab/safefile"
 )
 
-// What an Entry is waiting for.
+// What an unfinished Entry is waiting for. A finished one has its Status here.
 const (
 	Asked    = "asked"     // sent for approval, no answer yet; cancelled if the checkout restarts
 	ToCancel = "to cancel" // must be cancelled
@@ -21,23 +23,43 @@ const (
 	NotPaid  = "not paid"  // the bank turned down a saved sale: the store lost this money
 )
 
-// Entry is one unfinished sale on the checkout's disk. It never holds a PIN or
-// a readable card number.
+// historySize is how many finished sales a checkout remembers.
+const historySize = 500
+
+// Entry is one sale on the checkout's disk. It never holds a PIN or a readable
+// card number.
 type Entry struct {
 	ID     string    `json:"id"`
 	State  string    `json:"state"`
 	Cents  int64     `json:"cents"`
 	Last4  string    `json:"last4"`
 	Since  time.Time `json:"since"`
-	Code   string    `json:"code,omitempty"` // why the bank didn't pay
-	Sealed []byte    `json:"sealed,omitempty"`
+	Code   string    `json:"code,omitempty"`   // the bank's response code
+	Reason string    `json:"reason,omitempty"` // why the card or the store refused
+	// Approval is the bank's proof that it said yes.
+	Approval string `json:"approval,omitempty"`
+	Sealed   []byte `json:"sealed,omitempty"`
+	Steps    []Step `json:"steps"` // every State so far; put fills this in
 }
 
-// Store keeps unfinished sales on disk, one file each, so they survive a
-// restart or a power cut.
+// Step is one change of an Entry's State.
+type Step struct {
+	State string    `json:"state"`
+	At    time.Time `json:"at"`
+}
+
+func (e Entry) finished() bool {
+	return slices.Contains([]Status{Approved, Declined, Cancelled, Offline}, Status(e.State))
+}
+
+// Store keeps sales on disk, one file each, so they survive a restart or a
+// power cut.
 type Store struct {
-	dir     string
-	lock    *os.File
+	dir  string
+	lock *os.File
+	keep int // finished sales to remember
+
+	mu      sync.Mutex // a report may be read while a sale is running
 	entries map[string]Entry
 }
 
@@ -54,7 +76,7 @@ func OpenStore(dir string) (*Store, error) {
 		lock.Close()
 		return nil, fmt.Errorf("another checkout is using %s: %w", dir, err)
 	}
-	s := &Store{dir: dir, lock: lock, entries: map[string]Entry{}}
+	s := &Store{dir: dir, lock: lock, keep: historySize, entries: map[string]Entry{}}
 	files, err := filepath.Glob(filepath.Join(dir, "sale-*.json"))
 	for _, file := range files {
 		var e Entry
@@ -75,21 +97,34 @@ func OpenStore(dir string) (*Store, error) {
 // program is killed.
 func (s *Store) Close() error { return s.lock.Close() }
 
-// List returns the unfinished sales, oldest first.
+// List returns the unfinished sales and the ones the store lost, oldest first.
 func (s *Store) List() []Entry {
-	var list []Entry
-	for _, e := range s.entries {
-		list = append(list, e)
-	}
-	slices.SortFunc(list, func(a, b Entry) int {
-		return cmp.Or(a.Since.Compare(b.Since), strings.Compare(a.ID, b.ID))
-	})
+	return slices.DeleteFunc(s.History(), Entry.finished)
+}
+
+// History returns every sale the checkout remembers, oldest first.
+func (s *Store) History() []Entry {
+	s.mu.Lock()
+	list := slices.Collect(maps.Values(s.entries))
+	s.mu.Unlock()
+	slices.SortFunc(list, oldestFirst)
 	return list
 }
 
-// waitingCents is the money at risk: saved sales the bank hasn't seen.
-func (s *Store) waitingCents() (total int64) {
-	for _, e := range s.entries {
+func oldestFirst(a, b Entry) int {
+	return cmp.Or(a.Since.Compare(b.Since), strings.Compare(a.ID, b.ID))
+}
+
+func (s *Store) get(id string) (Entry, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.entries[id]
+	return e, ok
+}
+
+// WaitingCents is the money at risk: saved sales the bank hasn't seen.
+func (s *Store) WaitingCents() (total int64) {
+	for _, e := range s.List() {
 		if e.State == ToSend {
 			total += e.Cents
 		}
@@ -99,15 +134,43 @@ func (s *Store) waitingCents() (total int64) {
 
 func (s *Store) file(id string) string { return filepath.Join(s.dir, "sale-"+id+".json") }
 
+// put saves e and drops the oldest finished sales beyond the ones to keep.
 func (s *Store) put(e Entry) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	before := s.entries[e.ID]
+	e.Steps = before.Steps
+	if e.State != before.State {
+		e.Steps = append(slices.Clone(e.Steps), Step{e.State, time.Now().UTC()})
+	}
 	if err := safefile.Write(s.file(e.ID), e); err != nil {
 		return fmt.Errorf("save sale: %w", err)
 	}
 	s.entries[e.ID] = e
-	return nil
+
+	var finished []Entry
+	for _, e := range s.entries {
+		if e.finished() {
+			finished = append(finished, e)
+		}
+	}
+	if len(finished) <= s.keep {
+		return nil
+	}
+	return s.drop(slices.MinFunc(finished, oldestFirst).ID)
 }
 
+// remove forgets a sale that turned out never to have started.
 func (s *Store) remove(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.entries[id]; !ok {
+		return nil
+	}
+	return s.drop(id)
+}
+
+func (s *Store) drop(id string) error {
 	if err := safefile.Remove(s.file(id)); err != nil {
 		return fmt.Errorf("clear saved sale: %w", err)
 	}

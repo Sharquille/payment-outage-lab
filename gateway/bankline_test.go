@@ -63,7 +63,7 @@ func TestLineFailingAsSalesTimeOut(t *testing.T) {
 			var wg sync.WaitGroup
 			for range 20 {
 				wg.Go(func() {
-					if _, err := b.send(cardmsg.Message{Type: cardmsg.Cancel, SaleID: "TESTSALE0001", Terminal: "STORE001"}); err == nil {
+					if _, err := b.Send(&cardmsg.Message{Type: cardmsg.Cancel, SaleID: "TESTSALE0001", Terminal: "STORE001"}); err == nil {
 						t.Error("got an answer from a silent bank")
 					}
 				})

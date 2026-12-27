@@ -1,0 +1,11 @@
+{"policies": {
+  "Homepage": {"URL": "http://127.0.0.1:8090", "StartPage": "homepage"},
+  "OverrideFirstRunPage": "",
+  "DisableTelemetry": true,
+  "DisableAppUpdate": true,
+  "UserMessaging": {"SkipOnboarding": true},
+  "Preferences": {
+    "browser.aboutwelcome.enabled": {"Value": false, "Status": "locked"},
+    "datareporting.policy.dataSubmissionEnabled": {"Value": false, "Status": "locked"}
+  }
+}}

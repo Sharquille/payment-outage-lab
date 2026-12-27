@@ -1,10 +1,8 @@
 package bank
 
 import (
-	"errors"
 	"log/slog"
 	"net"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -37,41 +35,7 @@ type Server struct {
 
 // Serve accepts lines until the listener is closed, then hangs them all up.
 func (s *Server) Serve(l net.Listener) error {
-	var mu sync.Mutex
-	lines := map[net.Conn]bool{}
-	defer func() {
-		mu.Lock()
-		defer mu.Unlock()
-		for conn := range lines {
-			conn.Close()
-		}
-	}()
-	for {
-		conn, err := l.Accept()
-		if errors.Is(err, net.ErrClosed) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		mu.Lock()
-		lines[conn] = true
-		mu.Unlock()
-		log := s.Log.With("from", conn.RemoteAddr().String())
-		log.Info("line opened")
-		cardmsg.Answer(conn,
-			connection.InboundMessageHandler(s.handle),
-			connection.ReadTimeout(quietLimit),
-			connection.ReadTimeoutHandler(func(c *connection.Connection) { c.TriggerFailure(errors.New("line went quiet")) }),
-			connection.WithConnectionFailedHandler(func(_ *connection.Connection, err error) {
-				log.Info("line closed", "reason", err.Error())
-				conn.Close()
-				mu.Lock()
-				defer mu.Unlock()
-				delete(lines, conn)
-			}),
-		)
-	}
+	return cardmsg.Serve(l, quietLimit, s.Log, s.handle)
 }
 
 func (s *Server) handle(conn *connection.Connection, iso *iso8583.Message) {
@@ -82,7 +46,7 @@ func (s *Server) handle(conn *connection.Connection, iso *iso8583.Message) {
 	}
 	log := s.Log.With("sale", m.SaleID, "terminal", m.Terminal)
 	request := m
-	m.Card, m.PIN, m.Chip = "", "", nil // the reply doesn't need them
+	m.Card, m.PIN, m.Chip, m.Entry, m.ShopKind, m.Shop = "", "", nil, "", "", "" // the reply doesn't need them
 
 	switch m.Type {
 	case cardmsg.LineCheck:
@@ -93,15 +57,16 @@ func (s *Server) handle(conn *connection.Connection, iso *iso8583.Message) {
 			m.Type = cardmsg.SavedSaleReply
 		}
 		m.Code, m.Approval = s.charge(request)
-		log.Info("sale answered", "code", m.Code, "cents", m.Amount, "balance", s.Ledger.Balance(request.Card),
+		log.Info("sale answered", "code", m.Code, "approval", m.Approval, "trace", m.Trace, "cents", m.Amount, "balance", s.Ledger.Balance(request.Card),
 			"pin", pinChecker(request), "saved", request.Type == cardmsg.SavedSale)
 		if s.LoseReplies.Add(-1) >= 0 {
-			log.Warn("reply lost on purpose")
+			log.Warn("reply lost")
 			return
 		}
 	case cardmsg.Cancel:
 		m.Type, m.Code = cardmsg.CancelReply, cardmsg.Approved
-		log.Info("cancel confirmed", "refunded", s.Ledger.Cancel(m.Terminal, m.SaleID))
+		log.Info("cancel confirmed", "refunded", s.Ledger.Cancel(m.Terminal, m.SaleID),
+			"trace", m.Trace, "original_trace", cardmsg.OriginalTrace(m.Original))
 	default:
 		log.Warn("unexpected message type", "type", m.Type)
 		return

@@ -2,6 +2,7 @@
 //
 //	pos pay -card approve -pin 1234 -amount 20.00
 //	pos shop -every 5s
+//	pos till -listen 127.0.0.1:8080
 //	pos cancel -id <sale ID>
 //	pos send
 //	pos list
@@ -9,6 +10,7 @@ package main
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
@@ -30,6 +32,7 @@ import (
 	"payment-outage-lab/pinlock"
 	"payment-outage-lab/pos"
 	"payment-outage-lab/safefile"
+	"payment-outage-lab/till"
 )
 
 func main() {
@@ -42,13 +45,14 @@ func main() {
 // secrets is what labcert made for this checkout and its pretend customers.
 type secrets struct {
 	roots *x509.CertPool
+	own   []tls.Certificate // shows the payment company which checkout this is
 	keys  pos.Keys
 	cards []chip.Card
 }
 
 func run(args []string) error {
-	if len(args) == 0 || !slices.Contains([]string{"pay", "shop", "cancel", "send", "list"}, args[0]) {
-		return errors.New("use: pos pay | shop | cancel | send | list (add -h for options)")
+	if len(args) == 0 || !slices.Contains([]string{"pay", "shop", "till", "cancel", "send", "list"}, args[0]) {
+		return errors.New("use: pos pay | shop | till | cancel | send | list (add -h for options)")
 	}
 	command := args[0]
 	flags := flag.NewFlagSet("pos "+command, flag.ExitOnError)
@@ -61,8 +65,12 @@ func run(args []string) error {
 	pin := flags.String("pin", "1234", "PIN the customer types")
 	amount := flags.String("amount", "20.00", "amount in dollars")
 	every := flags.Duration("every", 5*time.Second, "pause between sales (shop only)")
+	listen := flags.String("listen", "127.0.0.1:8080", "address of the till's web page (till only)")
 	perSale := flags.String("offline-sale-limit", "50.00", "largest sale allowed offline, in dollars")
 	waiting := flags.String("offline-total-limit", "200.00", "most money that may wait to be sent, in dollars")
+	tlsKeys := flags.String("tls-keys", "", "write the HTTPS session keys here, so Wireshark can unlock a recording (practice only)")
+	settingsServers := flags.String("settings-servers", "", "addresses to fetch settings from, in order, with commas between")
+	settingsKey := flags.String("settings-key", "", "refuse settings that weren't signed with the partner of this key")
 	flags.Parse(args[1:])
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -83,7 +91,7 @@ func run(args []string) error {
 	}
 
 	s, err := load(*certs, *terminal)
-	for err != nil && command == "shop" && ctx.Err() == nil {
+	for err != nil && (command == "shop" || command == "till") && ctx.Err() == nil {
 		// EVE-NG delivers the files just after the machine starts.
 		pause(ctx, time.Second)
 		s, err = load(*certs, *terminal)
@@ -99,15 +107,36 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
+	web := httpClient(s.roots, s.own)
+	if *tlsKeys != "" {
+		f, err := os.OpenFile(*tlsKeys, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		web.Transport.(*http.Transport).TLSClientConfig.KeyLogWriter = f
+	}
 	client := &pos.Client{
 		GatewayURL: *gatewayURL,
 		GatewayKey: gatewayKey,
 		Terminal:   *terminal,
-		HTTP:       httpClient(s.roots),
+		HTTP:       web,
 		Pad:        pad,
 		Store:      store,
 		Limits:     pos.Limits{PerSale: perSaleCents, Waiting: waitingCents},
 		Log:        slog.New(slog.NewJSONHandler(os.Stderr, nil)).With("part", "checkout"),
+	}
+
+	if *settingsServers != "" {
+		client.Settings.Servers = strings.Split(strings.ReplaceAll(*settingsServers, " ", ""), ",")
+	}
+	if *settingsKey != "" {
+		if err := safefile.Read(*settingsKey, &client.Settings.Signer); err != nil {
+			return err
+		}
+		if len(client.Settings.Signer) != ed25519.PublicKeySize {
+			return fmt.Errorf("%s is not a settings key", *settingsKey)
+		}
 	}
 
 	switch command {
@@ -119,19 +148,25 @@ func run(args []string) error {
 			return err
 		}
 		return list(store)
+	case "till":
+		return serve(ctx, client, s.cards, *data, *listen)
 	}
 
 	var cards []*chip.Chip
+	inserted := map[string]*chip.Chip{} // a card that is named twice is still one card
 	for name := range strings.SplitSeq(*cardName, ",") {
 		i := slices.IndexFunc(s.cards, func(c chip.Card) bool { return c.Name == name })
 		if i < 0 {
 			return fmt.Errorf("unknown test card %q", name)
 		}
-		card, err := chip.Insert(s.cards[i], filepath.Join(*data, "card-"+name+".json"))
-		if err != nil {
-			return err
+		if inserted[name] == nil {
+			card, err := insert(s.cards[i], *data)
+			if err != nil {
+				return err
+			}
+			inserted[name] = card
 		}
-		cards = append(cards, card)
+		cards = append(cards, inserted[name])
 	}
 	if *id == "" {
 		*id = pos.NewSaleID()
@@ -156,8 +191,38 @@ func run(args []string) error {
 	}
 }
 
+func insert(card chip.Card, data string) (*chip.Chip, error) {
+	return chip.Insert(card, filepath.Join(data, "card-"+card.Name+".json"))
+}
+
+// serve runs the till's web page until ctx ends. A sale caught halfway is on the
+// disk, and is cancelled at the next start.
+func serve(ctx context.Context, client *pos.Client, cards []chip.Card, data, addr string) error {
+	inserted := map[string]*chip.Chip{}
+	for _, card := range cards {
+		c, err := insert(card, data)
+		if err != nil {
+			return err
+		}
+		inserted[card.Name] = c
+	}
+	page := till.New(client, inserted)
+	go page.Run(ctx, 2*time.Second)
+	server := &http.Server{Addr: addr, Handler: page.Handler(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute}
+	defer context.AfterFunc(ctx, func() { server.Close() })()
+	client.Log.Info("till open", "addr", addr)
+	if err := server.ListenAndServe(); ctx.Err() == nil {
+		return err
+	}
+	return nil
+}
+
 func load(dir, terminal string) (s secrets, err error) {
 	s.roots, err = loadCA(filepath.Join(dir, "ca.pem"))
+	// Only needed if the payment company checks who is calling.
+	if own, err := tls.LoadX509KeyPair(filepath.Join(dir, terminal+".pem"), filepath.Join(dir, terminal+"-key.pem")); err == nil {
+		s.own = []tls.Certificate{own}
+	}
 	return s, errors.Join(err,
 		safefile.Read(filepath.Join(dir, terminal+".json"), &s.keys),
 		safefile.Read(filepath.Join(dir, "cards.json"), &s.cards))
@@ -189,14 +254,14 @@ func report(id string, result pos.Result, err error) error {
 
 // httpClient allows a sale 10 seconds. A payment company that can't be reached,
 // or has hung before the line is set up, is given up on after 3.
-func httpClient(roots *x509.CertPool) *http.Client {
+func httpClient(roots *x509.CertPool, own []tls.Certificate) *http.Client {
 	const setup = 3 * time.Second
 	return &http.Client{
 		Timeout: 10 * time.Second,
 		Transport: &http.Transport{
 			DialContext:         (&net.Dialer{Timeout: setup}).DialContext,
 			TLSHandshakeTimeout: setup,
-			TLSClientConfig:     &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13},
+			TLSClientConfig:     &tls.Config{RootCAs: roots, Certificates: own, MinVersion: tls.VersionTLS13},
 		},
 	}
 }

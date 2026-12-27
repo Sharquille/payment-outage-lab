@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -14,8 +15,8 @@ import (
 	"payment-outage-lab/cardmsg"
 )
 
-// errNotSent means the bank cannot have seen the message.
-var errNotSent = errors.New("message never reached the bank")
+// ErrNotSent means the bank cannot have seen the message.
+var ErrNotSent = errors.New("message never reached the bank")
 
 // Timing sets how patient a BankLine is.
 type Timing struct {
@@ -28,19 +29,21 @@ type Timing struct {
 // BankLine keeps one line to the bank open and opens it again when it fails.
 // While the line is down, sales are turned away at once instead of waiting.
 type BankLine struct {
-	addr   string
-	timing Timing
-	log    *slog.Logger
-	trace  atomic.Uint32
-	stop   chan struct{}
+	addr    string
+	timing  Timing
+	options []connection.Option
+	log     *slog.Logger
+	trace   atomic.Uint32
+	stop    chan struct{}
 
 	mu   sync.Mutex
 	conn *connection.Connection // nil while the line is down
 }
 
 // OpenBankLine starts connecting in the background, and carries on until Close.
-func OpenBankLine(addr string, timing Timing, log *slog.Logger) *BankLine {
-	b := &BankLine{addr: addr, timing: timing, log: log, stop: make(chan struct{})}
+// The line is encrypted if options say how to check the bank's certificate.
+func OpenBankLine(addr string, timing Timing, log *slog.Logger, options ...connection.Option) *BankLine {
+	b := &BankLine{addr: addr, timing: timing, log: log, options: options, stop: make(chan struct{})}
 	go b.keepOpen()
 	return b
 }
@@ -83,7 +86,7 @@ func (b *BankLine) keepOpen() {
 }
 
 func (b *BankLine) connect(failed chan<- error) (*connection.Connection, error) {
-	conn, err := cardmsg.Dialer(b.addr,
+	conn, err := cardmsg.Dialer(b.addr, append(slices.Clone(b.options),
 		connection.ConnectTimeout(b.timing.Check),
 		connection.IdleTime(b.timing.Idle),
 		// Longer than ask ever waits, so the library's own timeout stays out of
@@ -91,7 +94,7 @@ func (b *BankLine) connect(failed chan<- error) (*connection.Connection, error) 
 		connection.SendTimeout(b.timing.Answer+b.timing.Check+time.Minute),
 		connection.PingHandler(func(c *connection.Connection) { b.check(c) }),
 		connection.WithConnectionFailedHandler(func(_ *connection.Connection, err error) { failed <- err }),
-	)
+	)...)
 	if err != nil {
 		return nil, err
 	}
@@ -112,13 +115,20 @@ func (b *BankLine) use(conn *connection.Connection) {
 	b.conn = conn
 }
 
-// send asks the bank and waits for the matching answer.
-func (b *BankLine) send(m cardmsg.Message) (cardmsg.Message, error) {
+func (b *BankLine) Up() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.conn != nil
+}
+
+// Send asks the bank and waits for the matching answer. It puts a new time and
+// trace number in m, unless the line is down.
+func (b *BankLine) Send(m *cardmsg.Message) (cardmsg.Message, error) {
 	b.mu.Lock()
 	conn := b.conn
 	b.mu.Unlock()
 	if conn == nil {
-		return cardmsg.Message{}, errNotSent
+		return cardmsg.Message{}, ErrNotSent
 	}
 	reply, err := b.ask(conn, m, b.timing.Answer)
 	if errors.Is(err, connection.ErrSendTimeout) {
@@ -138,7 +148,7 @@ func (b *BankLine) send(m cardmsg.Message) (cardmsg.Message, error) {
 
 // check drops the line if the bank doesn't answer "are you there?".
 func (b *BankLine) check(conn *connection.Connection) error {
-	_, err := b.ask(conn, cardmsg.Message{Type: cardmsg.LineCheck, LineCheck: cardmsg.EchoTest}, b.timing.Check)
+	_, err := b.ask(conn, &cardmsg.Message{Type: cardmsg.LineCheck, LineCheck: cardmsg.EchoTest}, b.timing.Check)
 	if err != nil {
 		err = fmt.Errorf("line check: %w", err)
 		conn.TriggerFailure(err)
@@ -148,10 +158,10 @@ func (b *BankLine) check(conn *connection.Connection) error {
 
 // ask keeps its own time, so nothing that goes wrong inside the library can
 // leave a customer waiting.
-func (b *BankLine) ask(conn *connection.Connection, m cardmsg.Message, wait time.Duration) (cardmsg.Message, error) {
+func (b *BankLine) ask(conn *connection.Connection, m *cardmsg.Message, wait time.Duration) (cardmsg.Message, error) {
 	m.SentAt = time.Now().UTC().Format("0102150405")
 	m.Trace = fmt.Sprintf("%06d", b.trace.Add(1)%1_000_000) // the library matches answers by this
-	iso, err := cardmsg.Pack(m)
+	iso, err := cardmsg.Pack(*m)
 	if err != nil {
 		return cardmsg.Message{}, err
 	}

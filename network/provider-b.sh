@@ -1,12 +1,16 @@
 # EVE-NG runs the lines starting with "ip " from outside the machine. It then runs
-# this whole file inside, where there is no ip command, so ip() skips them.
+# this whole file inside, where ip() skips them.
 ip() { :; }
 ip addr add 198.51.100.2/30 dev eth0
 ip addr add 198.51.100.5/30 dev eth1
+ip addr add 10.99.0.22/24 dev eth2
 ip link set eth0 up
 ip link set eth1 up
+ip link set eth2 up
+echo "ListenAddress 10.99.0.22" >/etc/ssh/listen.conf
+{{template "ssh.inc" .}}/usr/sbin/sshd
 cat >/etc/frr/frr.conf <<'CONF'
-hostname isp-b
+hostname provider-b
 router bgp 65102
  bgp router-id 198.51.100.2
  no bgp ebgp-requires-policy

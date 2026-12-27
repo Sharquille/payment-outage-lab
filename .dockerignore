@@ -4,3 +4,8 @@ certs
 logs
 eve
 data
+captures
+drill-lab
+drill-progress.json
+old-progress.json
+drills.test

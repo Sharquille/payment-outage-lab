@@ -9,11 +9,13 @@
 package pinlock
 
 import (
+	stdaes "crypto/aes"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
 
 	dukpt "github.com/moov-io/dukpt/pkg"
 	"github.com/moov-io/dukpt/pkg/aes"
@@ -36,6 +38,30 @@ func PadKey(base []byte, terminal string) ([]byte, error) {
 		return nil, errors.New("terminal ID must be 8 characters")
 	}
 	return aes.DerivationOfInitialKey(base, []byte(terminal))
+}
+
+// CheckValue is a short fingerprint of a key: the first 3 bytes of an AES-CMAC
+// over 16 zero bytes, as in ANSI X9.24. Two companies compare it to see that
+// they hold the same key without showing the key.
+func CheckValue(key []byte) (string, error) {
+	block, err := stdaes.NewCipher(key)
+	if err != nil {
+		return "", err
+	}
+	b := make([]byte, stdaes.BlockSize)
+	block.Encrypt(b, b)
+	// The message is all zeros, so CMAC's last step encrypts its first subkey:
+	// b shifted left by one bit.
+	carry := b[0] >> 7
+	for i := range b {
+		b[i] <<= 1
+		if i+1 < len(b) {
+			b[i] |= b[i+1] >> 7
+		}
+	}
+	b[len(b)-1] ^= carry * 0x87
+	block.Encrypt(b, b)
+	return strings.ToUpper(hex.EncodeToString(b[:3])), nil
 }
 
 // Pad is one checkout's PIN pad.
@@ -99,6 +125,20 @@ func Relock(base, bankKey []byte, terminal string, l Locked, card string) (strin
 		return "", err
 	}
 	f, err := bankFormat(bankKey)
+	if err != nil {
+		return "", err
+	}
+	return f.Encode(pin, card)
+}
+
+// Translate turns a PIN locked with one shared key into one locked with
+// another, for a switch that passes it on.
+func Translate(from, to []byte, block, card string) (string, error) {
+	pin, err := Open(from, block, card)
+	if err != nil {
+		return "", err
+	}
+	f, err := bankFormat(to)
 	if err != nil {
 		return "", err
 	}

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sales report</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="report.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Sales report</h1>
+  <nav><a href="./">Till</a><a href="report.html" aria-current="page">Report</a></nav>
+  <p id="light" role="status">Checking the line</p>
+</header>
+<main class="report">
+  <dl class="totals">
+    <div><dt>Paid</dt><dd id="paid">–</dd></div>
+    <div><dt>Waiting to be sent</dt><dd id="waiting">–</dd></div>
+    <div><dt>Lost by the store</dt><dd id="lost">–</dd></div>
+  </dl>
+  <p id="empty" hidden>No sales yet. Take one on the till and it will show up here.</p>
+  <div id="list"></div>
+  <p class="note">This is the checkout's own record of its last 500 sales. Choose a sale to see its steps.</p>
+</main>
+</body>
+</html>

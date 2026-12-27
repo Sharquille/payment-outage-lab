@@ -2,19 +2,25 @@
 package main
 
 import (
+	"crypto/tls"
 	"flag"
 	"log/slog"
 	"net"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"payment-outage-lab/bank"
+	"payment-outage-lab/pinlock"
 	"payment-outage-lab/safefile"
 )
 
 func main() {
-	addr := flag.String("addr", ":5001", "address to listen on")
+	addr := flag.String("addr", "127.0.0.1:5001", "address to listen on")
 	file := flag.String("settings", "certs/bank.json", "accounts and keys")
+	cert := flag.String("cert", "", "certificate, to encrypt the line from the payment company")
+	key := flag.String("key", "", "the certificate's private key")
 	lose := flag.Int64("lose-replies", 0, "process this many sales without answering, to imitate a broken line")
 	flag.Parse()
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("part", "bank")
@@ -27,10 +33,26 @@ func main() {
 	}
 	server := &bank.Server{Log: log, PINKey: settings.PINKey, Ledger: bank.NewLedger(settings.Accounts)}
 	server.LoseReplies.Store(*lose)
+	loseNext := make(chan os.Signal, 1)
+	signal.Notify(loseNext, syscall.SIGUSR1) // the drills lose one reply this way
+	go func() {
+		for range loseNext {
+			server.LoseReplies.Store(1)
+		}
+	}()
 
-	l, err := net.Listen("tcp", *addr)
+	check, err := pinlock.CheckValue(settings.PINKey)
+	var l net.Listener
 	if err == nil {
-		log.Info("listening", "addr", l.Addr().String())
+		l, err = net.Listen("tcp", *addr)
+	}
+	if err == nil && *cert != "" {
+		var pair tls.Certificate
+		pair, err = tls.LoadX509KeyPair(*cert, *key)
+		l = tls.NewListener(l, &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS13})
+	}
+	if err == nil {
+		log.Info("listening", "addr", l.Addr().String(), "encrypted", *cert != "", "pin_key_check", check)
 		err = server.Serve(l)
 	}
 	if err != nil {

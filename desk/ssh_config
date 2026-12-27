@@ -1,0 +1,19 @@
+Host checkout payment-company settings-server bank harbour-bank switch provider-a provider-b guest-wifi
+	User root
+	IdentityFile ~/.ssh/lab
+	# One connection carries every command, so each one takes no time.
+	ControlMaster auto
+	ControlPath ~/.ssh/%n
+	ControlPersist yes
+
+Host store-edge pay-edge
+	User desk
+	IdentityFile ~/.ssh/lab
+	# This Cisco version doesn't say which newer signatures it accepts, so ssh
+	# only tries the old one, which it no longer uses unless it is told to.
+	PubkeyAcceptedAlgorithms +ssh-rsa
+	# A router makes its own key when it first starts, so nobody knows it in
+	# advance. Only the lab's machines are on this network.
+	StrictHostKeyChecking no
+	UserKnownHostsFile /dev/null
+	LogLevel ERROR
