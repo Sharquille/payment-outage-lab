@@ -65,7 +65,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <h1>Payment outage lab</h1>
   <p class="lead">User manual. Learn how a card payment works, then find out why it stopped working.</p>
   <img src="images/case.png" alt="The lab's page during a case">
-  <p class="foot">Version 0.6.4, December 2026<br>All cards, banks and money in this lab are made up.</p>
+  <p class="foot">Version 0.6.5, December 2026<br>All cards, banks and money in this lab are made up.</p>
 </section>
 
 <section id="contents">
@@ -106,7 +106,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <table>
     <thead><tr><th>Part</th><th>How many</th><th>What happens</th></tr></thead>
     <tr><td>Lessons</td><td>6</td><td>Nothing is broken. You read a little, do something on the running system, and answer from what you see.</td></tr>
-    <tr><td>Cases</td><td>22</td><td>Something is broken, exposed or odd. You find out what, and repair it. Each case has four or five hints.</td></tr>
+    <tr><td>Cases</td><td>23</td><td>Something is broken, exposed or odd. You find out what, and repair it. Each case has four or five hints.</td></tr>
   </table>
   <h3>What you need to know about this manual</h3>
   <ul>
@@ -161,31 +161,26 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <p>The lab is one page in a browser, plus a terminal for the logs and settings. How you open them depends on where your lab runs:</p>
   <table>
     <thead><tr><th style="width:19%">It runs in</th><th style="width:43%">Open the page</th><th>Open a terminal</th></tr></thead>
-    <tr><td><b>EVE-NG</b></td><td>Open the lab, start all the machines, and click <code>desk</code> on the map</td><td>Press Open a terminal on the page, or click Terminal in the bar at the bottom of the desk's screen</td></tr>
-    <tr><td><b>EVE-NG, in your own browser</b></td><td>In the project's folder, type <code>scripts/eve.sh eve-ng</code></td><td>Press Open a terminal on the page. On Linux, the page shows a command to type</td></tr>
-    <tr><td><b>Docker, full</b></td><td>Type <code>scripts/docker.sh start</code>, then open <code>http://127.0.0.1:8090</code></td><td>In a new terminal window: <code>docker exec <span class="whole">-it</span> -u desk <span class="whole">-w /lab/drill-lab</span> <span class="whole">payment-lab-desk</span> sh</code></td></tr>
-    <tr><td><b>Docker, small</b></td><td>Start it as the project's page says, then open <code>http://127.0.0.1:8090</code></td><td>In a new terminal window: <code>docker exec <span class="whole">-it</span> -u desk <span class="whole">-w /lab/drill-lab</span> <span class="whole">payment-lab</span> sh</code></td></tr>
-    <tr><td><b>Your computer</b></td><td>Type <code>scripts/drills.sh</code></td><td>Press Open a terminal on the page. If there is no button, the page shows a command to type</td></tr>
+    <tr><td><b>EVE-NG</b></td><td>Open the lab, start all the machines, and click <code>desk</code> on the map</td><td>Press Terminal on the page, or in the bar at the bottom of the desk's screen</td></tr>
+    <tr><td><b>EVE-NG, in your own browser</b></td><td>In the project's folder, type <code>scripts/eve.sh eve-ng</code></td><td>Press Terminal on the page. On Linux, the page shows a command to type instead</td></tr>
+    <tr><td><b>Docker, full</b></td><td>Type <code>scripts/docker.sh start</code>, then open <code>http://127.0.0.1:8090</code></td><td>In a new terminal window: <code>docker exec <span class="whole">-it</span> -u desk <span class="whole">-w /lab/drill-lab</span> <span class="whole">payment-lab-desk</span> sh -l</code></td></tr>
+    <tr><td><b>Docker, small</b></td><td>Start it as the project's page says, then open <code>http://127.0.0.1:8090</code></td><td>In a new terminal window: <code>docker exec <span class="whole">-it</span> -u desk <span class="whole">-w /lab/drill-lab</span> <span class="whole">payment-lab</span> sh -l</code></td></tr>
+    <tr><td><b>Your computer</b></td><td>Type <code>scripts/drills.sh</code></td><td>Press Terminal on the page. If there is no button, the page shows a command to type</td></tr>
   </table>
-  <p>You can leave the terminal open. It stays in the lab's folder, also when you start another lesson or case. In EVE-NG and Docker it closes after 8 hours without use.</p>
-  <p>In EVE-NG, the bar at the bottom of the desk's screen opens the page, Wireshark, a terminal and a text editor, also after you closed them. With Cisco routers, the lab needs about two minutes to start. A bar on the page counts the ready machines.</p>
+  <p>Every line in the terminal starts with the name of the machine you are on, such as <code>desk:</code> or <code>checkout:</code>. If the lab runs on your own computer, it is <code>lab:</code>. You can leave the terminal open. It stays in the lab's folder, also when you start another lesson or case. In EVE-NG and Docker it closes after 8 hours without use.</p>
+  <p>In EVE-NG, the bar at the bottom of the desk's screen opens the page, Wireshark, a terminal and a text editor, also after you closed them. It also names every open window: click <code>desk</code> there to bring your terminal back in front. With Cisco routers, the lab needs about two minutes to start. A bar on the page counts the ready machines.</p>
   <h3>EVE-NG in your own browser</h3>
-  <p>The machines stay in EVE-NG, and you work from your own computer. Use your own server's name in place of <code>eve-ng</code>. Leave the terminal window open while you work, and press Ctrl-C when you're done. The lab in EVE-NG keeps running.</p>
-  <table>
-    <thead><tr><th>What</th><th>Where it is when you use <code>eve.sh</code></th></tr></thead>
-    <tr><td>The page, the till, the reports</td><td>Your own browser</td></tr>
-    <tr><td>Wireshark</td><td>Your own computer. The button on the page downloads the recording, opens it, and keeps a copy in the <code>captures</code> folder</td></tr>
-    <tr><td>Logs, settings, routers</td><td>On the desk. Press Open a terminal on the page: the window opens on your computer, and what you type goes to the desk</td></tr>
-  </table>
+  <p>With <code>scripts/eve.sh</code>, the machines stay in EVE-NG, and you work from your own computer. Use your own server's name in place of <code>eve-ng</code>. The page, the till and the reports open in your own browser, and the page's button opens recordings in your own Wireshark and keeps a copy in the <code>captures</code> folder. The terminal opens on your computer too, and what you type goes to the desk. Leave the first terminal window open while you work, and press Ctrl-C when you're done. The lab in EVE-NG keeps running.</p>
   <h3>Full or small</h3>
   <p>A full lab has twelve machines, and the <a href="#routers">map</a> shows how they are connected. A small one runs the same programs on one machine, without the routers, so it leaves out the six network cases.</p>
 </section>
 
 <section id="tour" class="flow snug">
   <h2>A tour of the page</h2>
-  <p>Everything starts from one page, called Payment drills. The list on the left holds the lessons and cases, and a green dot marks the ones you have solved. The bar at the top fills as you solve more. Click one to start it. That stops the one before it and puts everything back in order.</p>
-  <figure style="width: 82%"><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case has just started. The complaint is in the yellow box, with links to the till and its report below it.</figcaption></figure>
-  <p>In the lessons and hints, every command has a label that says where you type it. Leave the label itself out.</p>
+  <p>Everything starts from one page, called Payment drills. Its green button always leads to what comes next, or back to what you were doing. If you would rather choose, click any lesson or case in the list on the left. A green dot marks the ones you have solved.</p>
+  <p>Inside a lesson or case, your path is on the left and your tools are on the right. In a narrow window, the tools are below the path.</p>
+  <figure style="width: 76%"><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case. The complaint is in the yellow box, with the three steps below it. One step is open at a time.</figcaption></figure>
+  <p>In the steps and hints, every command has a label that says where you type it. Click a command to copy it, without its label.</p>
   <table>
     <thead><tr><th style="width:25%">Label</th><th>Where you type it</th></tr></thead>
     <tr><td>Terminal</td><td>In the terminal, in the lab's folder</td></tr>
@@ -194,13 +189,15 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   </table>
   <table>
     <thead><tr><th style="width:25%">Part of the page</th><th>What it does</th></tr></thead>
-    <tr><td>First, how urgent is it?</td><td>Choose Now, Today or This week before you dig. The page then says what we would choose, and why.</td></tr>
-    <tr><td>Look around</td><td>Says where the terminal is and what to type there to read logs and change settings. Below that is every program in this case, with a Restart button.</td></tr>
-    <tr><td>Packets</td><td>Everything the programs sent each other since the case began. Open it in Wireshark, or download it.</td></tr>
-    <tr><td>Hints</td><td>Four or five for each case and three for each lesson, one at a time, from a gentle push to the full answer. Using them is fine.</td></tr>
-    <tr><td>Check your work</td><td>Asks what you found, then makes test sales to see if your repair works.</td></tr>
-    <tr><td>Your record</td><td>At the top. Lists what you have shown you can do, and lets you download your case file.</td></tr>
-    <tr><td>Surprise me</td><td>At the top. Starts a case and hides its name, because real problems don't come with a title.</td></tr>
+    <tr><td>The steps</td><td>Do what the open step says. Then the next one opens. Click a step's name to open it again.</td></tr>
+    <tr><td>Your tools</td><td>The till, its report, a terminal and Wireshark. Where there is a switch or a web shop, that too.</td></tr>
+    <tr><td>Logs and settings</td><td>Every program that takes part, with its log, its settings and a Restart button.</td></tr>
+    <tr><td>Packets</td><td>What the programs sent each other since you started, for Wireshark.</td></tr>
+    <tr><td>Show a hint</td><td>One at a time, from a gentle push to the full answer. Using them is fine.</td></tr>
+    <tr><td>Start this one again</td><td>Puts everything back, with new amounts and new sale IDs.</td></tr>
+    <tr><td>All lessons and cases</td><td>Back to the list. What you were doing stays open until you start something else.</td></tr>
+    <tr><td>Your record</td><td>What you have shown you can do, and your case file.</td></tr>
+    <tr><td>Surprise me</td><td>Starts a case and hides its name, because real problems don't come with a title.</td></tr>
   </table>
   <h3>The till and the reports</h3>
   <div class="two">
@@ -212,45 +209,46 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
 
 <section id="first">
   <h2>Your first lesson, step by step</h2>
-  <p>Lesson 1 follows one sale through every company. Nothing is broken, so you can't do anything wrong. If you would rather watch it first, there is a <a href="https://github.com/Sharquille/payment-outage-lab/blob/main/docs/videos/lesson.mp4">short video</a>, <code>docs/videos/lesson.mp4</code> in the project.</p>
+  <p>Lesson 1 follows one sale through every company. Nothing is broken, so you can't do anything wrong. The page leads you through four steps, and each one ends with a question. If you would rather watch it first, there is a <a href="https://github.com/Sharquille/payment-outage-lab/blob/main/docs/videos/lesson.mp4">short video</a>, <code>docs/videos/lesson.mp4</code> in the project.</p>
+  <p>To begin, press <b>Start here</b>, the green button.</p>
   <ol>
-    <li><b>Start it.</b> In the list on the left, click <b>One sale, from tap to yes</b>. Wait a few seconds until the page shows the lesson.</li>
-    <li><b>Read the first question</b> and choose an answer. If you aren't sure, look at the picture in <a href="#payment">How a card payment works</a>.</li>
-    <li><b>Make a sale.</b> Click <b>Open the till</b>. Type an amount from $10.00 to $49.99: for $12.50, press 1, 2, 5, 0. Click the Everyday card, type 1234 and press OK. The till says Approved.</li>
-    <li><b>Find the sale ID.</b> On the till, click <b>Report</b>, then click your sale. The ID has 12 letters and digits. Copy it.</li>
-    <li><b>Open a terminal.</b> On the page, go down to Look around and press <b>Open a terminal</b>. In Docker there is no button. There, open a new terminal window on your own computer and type the command that the page shows. Either way you start in the lab's folder.</li>
-    <li><b>Follow the sale.</b> Type this, with your own sale ID:
+    <li><b>Meet the players.</b> Read, choose an answer, and press Check. If you aren't sure, look at the picture in <a href="#payment">How a card payment works</a>.</li>
+    <li><b>Make a sale.</b> The button in the step opens the till. After the sale, open the till's report and click your sale. Its ID has 12 letters and digits. Copy it into the box and press Check.</li>
+    <li><b>Follow it.</b> The button in the step opens a terminal. In Docker there is no button: the page shows a command that you type in a new terminal window on your own computer. Then click the command in the step to copy it, paste it in the terminal, and press Enter. Your sale's ID is already in it:
     <pre><code>../scripts/trace.sh &lt;sale ID&gt; logs/*.log</code></pre>
     You get a table of everything that the programs did, in the order it happened. The PART column says which program it was. Count the different names.</li>
-    <li><b>Find the auth number.</b> Go back to the page and click <b>Open the switch report</b>. Your sale is there, with its auth number.</li>
-    <li><b>Press Check.</b> Each answer gets <b>Yes</b> or <b>Not yet</b>. If one says Not yet, look at the evidence again and press Check again. You can try as often as you like.</li>
+    <li><b>The proof.</b> The button opens the switch report. Your sale is there, with its auth number.</li>
   </ol>
+  <p>If an answer says <b>Not yet</b>, look at the evidence again. You can try as often as you like.</p>
   <figure class="narrow"><img src="images/solved.png" alt="The end of lesson 1, with every answer right"><figcaption>When every answer is right, the page explains what you saw.</figcaption></figure>
-  <p>Do the other five lessons in order. Together they give you every tool that the cases ask for.</p>
+  <p>The green button below it starts the next lesson. Do all six in order. Together they give you every tool that the cases ask for.</p>
 </section>
 
 <section id="case">
   <h2>How to work a case</h2>
-  <p>A case starts with a complaint, not with a fault. The person who complains tells you what they see. They are often wrong about the cause. This order works for every case:</p>
+  <p>A case starts with a complaint, not with a fault. The person who complains tells you what they see. They are often wrong about the cause. The page has three steps for every case.</p>
+  <h3>1. How urgent is it?</h3>
+  <p>Is money or card data being lost right now? Can a whole group of customers not pay? Choose Now, Today or This week. The page then says what we would choose, and why.</p>
+  <h3>2. Find the cause</h3>
   <ol>
-    <li><b>Decide how urgent it is.</b> Is money or card data being lost right now? Can a whole group of customers not pay?</li>
-    <li><b>See it for yourself.</b> Open the till and sell something with each card. Which ones fail, and what does the screen say?</li>
-    <li><b>Draw the path.</b> Checkout, payment company, bank. Some cases add a switch, a settings server or the routers.</li>
+    <li><b>See it for yourself.</b> Open the till and sell something with each card. Which fail, and what does it say?</li>
+    <li><b>Draw the path.</b> Checkout, payment company, bank, and in some cases a switch or routers.</li>
     <li><b>Find the first step that goes wrong.</b> Follow one sale by its ID through the logs. The last program that saw it, and the first one that didn't, are the two ends of your problem.</li>
-    <li><b>Prove it.</b> Find the log line or the packet that shows the cause. If you can't point at it, you are still guessing.</li>
-    <li><b>Repair one thing.</b> Change one setting, restart that program on the page, and try again. If it didn't help, put it back before you try something else.</li>
-    <li><b>Press Check.</b> It asks what you found and makes its own test sales. A shortcut that leaves the system unsafe doesn't count.</li>
-    <li><b>Write the update.</b> Two or three sentences to the person who complained: what happened, what it means for them, and what comes next. Then compare it with the example. If you changed a setting, write the change record too.</li>
+    <li><b>Prove it.</b> Find the log line or the packet that shows the cause. Until then, you are guessing.</li>
   </ol>
-  <div class="note"><p><b>Stuck for ten minutes?</b> Take a hint. The first ones only tell you where to look. Then do the case again another day with Surprise me, without hints.</p></div>
-  <h3>Three habits worth building</h3>
+  <p>Look before you restart, because a restart can destroy the evidence. And test from both ends: "It works from here" only proves that it works from there. Some cases ask what you found.</p>
+  <h3>3. Repair it, and check</h3>
+  <p>Change one setting, press Restart next to that program, and try again. If it didn't help, put it back before you try something else.</p>
+  <p>Then press <b>Check my work</b>. It looks at your answers and makes its own test sales. A shortcut that leaves the system unsafe doesn't count, so never switch off a security check to make an error go away. The check may be the only part that is right.</p>
+  <h3>After it is solved</h3>
+  <p>The page says what it was, and the green button leads to the next one. More practice is below that:</p>
   <ul>
-    <li><b>Look before you restart.</b> A restart can destroy the evidence.</li>
-    <li><b>Test from both ends.</b> "It works from here" only proves that it works from there.</li>
-    <li><b>Never switch off a security check to make an error go away.</b> The check may be the only part that is right.</li>
+    <li><b>Write the update.</b> Two or three sentences to the person who complained: what happened, what it means for them, and what comes next. Then compare it with the example.</li>
+    <li><b>Write the change record</b>, if you changed a setting. The chapter about <a href="#rules">the rules</a> says why.</li>
+    <li><b>Catch it next time, with an alarm.</b> In six cases, you write a Wireshark filter that would catch this problem. The lab tries it on your own recording. It should catch every bad sale, and no good one.</li>
+    <li><b>Say it out loud.</b> A question to answer in your own words, as in a job interview.</li>
   </ul>
-  <h3>The alarm</h3>
-  <p>After you solve one of six of the cases, the page asks for an alarm: a Wireshark filter that would catch this next time. The lab tests it on your own recording and tells you how many bad sales it caught, and how often it raised a false alarm. A good alarm catches all of the bad and none of the good.</p>
+  <div class="note"><p><b>Stuck for ten minutes?</b> Take a hint. The first ones only tell you where to look. Then do the case again another day with Surprise me, without hints.</p></div>
 </section>
 
 <section id="files">
@@ -278,7 +276,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <pre><code>nano settings/payment-company.conf</code></pre></li>
     <li>Move with the arrow keys and change the line. A line that starts with <code>#</code> is switched off. Remove the <code>#</code> and the space after it to switch the line on.</li>
     <li>Press Ctrl-O and Enter to save, then Ctrl-X to close.</li>
-    <li>On the page, under Look around, press Restart next to that program. A change only counts after a restart.</li>
+    <li>On the page, under Logs and settings, press Restart next to that program. A change only counts after a restart.</li>
   </ol>
   <p>On the desk you can also use Text editor, in the bar at the bottom. The files are in <code>/lab/drill-lab/settings</code>.</p>
   <div class="keep" style="break-before: page">
@@ -297,7 +295,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   </table>
 </section>
 
-<section id="packets" class="flow">
+<section id="packets" class="flow tight">
   <h2>Reading packets</h2>
   <p>A packet is one small piece of a conversation between two machines. The lab records them all from the moment a lesson or case starts, and Wireshark shows them. Packets are the best evidence there is: a log says what a program thinks it did, and a packet shows what it sent.</p>
   <h3>Open a recording</h3>
@@ -307,8 +305,8 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <li>In Wireshark, click the bar at the top, type a filter and press Enter.</li>
     <li>Click a row. The panel below shows what is inside it.</li>
   </ol>
-  <p><b>With Docker</b> there is no such button, because Wireshark runs on your own computer and not in Docker. Install <a href="https://www.wireshark.org">Wireshark</a> there. Press Download on the page, then open the file from the project's folder, so that Wireshark can read the card messages:</p>
-  <pre><code>scripts/wireshark.sh ~/Downloads/&lt;file&gt;</code></pre>
+  <p><b>With Docker</b> there is no such button, because Wireshark runs on your own computer and not in Docker. Install <a href="https://www.wireshark.org">Wireshark</a> there. Press Download on the page, then type this in the project's folder. It opens your newest download, so that Wireshark can read the card messages:</p>
+  <pre><code>scripts/wireshark.sh</code></pre>
   <p><b>On Windows</b>, do this once instead: on the page, open "New to Wireshark?" and download the decoder. In Wireshark, look in About Wireshark, under Folders, for Personal Lua Plugins, and put the file in that folder. After that, open recordings as usual.</p>
   <table>
     <thead><tr><th style="width:44%">With Docker, these files</th><th>Are</th></tr></thead>
@@ -334,6 +332,8 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <pre><code>0200 Sale         $12.50  H2KMS25JJZ3K
 0210 Sale answer  $12.50  H2KMS25JJZ3K  code 00, approved</code></pre>
   <p>The <a href="#quick">quick reference</a> lists every type and code in the lab.</p>
+  <h3>What a web page sends</h3>
+  <p>Web pages aren't in the recordings. Your browser can show what they send: right-click on the page, choose <b>Inspect</b>, and click <b>Network</b> in the panel that opens. Each line is one thing that the page asked for or sent. Click it to see what is in it. This works in Firefox, Chrome and Edge.</p>
 </section>
 
 <section id="routers" class="flow">
@@ -373,7 +373,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <li>Type the line you want. To remove a line, type <code>no</code> in front of it.</li>
     <li>Type <code>end</code>.</li>
   </ol>
-  <p>A change counts at once, with one exception: after you change which internet line a Cisco router prefers, or which networks it announces, wait a minute before you press Check.</p>
+  <p>A change counts at once, with one exception: after you change which internet line a Cisco router prefers, or which networks it announces, wait a minute before you press Check my work.</p>
   <h3>Firewall rules on a Linux router</h3>
   <p>In Docker, the rules are in a file. Sign in as <code>root</code> to read or change them, such as with <code>ssh root@store-edge</code>:</p>
   <table>
@@ -414,6 +414,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <tr><td><span class="box"></span></td><td>The auditor's visit</td><td>Security</td><td>Medium</td></tr>
     <tr><td><span class="box"></span></td><td>One dollar at a time</td><td>Security</td><td>Hard</td></tr>
     <tr><td><span class="box"></span></td><td>Everything works</td><td>Security</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>Only online customers</td><td>Security</td><td>Hard</td></tr>
     <tr><td><span class="box"></span></td><td>Refused, then fine</td><td>Terminal settings</td><td>Medium</td></tr>
     <tr><td><span class="box"></span></td><td>Refused, then fine, again</td><td>Terminal settings</td><td>Hard</td></tr>
     <tr><td><span class="box"></span></td><td>"Just switch the check off"</td><td>Terminal settings</td><td>Hard</td></tr>
@@ -447,7 +448,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <tr><td><code>scripts/docker.sh remove</code>, or stop the small lab in Docker</td><td>Is gone, unless you downloaded your case file</td><td>Is gone</td></tr>
   </table>
   <h3>Start one case again</h3>
-  <p>Click it in the list. Everything is put back, with new amounts and new sale IDs.</p>
+  <p>While it is open, press Start this one again, below the hints. Later, click it in the list. Everything is put back, with new amounts and new sale IDs.</p>
   <h3>Start all over</h3>
   <p>This moves your record aside, so you can still go back to it.</p>
   <ul>
@@ -471,14 +472,15 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <tr><td>"Packets aren't being recorded"</td><td>Your computer doesn't allow it yet. See step 2 of <a href="https://github.com/Sharquille/payment-outage-lab#your-computer">Your computer</a> on the project's page. Then start the case again.</td></tr>
     <tr><td>Wireshark opens, but <code>card</code> is red or shows nothing</td><td>Open the recording with the button on the page, or with <code>scripts/wireshark.sh</code>. They load the part that reads card messages. If the page has a list next to Recorded at, choose <code>bank</code> or <code>payment-company</code>.</td></tr>
     <tr><td>A card says it is blocked</td><td>Three wrong PINs do that, as in real life. Start the lesson or case again for new cards.</td></tr>
-    <tr><td>You repaired it, but Check still says no</td><td>Did you restart the program? Did you save the file? Read the lines marked Not yet: they say what the lab still sees.</td></tr>
+    <tr><td>You repaired it, but Check my work still says no</td><td>Did you restart the program? Did you save the file? Read the lines marked Not yet: they say what the lab still sees.</td></tr>
     <tr><td>"Nobody used this for 8 hours"</td><td>The lab stops a case that is left open. Your record, the logs and the recording are still there. Press Start it again.</td></tr>
     <tr><td>"The folder captures holds more than 1 GB"</td><td>Your saved recordings are in there. Delete the ones you don't need.</td></tr>
-    <tr><td>"No such file or directory"</td><td>The terminal is in another folder. On the page, Look around shows the command that takes you to the lab's folder. With <code>eve.sh</code> that folder is on the desk, so use Open a terminal.</td></tr>
+    <tr><td>"Clipboard write was denied", at the bottom of the desk's screen</td><td>This comes from EVE-NG: your browser doesn't share its clipboard with it. Copy and paste inside the desk still work, and you can still click the bar behind the message.</td></tr>
+    <tr><td>"No such file or directory"</td><td>The terminal is in another folder. On the page, open "New to the terminal?". It shows the command that takes you to the lab's folder. With <code>eve.sh</code> that folder is on the desk, so press Terminal.</td></tr>
   </table>
 </section>
 
-<section id="rules">
+<section id="rules" class="tight">
   <h2>The rules, and who answers for them</h2>
   <p>Every company that handles card numbers has to follow the card industry's security rules, called PCI DSS. The lab uses version 4.0.1. After you solve a case, the page lists the rules that it touches. These come up most:</p>
   <table>
@@ -486,6 +488,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <tr><td>3.3.1</td><td>Never keep a PIN, a card code or a full stripe once the bank has answered, not even locked</td><td>No log or report in the lab has a PIN in it. Lessons 3 and 6</td></tr>
     <tr><td>3.4.1</td><td>On a screen, show no more than the first digits and the last four</td><td>The card column of the switch report</td></tr>
     <tr><td>4.2.1</td><td>Encrypt card numbers on open networks</td><td>"The auditor's visit"</td></tr>
+    <tr><td>6.4.3</td><td>Approve every script on a payment page, write down why it is there, and make sure that nobody changed it</td><td>The list at the end of one of the security cases</td></tr>
     <tr><td>6.5.1</td><td>Approve, test and write down every change to a live system</td><td>The change record, after a case that you repaired</td></tr>
     <tr><td>10.2.2</td><td>A log line says who, what, when, where, and whether it worked</td><td><code>trace.sh</code> shows the idea for one sale, with a till in place of a person</td></tr>
     <tr><td>10.4.1</td><td>Look at security logs every day</td><td>"Six alerts before coffee"</td></tr>
@@ -503,7 +506,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <p>A shop that pays another company to handle its cards still has to check that the company follows the rules.</p>
 </section>
 
-<section id="safe">
+<section id="safe" class="tight">
   <h2>Safe use, and what is simplified</h2>
   <h3>Use it safely</h3>
   <ul>
@@ -520,6 +523,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <tr><td>The checkout can hand over its keys, so you can read its traffic</td><td>It must never do that</td></tr>
     <tr><td>Every machine has a terminal and a packet recorder</td><td>A real payment server has neither</td></tr>
     <tr><td>The till always says that it read the chip, although you only click a card</td><td>The message also tells contactless, stripe and typed-in numbers apart, and the last two are riskier</td></tr>
+    <tr><td>The web shop pays with the test card's chip and PIN</td><td>There is no chip online. The bank checks the security code, and often asks the customer to confirm in an app</td></tr>
     <tr><td>One message asks for the money and takes it (<code>0200</code>)</td><td>Many networks only ask first (<code>0100</code>), and collect the money later</td></tr>
     <tr><td>The line to the bank isn't encrypted until you switch it on in a case</td><td>It is encrypted from the first day</td></tr>
     <tr><td>The banks and the switch forget everything when they restart</td><td>They keep every sale for years</td></tr>
@@ -609,7 +613,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <tr><td><code>scripts/demo.sh</code></td><td>Shows seven situations in the terminal, in a few seconds</td></tr>
     <tr><td><code>scripts/packets.sh</code></td><td>Records packets on this computer until you press Ctrl-C</td></tr>
     <tr><td><code>scripts/packets.sh &lt;server&gt; &lt;machine&gt;</code></td><td>Records one machine in EVE-NG</td></tr>
-    <tr><td><code>scripts/wireshark.sh &lt;file&gt;</code></td><td>Opens a recording so that card messages can be read</td></tr>
+    <tr><td><code>scripts/wireshark.sh</code></td><td>Opens your newest downloaded recording so that card messages can be read. Add a file name to open another one</td></tr>
     <tr><td><code>scripts/clean.sh</code></td><td>Shows what the lab left behind, and deletes it if you say yes</td></tr>
     <tr><td><code>scripts/trace.sh &lt;sale ID&gt; &lt;log files&gt;</code></td><td>Prints one sale's journey</td></tr>
   </table>

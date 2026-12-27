@@ -22,6 +22,8 @@ var web embed.FS
 
 // Till serves the pages for one checkout.
 type Till struct {
+	Shop Shop
+
 	client *pos.Client
 	cards  map[string]*chip.Chip // by name
 	online atomic.Bool
@@ -68,6 +70,10 @@ func (t *Till) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sync", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, t.client.Sync(context.WithoutCancel(r.Context())))
 	})
+	if t.Shop.Folder != "" {
+		mux.Handle("GET /shop/", t.Shop.pages())
+		mux.HandleFunc("POST /shop/pay", t.payOnline)
+	}
 	return webguard.Own(mux)
 }
 
@@ -105,18 +111,7 @@ func (t *Till) pay(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "a sale needs a test card and an amount", http.StatusBadRequest)
 		return
 	}
-	id := pos.NewSaleID()
-	// Closing the page must not stop a sale halfway.
-	result, err := t.client.Pay(context.WithoutCancel(r.Context()), id, card, req.PIN, req.Cents)
-	if err != nil {
-		t.client.Log.Error("sale failed", "sale", id, "error", err.Error())
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	writeJSON(w, struct {
-		ID string `json:"id"`
-		pos.Result
-	}{id, result})
+	t.charge(w, r, card, req.PIN, req.Cents)
 }
 
 func writeJSON(w http.ResponseWriter, body any) {

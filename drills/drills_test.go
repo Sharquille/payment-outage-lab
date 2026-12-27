@@ -1,6 +1,8 @@
 package drills
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -57,6 +59,12 @@ func init() {
 		},
 		"strange-sales":    func(r *run) error { return r.change(companyPart, "store-ca", "certs/ca.pem") },
 		"everything-works": pointAtBank,
+		"only-online-customers": func(r *run) error {
+			if err := r.approveScripts(); err != nil {
+				return err
+			}
+			return r.change(checkoutPart, "web-shop-policy", "default-src 'self'; form-action 'self'")
+		},
 		"refused-then-fine": func(r *run) error {
 			return r.change(checkoutPart, "settings-servers", "https://"+r.at("settings"))
 		},
@@ -141,6 +149,14 @@ func (r *run) change(part, key, value string) error {
 	return r.restart(part)
 }
 
+func (r *run) approveScripts() error {
+	good, err := os.ReadFile(r.path("web-shop-approved", r.answers[1]))
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(r.path("web-shop", r.answers[1]), good, 0o644)
+}
+
 func pointAtBank(r *run) error {
 	return r.change(companyPart, "bank", r.parts[bankPart].loaded["addr"])
 }
@@ -155,6 +171,11 @@ var onDesk = os.Getenv("LAB_DESK") != ""
 func TestMain(m *testing.M) {
 	if onDesk {
 		bin = "/lab/bin"
+		os.Exit(m.Run())
+	}
+	// TestNothingIsLeftWhenTheDrillsAreKilled kills a copy of this program. That
+	// copy couldn't delete a folder of its own, and it needs none.
+	if os.Getenv("START_PARTS") != "" {
 		os.Exit(m.Run())
 	}
 	dir, err := os.MkdirTemp("", "drills")
@@ -638,6 +659,82 @@ func TestSwitchingOffTheCheckIsNotARepair(t *testing.T) {
 	}
 	if _, err := b.check(b.run.answers); err != nil || b.solved {
 		t.Fatalf("solved by switching off the check (%v)", err)
+	}
+}
+
+// The code and the missing rule are two holes. Closing one mustn't count.
+func TestHalfARepairOfTheWebShopDoesNotCount(t *testing.T) {
+	for name, half := range map[string]func(*run) error{
+		"only the rule":   func(r *run) error { return r.change(checkoutPart, "web-shop-policy", "default-src 'self'") },
+		"only the script": (*run).approveScripts,
+		"a wide rule": func(r *run) error {
+			return errors.Join(r.approveScripts(), r.change(checkoutPart, "web-shop-policy", "default-src 'self'; img-src *"))
+		},
+		"no payment": func(r *run) error {
+			page := r.path("web-shop", "index.html")
+			text, err := os.ReadFile(page)
+			if err != nil {
+				return err
+			}
+			for _, s := range shopScripts {
+				text = bytes.ReplaceAll(text, []byte(`<script src="`+s.file+`" defer></script>`), nil)
+			}
+			return errors.Join(os.WriteFile(page, text, 0o644), r.change(checkoutPart, "web-shop-policy", "default-src 'self'"))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBoard(t)
+			if err := b.start("only-online-customers"); err != nil {
+				t.Fatal(err)
+			}
+			if err := half(b.run); err != nil {
+				t.Fatal(err)
+			}
+			findings, err := b.check(b.run.answers)
+			if err != nil || b.solved || findings[len(findings)-1].Detail == "" {
+				t.Fatal("it counted", findings, err)
+			}
+			t.Log(findings[len(findings)-1].Detail)
+		})
+	}
+}
+
+// The list of approved scripts names every script on the page, and nothing in the
+// changed files gives the thief's address to a search.
+func TestTheWebShopsEvidence(t *testing.T) {
+	t.Parallel()
+	b := newBoard(t)
+	if err := b.start("only-online-customers"); err != nil {
+		t.Fatal(err)
+	}
+	list, err := os.ReadFile(b.run.path("web-shop-approved", "list.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _, err := b.run.shopFile("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var changed []string
+	for _, tag := range scriptTag.FindAll(page, -1) {
+		file := string(scriptFile.FindSubmatch(tag)[1])
+		text, _, err := b.run.shopFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(list), "\n"+file+"\n") {
+			t.Errorf("%s isn't on the list", file)
+		}
+		if !strings.Contains(string(list), fmt.Sprintf("%x", sha256.Sum256(text))) {
+			changed = append(changed, file)
+		}
+		if strings.Contains(string(text), "example") {
+			t.Errorf("%s has the address in one piece", file)
+		}
+	}
+	if len(changed) != 1 || changed[0] != b.run.answers[1] {
+		t.Errorf("%v changed, want %s", changed, b.run.answers[1])
 	}
 }
 

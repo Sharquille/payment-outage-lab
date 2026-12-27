@@ -95,7 +95,7 @@ func (b *Board) download(w http.ResponseWriter, r *http.Request) {
 	name := ""
 	err := b.change("Saving packets", func() error {
 		if b.drill == nil {
-			return errors.New("start a drill first")
+			return errors.New("start a lesson or case first")
 		}
 		file, err := b.lab.recording(r.Context(), r.FormValue("at"), r.FormValue("keys") == "yes")
 		if err != nil {
@@ -112,7 +112,8 @@ func (b *Board) download(w http.ResponseWriter, r *http.Request) {
 	// The lab is free again by now: a browser can pause a download for hours.
 	defer packets.Close()
 	w.Header().Set("Content-Type", "application/vnd.tcpdump.pcap")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	// scripts/wireshark.sh finds the newest download by this name.
+	w.Header().Set("Content-Disposition", `attachment; filename="payment-lab-`+name+`"`)
 	http.ServeContent(w, r, "", time.Time{}, packets)
 }
 

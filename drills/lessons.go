@@ -28,24 +28,40 @@ var lessons = []drill{
 		questions: []question{
 			{
 				Title:   "Meet the players",
-				Read:    "A card payment is a question: can this card pay this much? The shop asks it at the checkout. The payment company carries it for the shop. The switch reads the card number and finds the right bank. The bank that issued the card knows the customer's money. Further down, under Look around, you can see all of them: each is a real program running on your computer.",
+				Read:    "A card payment is a question: can this card pay this much? The shop asks it at the checkout. The payment company carries it for the shop. The switch reads the card number and finds the right bank. The bank that issued the card knows the customer's money.",
+				More:    "Each of them is a real program, and they are all running now. You see them on the right, under Logs and settings.",
 				Ask:     "Who decides if the card may pay?",
 				Choices: []string{"The checkout", "The payment company", "The switch", "The card's bank"},
 			},
 			{
 				Title: "Make a sale",
-				Read:  "Open the till. Type an amount from $10.00 to $49.99, tap the Everyday card, and use PIN 1234. Then open the till's report and click your sale. It shows each step, and a sale ID.",
-				Ask:   "What is the ID of your newest sale?",
+				Read:  "Now be the shop, and sell something. The till is the shop's card machine.",
+				Do: []string{
+					"[[till]]",
+					"Type an amount from $10.00 to $49.99. For $12.50, press 1, 2, 5, 0.",
+					"Click the Everyday card, type the PIN 1234, and press OK.",
+					"[[report]] Your sale is at the top. Click it to see each step, and its sale ID.",
+				},
+				Ask: "What is the ID of your newest sale?",
 			},
 			{
 				Title: "Follow it",
-				Read:  "Every program keeps a log: one line for each thing it did. They all write down the same sale ID, so you can follow one sale through every company. To read the logs, open a terminal: further down, Look around says where it is. In it, type `../scripts/trace.sh <sale ID> logs/*.log`, with your own sale's ID in place of <sale ID>. The PART column says which program wrote each line. The payment company's program is called gateway.",
-				Ask:   "How many different programs wrote about your sale?",
+				Read:  "Every program keeps a log: one line for each thing it did. They all write down the same sale ID, so you can follow one sale through every company.",
+				Do: []string{
+					"[[terminal]]",
+					"Click `../scripts/trace.sh <sale ID> logs/*.log` to copy it. Paste it in the terminal, and press Enter.",
+					"Look at the PART column. It says which program wrote each line. The payment company's program is called gateway.",
+				},
+				Ask: "How many different programs wrote about your sale?",
 			},
 			{
 				Title: "The proof",
-				Read:  "The bank's yes travels back the same way, with a number that proves it: the auth number. If anyone ever asks \"did the bank really say yes?\", that number is the answer. Open the switch report and find your sale.",
-				Ask:   "What is its auth number?",
+				Read:  "The bank's yes travels back the same way, with a number that proves it: the auth number. If anyone ever asks \"did the bank really say yes?\", that number is the answer.",
+				Do: []string{
+					"[[switch]]",
+					"Find your sale in the list.",
+				},
+				Ask: "What is its auth number?",
 			},
 		},
 		hints: []string{
@@ -101,28 +117,51 @@ var lessons = []drill{
 		questions: []question{
 			{
 				Title: "The first four digits",
-				Read:  "Press Open in Wireshark, further down under Packets. Type `card` in the bar at the top and press Enter. Each row is now one message between the payment company and the bank. It starts with a four-digit type. The second digit is the topic: 2 is a sale, 4 takes a sale back, 8 checks the line. (Many networks also use 1, which only asks if the card is good for the money and takes it later. Here, 2 does both at once.) The third is what the message does: 0 asks and 1 answers. For things that have already happened, 2 tells and 3 confirms. The first digit is the version of the format, and the last says who started. Both are always 0 here.",
-				Ask:   "A sale is asked with 0200. Which type is the answer?",
+				Read:  "A message starts with a four-digit type. The second digit is the topic: 2 is a sale, 4 takes a sale back, 8 checks the line. The third is what the message does: 0 asks and 1 answers. For things that have already happened, 2 tells and 3 confirms.",
+				More:  "The first digit is the version of the format, and the last says who started. Both are always 0 here. Many networks also use 1 as a topic. It only asks if the card is good for the money, and takes it later. Here, 2 does both at once.",
+				Do: []string{
+					"[[packets]]",
+					"Type `card` in the bar at the top of Wireshark, and press Enter. Each row is now one message between the payment company and the bank.",
+				},
+				Ask: "A sale is asked with 0200. Which type is the answer?",
 			},
 			{
 				Title: "Open one",
-				Read:  "Now type `card.amount == \"{amount}\"`. You see the question and its answer. Click the answer, then open Card message in the lower part of the window. Every piece of information has a numbered field: 2 is the card number, 4 the amount, 37 the sale ID, 41 the terminal. The auth number is field 38.",
-				Ask:   "What is the auth number in the answer to the {amount} sale?",
+				Read:  "Every piece of information in a message has a numbered field: 2 is the card number, 4 the amount, 37 the sale ID, 41 the terminal. The auth number is field 38.",
+				Do: []string{
+					"Type `card.amount == \"{amount}\"` in Wireshark. You see the question and its answer.",
+					"Click the answer.",
+					"In the lower part of the window, open Card message.",
+				},
+				Ask: "What is the auth number in the answer to the {amount} sale?",
 			},
 			{
 				Title: "Where, and how",
-				Read:  "Now click the question, 0200. It says more than the answer. Fields 42 and 43 are the shop, 18 is the kind of shop, and 55 holds what the chip said, with the amount that the card signed. Field 22 is how the card was read. It starts with 05 for a chip, 07 for contactless, 90 for the stripe, and 01 if somebody typed the number in. The last digit says whether the till can take a PIN.",
-				Ask:   "Which three digits are in field 22?",
+				Read:  "The question says more than the answer. Field 22 is how the card was read. It starts with 05 for a chip, 07 for contactless, 90 for the stripe, and 01 if somebody typed the number in. The last digit says whether the till can take a PIN.",
+				More:  "Fields 42 and 43 are the shop, 18 is the kind of shop, and 55 holds what the chip said, with the amount that the card signed.",
+				Do: []string{
+					"Click the question, 0200, and open Card message.",
+					"Find field 22.",
+				},
+				Ask: "Which three digits are in field 22?",
 			},
 			{
 				Title: "Yes, no, and why",
-				Read:  "Field 39 is the response code. 00 means yes. Anything else means no, and says why. To see only the refusals, type `card.type == \"0210\" && card.code != \"00\"`.",
-				Ask:   "One sale was refused. What was its response code?",
+				Read:  "Field 39 is the response code. 00 means yes. Anything else means no, and says why.",
+				Do: []string{
+					"Type `card.type == \"0210\" && card.code != \"00\"` to see only the refusals.",
+					"Read the response code.",
+				},
+				Ask: "One sale was refused. What was its response code?",
 			},
 			{
 				Title: "The heartbeat",
-				Read:  "When nobody is buying, the payment company still asks the bank \"are you there?\" with an 0800. If no answer comes, it knows the line is dead before the next customer does. Find one with `card.type == \"0800\"`, and look at the message after it.",
-				Ask:   "Which type is the bank's answer to 0800?",
+				Read:  "When nobody is buying, the payment company still asks the bank \"are you there?\" with an 0800. If no answer comes, it knows the line is dead before the next customer does.",
+				Do: []string{
+					"Type `card.type == \"0800\"` and click one.",
+					"Type `card` again. Your message is still selected. Look at the one after it.",
+				},
+				Ask: "Which type is the bank's answer to 0800?",
 			},
 		},
 		hints: []string{
@@ -162,28 +201,49 @@ var lessons = []drill{
 		questions: []question{
 			{
 				Title: "Two ways to check",
-				Read:  "Some cards check the PIN themselves: the checkout hands it to the chip, and the chip says yes or no. The PIN never leaves the shop. With other cards the bank checks it, so it has to travel. Pay $20.00 with the Everyday card, and $21.00 with the Bank PIN card. Then press Open in Wireshark, further down under Packets, and use the filter `card.pin`.",
-				Ask:   "What are the last four digits of the card whose PIN travels?",
+				Read:  "Some cards check the PIN themselves: the checkout hands it to the chip, and the chip says yes or no. The PIN never leaves the shop. With other cards the bank checks it, so it has to travel.",
+				Do: []string{
+					"[[till]] Pay $20.00 with the Everyday card, and $21.00 with the Bank PIN card. The PIN is 1234.",
+					"[[packets]]",
+					"Type `card.pin` to see only messages with a PIN in them.",
+				},
+				Ask: "What are the last four digits of the card whose PIN travels?",
 			},
 			{
-				Title:   "Locked, and never the same",
-				Read:    "Click that sale and open Card message, then look at Locked PIN. The PIN is encrypted together with the card number. Pay with the Bank PIN card once more, open the recording again, and compare the two.",
+				Title: "Locked, and never the same",
+				Read:  "The PIN is encrypted together with the card number.",
+				Do: []string{
+					"In Wireshark, click that sale, open Card message, and look at Locked PIN.",
+					"[[till]] Pay with the Bank PIN card once more.",
+					"[[packets]] The recording is a copy, so open it again after a new sale.",
+					"Compare the two locked PINs.",
+				},
 				Ask:     "Same card, same PIN. Is the locked PIN the same both times?",
 				Choices: []string{"Yes", "No"},
 			},
 			{
 				Title: "A shared secret",
-				Read:  "To open the PIN, the bank needs the same key that the payment company used to lock it. Nobody may see or say that key. To check that both have the same one, they compare a short fingerprint of it, called the key check value: `grep pin_key_check logs/bank.log logs/payment-company.log`",
-				Ask:   "What is the fingerprint of the PIN key?",
+				Read:  "To open the PIN, the bank needs the same key that the payment company used to lock it. Nobody may see or say that key. To check that both have the same one, they compare a short fingerprint of it, called the key check value.",
+				Do: []string{
+					"[[terminal]]",
+					"Type `grep pin_key_check logs/bank.log logs/payment-company.log`",
+				},
+				Ask: "What is the fingerprint of the PIN key?",
 			},
 			{
 				Title: "Three tries",
-				Read:  "A PIN has only 10,000 possibilities, so a thief must not be allowed to keep guessing. At the till, pay with the Bank PIN card and type 9999 three times. Each time the bank answers 55, wrong PIN. Then pay with the right PIN, 1234, and look at the newest answer: `card.type == \"0210\"`",
-				Ask:   "Which response code do you get, even though the PIN is now right?",
+				Read:  "A PIN has only 10,000 possibilities, so a thief must not be allowed to keep guessing.",
+				Do: []string{
+					"[[till]] Pay with the Bank PIN card, and type 9999 as the PIN. Do this three times. Each time the bank answers 55, wrong PIN.",
+					"Pay once more, now with the right PIN, 1234.",
+					"[[packets]]",
+					"Type `card.type == \"0210\"` and look at the newest answer, at the bottom.",
+				},
+				Ask: "Which response code do you get, even though the PIN is now right?",
 			},
 		},
 		hints: []string{
-			"The recording is a copy from the moment you pressed the button. After a new sale, press Open in Wireshark again.",
+			"The recording is a copy from the moment you pressed the button. After a new sale, open it again.",
 			"The fingerprint is 6 letters and digits, and it is the same in both logs.",
 			"If the last answer is still 55 or 00, the card isn't blocked yet. Type a wrong PIN again until the code changes.",
 		},
@@ -205,20 +265,33 @@ var lessons = []drill{
 		complaint: "The question went out, and nothing came back. Did the customer pay? This is the hardest moment in payments. Two things went wrong a minute ago. See how the system got out of both.",
 		questions: []question{
 			{
-				Title:   "Silence",
-				Read:    "The bank took {amount}, but its answer was lost on the way. The shop knows nothing. If it says \"paid\", it may be wrong. If it says \"try again\", the customer may pay twice. Open the till's report and find the {amount} sale.",
+				Title: "Silence",
+				Read:  "The bank took {amount}, but its answer was lost on the way. The shop knows nothing. If it says \"paid\", it may be wrong. If it says \"try again\", the customer may pay twice.",
+				Do: []string{
+					"[[report]]",
+					"Find the {amount} sale and click it.",
+				},
 				Ask:     "How did it end?",
 				Choices: []string{"Paid", "Declined", "Cancelled", "Waiting to be sent"},
 			},
 			{
 				Title: "Undo it",
-				Read:  "When there is no answer, the payment company sends a cancel (0420, called a reversal), and keeps sending it until the bank confirms with 0430. Field 90 of the cancel says which message it undoes: its type, trace number and time. If the bank had taken money, it gives it back. Its log shows how much, in cents: `grep refunded logs/bank.log`",
-				Ask:   "How many cents did the bank give back?",
+				Read:  "When there is no answer, the payment company sends a cancel (0420, called a reversal), and keeps sending it until the bank confirms with 0430. If the bank had taken money, it gives it back.",
+				More:  "Field 90 of the cancel says which message it undoes: its type, trace number and time.",
+				Do: []string{
+					"[[terminal]]",
+					"Type `grep refunded logs/bank.log`. It shows how much the bank gave back, in cents.",
+				},
+				Ask: "How many cents did the bank give back?",
 			},
 			{
 				Title: "Selling with no line",
-				Read:  "Then the line was down for a few seconds, and the till sold something anyway. The card's chip approved a small sale by itself. The till locked the sale, saved it on its disk, and sent it when the line came back. Saved sales have their own type: `card.type == \"0220\"`",
-				Ask:   "What was the amount of the saved sale, in dollars?",
+				Read:  "Then the line was down for a few seconds, and the till sold something anyway. The card's chip approved a small sale by itself. The till locked the sale, saved it on its disk, and sent it when the line came back. Saved sales have their own type, 0220.",
+				Do: []string{
+					"[[packets]]",
+					"Type `card.type == \"0220\"`",
+				},
+				Ask: "What was the amount of the saved sale, in dollars?",
 			},
 			{
 				Title:   "Who carries the risk?",
@@ -280,8 +353,12 @@ var lessons = []drill{
 			},
 			{
 				Title: "Read the report",
-				Read:  "Open the switch report. The switch sees every sale that passes between the banks, so it can add them up. Look at the table at the top.",
-				Ask:   "How much money moved in on-us sales, in dollars?",
+				Read:  "The switch sees every sale that passes between the banks, so it can add them up.",
+				Do: []string{
+					"[[switch]]",
+					"Look at the table at the top.",
+				},
+				Ask: "How much money moved in on-us sales, in dollars?",
 			},
 			{
 				Title:   "Only the difference",
@@ -333,8 +410,12 @@ var lessons = []drill{
 		questions: []question{
 			{
 				Title: "The card number",
-				Read:  "The long number on a card is called the PAN. Its first digits say which bank issued it, and the last one is a check digit that catches typing mistakes. With a PAN and a few more details, a thief can go shopping. So programs shouldn't show it. Look at what ours write down: `grep '\"card\"' logs/payment-company.log`",
-				Ask:   "How many digits of the card number does the log keep?",
+				Read:  "The long number on a card is called the PAN. Its first digits say which bank issued it, and the last one is a check digit that catches typing mistakes. With a PAN and a few more details, a thief can go shopping. So programs shouldn't show it.",
+				Do: []string{
+					"[[terminal]]",
+					"Type `grep '\"card\"' logs/payment-company.log` to see what ours write down.",
+				},
+				Ask: "How many digits of the card number does the log keep?",
 			},
 			{
 				Title:   "What nobody may keep",
@@ -344,13 +425,22 @@ var lessons = []drill{
 			},
 			{
 				Title: "Two lines, two views",
-				Read:  "Open the packets the way a stranger on the network would see them: with the first button under Packets, further down. Compare the line from the shop, `tcp.port == {company}`, with the line to the bank, `tcp.port == {bank}`. Click a few packets with data in them.",
-				Ask:   "On which port can a stranger read card numbers?",
+				Read:  "A recording shows what a stranger on the network would see. Look at two lines: from the shop to the payment company, and from there to the bank.",
+				Do: []string{
+					"[[packets]]",
+					"Type `tcp.port == {company}` for the line from the shop. Click a few packets with data in them.",
+					"Type `tcp.port == {bank}` for the line to the bank, and do the same.",
+				},
+				Ask: "On which port can a stranger read card numbers?",
 			},
 			{
 				Title: "Who are you talking to?",
-				Read:  "Encryption is worth nothing if you encrypt everything and send it to the thief. So before the checkout sends a card, it asks the other side for its certificate, a kind of ID card. It checks who signed it, what address it is for, and whether it has run out. Read it yourself: `openssl x509 -in certs/gateway.pem -noout -subject -issuer -enddate`",
-				Ask:   "What is the name after \"issuer=CN\"?",
+				Read:  "Encryption is worth nothing if you encrypt everything and send it to the thief. So before the checkout sends a card, it asks the other side for its certificate, a kind of ID card. It checks who signed it, what address it is for, and whether it has run out.",
+				Do: []string{
+					"[[terminal]]",
+					"Type `openssl x509 -in certs/gateway.pem -noout -subject -issuer -enddate` to read it yourself.",
+				},
+				Ask: "What is the name after \"issuer=CN\"?",
 			},
 		},
 		hints: []string{

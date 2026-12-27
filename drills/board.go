@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"payment-outage-lab/safefile"
+	"payment-outage-lab/window"
 )
 
 //go:embed web
@@ -89,7 +90,7 @@ func New(root string, ports Ports, place place) (*Board, error) {
 // rest stops the programs and the recorder of a drill that was left open. What
 // they wrote stays, and so does the page.
 func (b *Board) rest() {
-	err := b.change("Stopping a drill that nobody uses", func() error {
+	err := b.change("Stopping a case that nobody uses", func() error {
 		if b.drill == nil {
 			return nil
 		}
@@ -193,7 +194,7 @@ func (b *Board) finished() {
 // start sets up a drill. An empty id picks one that isn't solved yet, and
 // "again" is the one that is open.
 func (b *Board) start(id string) error {
-	const what = "Setting up the drill. This can take a minute."
+	const what = "Setting up. This can take a minute."
 	return b.change(what, func() error {
 		b.view.Lock()
 		past := b.past // remember makes a new one, so this one stays as it is
@@ -273,7 +274,7 @@ func (r *run) setUp(d *drill, step func()) error {
 func (b *Board) check(answers []string) (findings []finding, err error) {
 	err = b.change("Checking", func() error {
 		if b.drill == nil {
-			return errors.New("start a drill first")
+			return errors.New("start a lesson or case first")
 		}
 		if b.resting {
 			return errResting
@@ -331,7 +332,7 @@ func (b *Board) keep(change func(done *record, complaint string)) error {
 	b.view.Lock()
 	defer b.view.Unlock()
 	if b.drill == nil || !b.solved {
-		return errors.New("solve the drill first")
+		return errors.New("solve it first")
 	}
 	done := b.past[b.drill.id]
 	change(&done, b.run.fill(b.drill.complaint))
@@ -342,7 +343,7 @@ func (b *Board) keep(change func(done *record, complaint string)) error {
 func (b *Board) tryAlarm(r *http.Request, filter string) (s score, err error) {
 	err = b.change("Trying your alarm on the recording", func() error {
 		if b.drill == nil || !b.solved || goals[b.drill.id].Alarm == nil {
-			return errors.New("solve the drill first")
+			return errors.New("solve it first")
 		}
 		if s, err = b.run.try(r.Context(), goals[b.drill.id].Alarm, filter); err != nil || !s.perfect() {
 			return err
@@ -355,7 +356,7 @@ func (b *Board) tryAlarm(r *http.Request, filter string) (s score, err error) {
 func (b *Board) restart(name string) error {
 	return b.change("Restarting", func() error {
 		if b.drill == nil {
-			return errors.New("start a drill first")
+			return errors.New("start a lesson or case first")
 		}
 		if !slices.Contains(b.run.names, name) {
 			return errors.New("there is no such part")
@@ -371,7 +372,7 @@ func (b *Board) restart(name string) error {
 func (b *Board) openWireshark(r *http.Request, machine string, keys bool) (saved string, err error) {
 	err = b.change("Opening Wireshark", func() error {
 		if b.drill == nil {
-			return errors.New("start a drill first")
+			return errors.New("start a lesson or case first")
 		}
 		file, err := b.lab.recording(r.Context(), machine, keys)
 		if err != nil {
@@ -392,37 +393,44 @@ func (b *Board) openWireshark(r *http.Request, machine string, keys bool) (saved
 	return saved, err
 }
 
-// terminalIn is the command that opens a window to type in, or nothing if this
-// computer has none that we know.
-func terminalIn(dir string) []string {
+// terminalIn returns what opens a window to type in, or nil if this computer has
+// none that we know. Its lines start with the name of the machine: desk on the
+// desk, and lab on the learner's own computer.
+func (b *Board) terminalIn(dir string) func() error {
+	const lab = `lab:\W\$ `
 	if runtime.GOOS == "darwin" {
-		return []string{"open", "-a", "Terminal", dir}
+		return func() error {
+			return window.Terminal("cd '" + strings.ReplaceAll(dir, "'", `'\''`) + "' && PS1='" + lab + "' exec sh")
+		}
 	}
 	if os.Getenv("DISPLAY") == "" {
 		return nil
 	}
-	if _, err := exec.LookPath("lxterminal"); err == nil { // the desk's own
-		return []string{"lxterminal", "--working-directory=" + dir}
+	command := []string{"x-terminal-emulator", "-e", "bash", "--norc"} // Debian and Ubuntu
+	if where, _ := b.lab.place.terminal(b.lab); where == "desk" {
+		command = []string{"lxterminal", "-l", "--working-directory=" + dir}
 	}
-	if _, err := exec.LookPath("x-terminal-emulator"); err == nil { // Debian and Ubuntu
-		return []string{"x-terminal-emulator"}
+	if _, err := exec.LookPath(command[0]); err != nil {
+		return nil
 	}
-	return nil
+	return func() error {
+		cmd := exec.Command(command[0], command[1:]...)
+		// In a group of its own, so Ctrl-C for the lab doesn't close it.
+		cmd.Dir, cmd.Env, cmd.SysProcAttr = dir, append(os.Environ(), "PS1="+lab), &syscall.SysProcAttr{Setpgid: true}
+		if err := cmd.Start(); err != nil {
+			return err
+		}
+		go cmd.Wait()
+		return nil
+	}
 }
 
 func (b *Board) openTerminal() error {
-	command := terminalIn(b.lab.dir)
-	if command == nil {
+	open := b.terminalIn(b.lab.dir)
+	if open == nil {
 		return errors.New("the lab can't open a terminal here. The page shows how you can")
 	}
-	cmd := exec.Command(command[0], command[1:]...)
-	// In a group of its own, so Ctrl-C for the lab doesn't close it.
-	cmd.Dir, cmd.SysProcAttr = b.lab.dir, &syscall.SysProcAttr{Setpgid: true}
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	go cmd.Wait()
-	return nil
+	return open()
 }
 
 // copyFile copies a recording bit by bit, because it can be larger than the
@@ -483,6 +491,7 @@ func (b *Board) state() any {
 	}
 	type now struct {
 		ID         string      `json:"id"`
+		Began      int64       `json:"began"`
 		Complaint  string      `json:"complaint"`
 		Questions  []question  `json:"questions"`
 		Lesson     bool        `json:"lesson"`
@@ -493,6 +502,7 @@ func (b *Board) state() any {
 		HintsLeft  int         `json:"hints_left"`
 		Parts      []shownPart `json:"parts"`
 		Report     string      `json:"report,omitempty"`
+		Shop       bool        `json:"shop,omitempty"` // it has a web shop
 		NoPackets  string      `json:"no_packets,omitempty"`
 		Views      []string    `json:"views,omitempty"` // machines with a recording of their own
 		Solved     bool        `json:"solved"`
@@ -519,7 +529,7 @@ func (b *Board) state() any {
 		Now    *now   `json:"now,omitempty"`
 	}{Busy: b.busy, Steps: b.steps, Done: b.done, Folder: b.lab.dir, Till: b.lab.till("/"), Window: runtime.GOOS == "darwin" || os.Getenv("DISPLAY") != ""}
 	state.Terminal, state.Enter = b.lab.place.terminal(b.lab)
-	state.Opens = terminalIn(b.lab.dir) != nil
+	state.Opens = b.terminalIn(b.lab.dir) != nil
 	if m, apart := b.lab.place.(*machines); apart {
 		state.Apart, state.Router = true, m.routerKind()
 	}
@@ -532,8 +542,8 @@ func (b *Board) state() any {
 	}
 	if d := b.drill; d != nil {
 		n := &now{
-			ID: d.id, Complaint: b.run.fill(d.complaint), Questions: []question{}, Hints: []string{},
-			Lesson: d.lesson, Mystery: b.mystery && !b.solved, Resting: b.resting,
+			ID: d.id, Began: b.began.UnixMilli(), Complaint: b.run.fill(d.complaint), Questions: []question{}, Hints: []string{},
+			Lesson: d.lesson, Shop: d.webShop, Mystery: b.mystery && !b.solved, Resting: b.resting,
 			Views: b.lab.place.views(b.lab), HintsLeft: len(d.hints) - b.hints, NoPackets: b.lab.notRecording(), Solved: b.solved,
 		}
 		if n.Mystery {
@@ -543,7 +553,11 @@ func (b *Board) state() any {
 			n.Urgency = &urgency{b.urgency, goals[d.id].Urgent, goals[d.id].Why}
 		}
 		for _, q := range d.questions {
-			q.Title, q.Read, q.Ask = b.run.fill(q.Title), b.run.fill(q.Read), b.run.fill(q.Ask)
+			q.Title, q.Read, q.More, q.Ask = b.run.fill(q.Title), b.run.fill(q.Read), b.run.fill(q.More), b.run.fill(q.Ask)
+			q.Do = slices.Clone(q.Do)
+			for i := range q.Do {
+				q.Do[i] = b.run.fill(q.Do[i])
+			}
 			n.Questions = append(n.Questions, q)
 		}
 		for i, h := range d.hints[:b.hints] {

@@ -162,7 +162,7 @@ func (m *machines) prepare(l *lab) error {
 	}
 	clean := func(machine string) error {
 		_, err := m.on(machine, "for f in /run/lab/*.pid; do [ ! -f $f ] || { kill -9 $(cat $f); rm $f; }; done 2>/dev/null; "+
-			"killall -q tcpdump; "+stopSpy+"; rm -rf /lab/certs /lab/settings /lab/data /lab/tls-keys.txt; mkdir -p /run/lab; chown lab /lab")
+			"killall -q tcpdump; "+stopSpy+"; rm -rf /lab/certs /lab/settings /lab/data /lab/web-shop /lab/tls-keys.txt; mkdir -p /run/lab; chown lab /lab")
 		return err
 	}
 	if err := everywhere(partMachines, clean); err != nil {

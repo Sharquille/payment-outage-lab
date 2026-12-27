@@ -28,6 +28,7 @@ type drill struct {
 	lesson       bool     // nothing is broken
 	counted      bool     // a check says how many answers are right, not which
 	network      bool     // needs the routers, so it is only offered in EVE-NG
+	webShop      bool     // has a page for customers at home
 	learned      learned
 
 	breakIt func(*run) error   // before the programs start
@@ -40,6 +41,8 @@ type drill struct {
 type question struct {
 	Title   string   `json:"title,omitempty"`
 	Read    string   `json:"read,omitempty"`
+	More    string   `json:"more,omitempty"` // good to know, but not needed for the answer
+	Do      []string `json:"do,omitempty"`   // one action each. [[till]] and the like are buttons, see board.js
 	Ask     string   `json:"ask"`
 	Choices []string `json:"choices,omitempty"`
 }
@@ -99,7 +102,7 @@ func (r *run) normalDay(n int) error {
 	return nil
 }
 
-var all = slices.Concat(lessons, networkDrills, settingsDrills, switchDrills, networkCases, shiftDrills)
+var all = slices.Concat(lessons, networkDrills, webDrills, settingsDrills, switchDrills, networkCases, shiftDrills)
 
 var networkDrills = []drill{
 	{

@@ -6,7 +6,7 @@ Most labs teach networks, or security, or payments. Here one fault crosses all t
 
 You don't need to know payments or security to start. Everything here is made up: the card numbers are published test numbers, the money isn't real, and nothing connects to a live payment system.
 
-[![A case begins: a complaint arrives, the till's light is red, one card pays offline, another can't pay, and the evidence is in the logs, settings and packets](docs/videos/case.gif)](docs/videos/case.mp4)
+[![A case begins: a complaint arrives, the till's light is red, one card pays offline, another can't pay, and the checkout's log says the bank can't be reached](docs/videos/case.gif)](docs/videos/case.mp4)
 
 A case begins. This preview is sped up. The [full video](docs/videos/case.mp4) takes about a minute, has captions instead of sound, and doesn't give the answer away.
 
@@ -24,11 +24,11 @@ A case begins. This preview is sped up. The [full video](docs/videos/case.mp4) t
 
 | Set-up | What you get | What you need |
 |---|---|---|
-| [**Docker, full**](#docker-full) | Everything: 6 lessons and 22 cases, on 12 machines. You use it in your own browser | Docker 28 or later, and [Wireshark](https://www.wireshark.org) |
-| [**Docker, small**](#docker-small) | 6 lessons and 16 cases, on one machine | Docker 28 or later, and Wireshark |
+| [**Docker, full**](#docker-full) | Everything: 6 lessons and 23 cases, on 12 machines. You use it in your own browser | Docker 28 or later, and [Wireshark](https://www.wireshark.org) |
+| [**Docker, small**](#docker-small) | 6 lessons and 17 cases, on one machine | Docker 28 or later, and Wireshark |
 | [**EVE-NG, full**](#eve-ng-full) | Everything, on 12 machines with a map and real Cisco routers | EVE-NG Pro, your own Cisco image, and [Go](https://go.dev/dl/) on your computer |
-| [**EVE-NG, small**](#eve-ng-small) | 6 lessons and 16 cases, on one machine | EVE-NG Pro, and Go on your computer |
-| [**Your computer**](#your-computer) | 6 lessons and 16 cases, without Docker | A Mac or Linux, Go 1.27.5 or later, Wireshark, `tcpdump` and `jq`. A recent Mac already has the last two |
+| [**EVE-NG, small**](#eve-ng-small) | 6 lessons and 17 cases, on one machine | EVE-NG Pro, and Go on your computer |
+| [**Your computer**](#your-computer) | 6 lessons and 17 cases, without Docker | A Mac or Linux, Go 1.27.5 or later, Wireshark, `tcpdump` and `jq`. A recent Mac already has the last two |
 
 It is the same lab everywhere. The other six cases need the routers, so only the two full set-ups have them.
 
@@ -72,10 +72,10 @@ Every command below is for the project's folder, unless it says otherwise. To ge
 4. Open a second terminal window for the desk, where you read logs and change settings:
 
    ```sh
-   docker exec -it -u desk -w /lab/drill-lab payment-lab-desk sh
+   docker exec -it -u desk -w /lab/drill-lab payment-lab-desk sh -l
    ```
 
-**It works when** the page says "0 of 28 solved". Now [do your first lesson](#do-your-first-lesson).
+**It works when** the page says "0 of 29 solved" and each line in that terminal starts with `desk:`. Now [do your first lesson](#do-your-first-lesson).
 
 Some of the machines get more rights than Docker normally gives. Run the lab on a computer for practice, not on a server that does real work. It has been tested with Docker 29 on Linux. It should also work with Docker Desktop on a Mac, or on Windows inside WSL, but nobody has tried that yet.
 
@@ -85,23 +85,23 @@ Some of the machines get more rights than Docker normally gives. Run the lab on 
 2. Build the lab. You do this once, and it needs the internet:
 
    ```sh
-   docker build --target desk -t payment-lab-desk:0.6.4 .
+   docker build --target desk -t payment-lab-desk:0.6.5 .
    ```
 
 3. Start it:
 
    ```sh
-   docker run --rm --init --memory 1g --cpus 1 --log-opt max-size=1m --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.4
+   docker run --rm --init --memory 1g --cpus 1 --log-opt max-size=1m --name payment-lab --hostname desk -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.5
    ```
 
 4. Open `http://127.0.0.1:8090` in your browser.
 5. Open a second terminal window for a terminal inside the lab:
 
    ```sh
-   docker exec -it -u desk -w /lab/drill-lab payment-lab sh
+   docker exec -it -u desk -w /lab/drill-lab payment-lab sh -l
    ```
 
-**It works when** the page says "0 of 22 solved". Now [do your first lesson](#do-your-first-lesson).
+**It works when** the page says "0 of 23 solved" and each line in that terminal starts with `desk:`. Now [do your first lesson](#do-your-first-lesson).
 
 ### EVE-NG, full
 
@@ -130,7 +130,7 @@ If your computer can't reach the server with `ssh eve-ng` yet, [give your server
    ```sh
    cd payment-outage-lab
    for app in bank gateway pos switch settings guest isp desk; do
-     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.4" .
+     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.5" .
    done
    ```
 
@@ -140,11 +140,11 @@ If your computer can't reach the server with `ssh eve-ng` yet, [give your server
    go run ./cmd/labfile
    ```
 
-6. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-6-4.zip` from the project's folder.
+6. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-6-5.zip` from the project's folder.
 7. Open the lab. In the menu on the left, choose More actions, then Start all nodes.
 8. Click `desk` on the map. Its screen has the lab's page, Wireshark and a terminal, so there is nothing else to install.
 
-**It works when** the page says "0 of 28 solved". It waits for the two routers first, which takes about two minutes. Now [do your first lesson](#do-your-first-lesson).
+**It works when** the page says "0 of 29 solved". It waits for the two routers first, which takes about two minutes. Now [do your first lesson](#do-your-first-lesson).
 
 [![Steps 7 and 8: More actions, Start all nodes, a click on desk, and the lab's page when the routers are ready](docs/videos/setup.gif)](docs/videos/setup.mp4)
 
@@ -166,7 +166,7 @@ This is one machine, and it needs no Cisco image. If your computer can't reach t
 
    ```sh
    cd payment-outage-lab
-   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.6.4 .
+   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.6.5 .
    ```
 
 3. On your computer, in the project's folder, make the lab file:
@@ -175,10 +175,10 @@ This is one machine, and it needs no Cisco image. If your computer can't reach t
    go run ./cmd/labfile
    ```
 
-4. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-6-4.zip` from the project's folder.
+4. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-6-5.zip` from the project's folder.
 5. Open the lab, start `desk`, and click it.
 
-**It works when** the page says "0 of 22 solved". Now [do your first lesson](#do-your-first-lesson).
+**It works when** the page says "0 of 23 solved". Now [do your first lesson](#do-your-first-lesson).
 
 ### Your computer
 
@@ -192,7 +192,7 @@ This is one machine, and it needs no Cisco image. If your computer can't reach t
    scripts/drills.sh
    ```
 
-**It works when** your browser opens a page that says "0 of 22 solved". Now [do your first lesson](#do-your-first-lesson).
+**It works when** your browser opens a page that says "0 of 23 solved". Now [do your first lesson](#do-your-first-lesson).
 
 ### EVE-NG in your own browser
 
@@ -236,9 +236,9 @@ You do this once. Afterwards `ssh eve-ng` reaches the server without a password,
 
 ## Do your first lesson
 
-In the list on the left of the page, click **One sale, from tap to yes**. Nothing is broken in it, so you can't do anything wrong.
+On the page, press the green button, **Start here**. It takes you through lesson 1, one step at a time. Nothing is broken in it, so you can't do anything wrong.
 
-[![Lesson 1: a sale at the till, the same sale in the logs, in Wireshark and in the switch report, and then the answers](docs/videos/lesson.gif)](docs/videos/lesson.mp4)
+[![Lesson 1: a sale at the till, the same sale in the till's report, in the logs and in the switch report, one step at a time](docs/videos/lesson.gif)](docs/videos/lesson.mp4)
 
 Lesson 1 from start to finish, sped up. The [full video](docs/videos/lesson.mp4) shows it at normal speed, with the waiting cut out. The [user manual](docs/user-manual.pdf) has the same lesson step by step, under "Your first lesson".
 

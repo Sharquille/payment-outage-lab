@@ -94,6 +94,11 @@ var goals = map[string]goal{
 			Why:     "You know where card messages should go, so anything else is an alarm. If you only look for the thief's port, they come back on another one.",
 		},
 	},
+	"only-online-customers": {
+		Can:    "find hidden code on a payment page, and tell browsers where the page may send cards",
+		Urgent: callNow, Why: "Every customer who pays in the web shop right now may lose another card, and from the outside nobody can see it.",
+		Attacks: []string{"F1007.003"}, Rules: []string{"6.4.3", "11.6.1", "6.5.1", "12.10.1"}, Role: "response",
+	},
 	"refused-then-fine": {
 		Can:    "use packets to show that a retry is hiding a dead server",
 		Urgent: callWeek, Why: "It works on the second try, and nobody loses money. Repair it before the second server has a bad day too.",
@@ -191,16 +196,17 @@ const fraudSite = "https://ctid.mitre.org/fightfraud"
 // Names as MITRE lists them: T numbers in ATT&CK, F numbers in the Fight Fraud
 // Framework.
 var attacks = map[string]reference{
-	"T1040": {"MITRE ATT&CK T1040, Network Sniffing", "https://attack.mitre.org/techniques/T1040/"},
-	"T1046": {"MITRE ATT&CK T1046, Network Service Discovery", "https://attack.mitre.org/techniques/T1046/"},
-	"T1557": {"MITRE ATT&CK T1557, Adversary-in-the-Middle", "https://attack.mitre.org/techniques/T1557/"},
-	"F1011": {"MITRE Fight Fraud F1011, Card Dump Capture", fraudSite},
-	"F1012": {"MITRE Fight Fraud F1012, Card Testing", fraudSite},
-	"F1016": {"MITRE Fight Fraud F1016, Compromise Payment Gateway", fraudSite},
-	"F1038": {"MITRE Fight Fraud F1038, PAN/CVV Generation", fraudSite},
-	"F1053": {"MITRE Fight Fraud F1053, Compromise Point-of-Sale Systems", fraudSite},
-	"F1064": {"MITRE Fight Fraud F1064, Exploit Transaction Processing Gaps", fraudSite},
-	"F1066": {"MITRE Fight Fraud F1066, Bypass Controls", fraudSite},
+	"T1040":     {"MITRE ATT&CK T1040, Network Sniffing", "https://attack.mitre.org/techniques/T1040/"},
+	"T1046":     {"MITRE ATT&CK T1046, Network Service Discovery", "https://attack.mitre.org/techniques/T1046/"},
+	"T1557":     {"MITRE ATT&CK T1557, Adversary-in-the-Middle", "https://attack.mitre.org/techniques/T1557/"},
+	"F1007.003": {"MITRE Fight Fraud F1007.003, Malicious JavaScript Injection", fraudSite},
+	"F1011":     {"MITRE Fight Fraud F1011, Card Dump Capture", fraudSite},
+	"F1012":     {"MITRE Fight Fraud F1012, Card Testing", fraudSite},
+	"F1016":     {"MITRE Fight Fraud F1016, Compromise Payment Gateway", fraudSite},
+	"F1038":     {"MITRE Fight Fraud F1038, PAN/CVV Generation", fraudSite},
+	"F1053":     {"MITRE Fight Fraud F1053, Compromise Point-of-Sale Systems", fraudSite},
+	"F1064":     {"MITRE Fight Fraud F1064, Exploit Transaction Processing Gaps", fraudSite},
+	"F1066":     {"MITRE Fight Fraud F1066, Bypass Controls", fraudSite},
 }
 
 // The numbers are from PCI DSS 4.0.1. The words are ours, and shorter.
@@ -217,6 +223,7 @@ var rules = map[string]string{
 	"3.5.1":    "make stored card numbers unreadable",
 	"4.2.1":    "encrypt card numbers on open, public networks, with valid certificates",
 	"4.2.1.1":  "keep a list of the keys and certificates you trust",
+	"6.4.3":    "approve every script on a payment page, write down why it is there, and make sure that nobody changed it",
 	"6.5.1":    "change live systems by a fixed procedure, with approval and a test",
 	"10.2.1":   "keep logs that show who did what",
 	"10.2.2":   "make each log line say who, what, when, where, and whether it worked",
@@ -224,6 +231,7 @@ var rules = map[string]string{
 	"10.6.1":   "keep all clocks the same",
 	"11.4.5":   "have someone try to break out of each separate network every year, and after every change to them",
 	"11.5.2":   "get an alarm when important files change",
+	"11.6.1":   "get an alarm when the payment page that customers' browsers receive has been changed",
 	"12.6.3.1": "train people to recognise tricks and threats",
 	"12.10.1":  "have a plan ready for a security incident",
 	"12.10.5":  "watch security alerts and respond to them",

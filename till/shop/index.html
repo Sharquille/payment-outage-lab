@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Corner Shop: pay for your order</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="shop.css">
+<script src="cards.js" defer></script>
+<script src="delivery.js" defer></script>
+<script src="offers.js" defer></script>
+<script src="reviews.js" defer></script>
+<script src="pay.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Corner Shop</h1>
+  <p id="offer"></p>
+</header>
+<main>
+  <section>
+    <h2>Your order</h2>
+    <table>
+      <tr><td>Coffee beans, 1 kg</td><td>$24.50</td></tr>
+      <tr><td>Two mugs</td><td>$17.25</td></tr>
+      <tr><td>Delivery</td><td>Free</td></tr>
+      <tr><th>Total</th><th>$41.75</th></tr>
+    </table>
+    <p id="delivery"></p>
+    <blockquote id="review"></blockquote>
+  </section>
+  <form id="pay">
+    <h2>Pay by card</h2>
+    <p>Pick a test card. Real cards don't work here.</p>
+    <p id="cards">
+      <button type="button" data-number="4111111111111111">Everyday card</button>
+      <button type="button" data-number="4000000000000002">Empty card</button>
+    </p>
+    <label>Card number <input name="number" readonly></label>
+    <div>
+      <label>Valid until <input name="expires" readonly></label>
+      <label>Security code <input name="code" readonly></label>
+    </div>
+    <button id="send" disabled>Pay $41.75</button>
+    <p id="answer" role="status"></p>
+  </form>
+</main>
+</body>
+</html>

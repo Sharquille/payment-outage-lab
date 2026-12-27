@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"payment-outage-lab/safefile"
+	"payment-outage-lab/window"
 )
 
 const (
@@ -59,10 +60,10 @@ func run(server string) error {
 		till, report = "127.0.0.1:8080", "127.0.0.1:8092"
 	}
 
-	terminal := "ssh -t " + server + " " + docker + "exec -it -u desk -w /lab/drill-lab " + desk + " sh"
+	terminal := "ssh -t " + server + " " + docker + "exec -it -u desk -w /lab/drill-lab " + desk + " sh -l"
 	failed := make(chan error, 3)
 	for address, handler := range map[string]http.Handler{
-		"127.0.0.1:8090": board(lab, terminal, "captures", openWireshark, openTerminal), "127.0.0.1:8080": relay(lab, till, nil), "127.0.0.1:8092": relay(lab, report, nil),
+		"127.0.0.1:8090": board(lab, terminal, "captures", openWireshark, func(command string) error { return window.Terminal("exec " + command) }), "127.0.0.1:8080": relay(lab, till, nil), "127.0.0.1:8092": relay(lab, report, nil),
 	} {
 		listener, err := net.Listen("tcp", address)
 		if err != nil {
@@ -192,7 +193,7 @@ func separate(lab http.RoundTripper) (bool, error) {
 // case's text is written \", so these can't change the text.
 func links(terminal string) *strings.Replacer {
 	enter, _ := json.Marshal(terminal)
-	opens := fmt.Sprintf(`"opens":%t`, runtime.GOOS == "darwin") // see openTerminal
+	opens := fmt.Sprintf(`"opens":%t`, runtime.GOOS == "darwin") // see window
 	return strings.NewReplacer(
 		`"till":"http://checkout:`, `"till":"http://127.0.0.1:`,
 		`"report":"http://switch:`, `"report":"http://127.0.0.1:`,
@@ -273,24 +274,6 @@ func saveRecording(lab http.RoundTripper, r *http.Request, folder string) (strin
 func openWireshark(file string) error {
 	if out, err := exec.Command("scripts/wireshark.sh", file).CombinedOutput(); err != nil {
 		return fmt.Errorf("saved as %s, but Wireshark didn't open: %s", file, out)
-	}
-	return nil
-}
-
-// openTerminal opens a window on a Mac that runs a command. The window can only
-// be given a file, so that is what it gets, and the file deletes itself.
-func openTerminal(command string) error {
-	file, err := os.CreateTemp("", "payment-lab-*.command")
-	if err != nil {
-		return err
-	}
-	_, err = file.WriteString("#!/bin/sh\nrm -f \"$0\"\nexec " + command + "\n")
-	if err = errors.Join(err, file.Chmod(0o700), file.Close()); err == nil {
-		err = exec.Command("open", "-a", "Terminal", file.Name()).Run()
-	}
-	if err != nil {
-		os.Remove(file.Name())
-		return fmt.Errorf("no terminal opened: %w", err)
 	}
 	return nil
 }

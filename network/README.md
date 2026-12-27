@@ -42,7 +42,7 @@ The [project page](../README.md#set-it-up) has the steps, for EVE-NG and for Doc
 
 ## In Docker, without EVE-NG
 
-Docker runs the same machines, cables and addresses, and all 28 lessons and cases. The two routers are the difference:
+Docker runs the same machines, cables and addresses, and all 29 lessons and cases. The two routers are the difference:
 
 | | EVE-NG | Docker |
 |---|---|---|
@@ -50,7 +50,7 @@ Docker runs the same machines, cables and addresses, and all 28 lessons and case
 | Routes | Cisco's commands | [FRR](https://frrouting.org), which takes nearly the same commands: `ssh store-edge` |
 | Firewall rules | Access lists and a zone firewall | nftables, the firewall inside Linux: `ssh root@store-edge` |
 | Ready after | About two minutes | About ten seconds |
-| Your screen | The desk's own, with Wireshark on it | Your own browser, and Wireshark on your own computer. Download the packets from the page, then open them with `scripts/wireshark.sh <file>` |
+| Your screen | The desk's own, with Wireshark on it | Your own browser, and Wireshark on your own computer. Download the packets from the page, then type `scripts/wireshark.sh` |
 
 The page shows the right commands and hints for the routers you have. Cisco is what many job adverts ask for. FRR and nftables are what many cloud and data centre networks run, so neither is second best.
 
@@ -71,7 +71,7 @@ In EVE-NG, the bar at the bottom of the desk's screen opens the page, Wireshark,
 | `certs` | The certificates and keys |
 | `packets` | What each machine recorded since the case began |
 
-From the terminal, `ssh checkout` takes you to that machine and `ssh store-edge` to that router. Every name on the map works. You can also click a machine on the map and type there.
+Every line in the terminal starts with the name of the machine you are on, such as `desk:`. `ssh checkout` takes you to that machine and `ssh store-edge` to that router. Every name on the map works. You can also click a machine on the map and type there.
 
 To see one cable live in EVE-NG, right-click its label on the map, such as `eth0` next to `bank`, choose Capture and then the machine, and pick Ethernet. Before EVE-NG 7.4, Capture is in the machine's own menu. EVE-NG's Wireshark can't read the card messages. The page's own recordings cover the payment machines that the case uses and both providers, all at the same moment, so you can compare what left the shop with what arrived.
 
@@ -87,7 +87,7 @@ scripts/eve.sh <server>
 
 `<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. If you leave it out, it is `eve-ng`. The project page shows how to [give your server a name](../README.md#give-your-eve-ng-server-a-name).
 
-The page, the till and the switch report open at `127.0.0.1`, and only for your computer. To change settings and reach the routers, press Open a terminal on the page. The window opens on your Mac, and what you type goes to `desk`. On Linux, the page shows the command for it.
+The page, the till and the switch report open at `127.0.0.1`, and only for your computer. To change settings and reach the routers, press Terminal on the page. The window opens on your Mac, and what you type goes to `desk`. On Linux, the page shows the command for it.
 
 Everything travels inside your `ssh` connection, so it works wherever that does, such as over a VPN. The Wireshark buttons on the page open the recording in Wireshark on your computer, if it is installed, and keep a copy in `captures`. Press Ctrl-C to stop. The lab in EVE-NG keeps running.
 
@@ -208,6 +208,10 @@ The same day, the whole lab was checked for waste, stuck programs and open doors
 | A machine in Docker that runs wild | Could use every processor | One at most |
 
 Afterwards, all 28 were solved again on the EVE-NG lab with its Cisco routers, and on the Docker lab. The 22 of the small lab were solved in Docker and on a Mac. Starting a lesson, pressing Check and opening the page take as long as before, or a little less.
+
+Then the page and the terminals were made easier to follow. A lesson or case is now one list of steps, with one step open at a time and the tools always beside it. Every terminal says which machine it is on, and on the desk it opens next to the steps instead of on top of them. All 28 were solved again on the EVE-NG lab and on the Docker lab, and the 22 of the small lab on a Mac.
+
+Version 0.6.5 adds one case, "Only online customers", with a web shop's payment page. A repair has to do two things: end the fault, and keep it from coming back. Half a repair is refused, and so is a rule that lets everything through. All 29 were solved on the EVE-NG lab with its Cisco routers and on the Docker lab, and the 23 of the small lab in Docker, on one processor and 256 MB. In EVE-NG, the new case was also worked by hand on the desk, from the complaint to the last page.
 
 One limit stays in "The spare line". A Cisco router can take up to a minute to announce a network that you add. If you announce too much and press Check before that, the lab may still accept it.
 

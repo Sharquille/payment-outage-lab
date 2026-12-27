@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -227,7 +228,7 @@ func TestAMachineOnlyGetsItsOwnFiles(t *testing.T) {
 	l := &lab{dir: t.TempDir()}
 	for _, file := range []string{
 		"certs/ca.pem", "certs/cards.json", "certs/STORE001.pem", "certs/settings-signer.json", "certs/bank-key.pem", "certs/gateway.json",
-		"certs/terminal-settings/STORE001.json", "logs/bank.log", "settings/routes.csv", "packets.pcap",
+		"certs/terminal-settings/STORE001.json", "logs/bank.log", "settings/routes.csv", "packets.pcap", "web-shop/pay.js", "web-shop-approved/pay.js",
 	} {
 		if err := os.MkdirAll(filepath.Dir(l.path(file)), 0o755); err != nil {
 			t.Fatal(err)
@@ -247,6 +248,7 @@ func TestAMachineOnlyGetsItsOwnFiles(t *testing.T) {
 		{checkoutPart, "certs = ../" + filepath.Base(l.dir) + "/certs\ndata = ..", checkout},
 		{bankPart, "key = certs/bank-key.pem\naddr = 127.0.0.1:1", []string{"certs/bank-key.pem"}},
 		{settingsPart, "folder = certs/terminal-settings", []string{"certs/terminal-settings"}},
+		{checkoutPart, "web-shop = web-shop\nweb-shop-policy = default-src 'self'; form-action 'self'", slices.Concat(checkout, []string{"web-shop"})},
 	} {
 		if err := os.WriteFile(l.confFile(c.name), []byte(c.conf), 0o600); err != nil {
 			t.Fatal(err)
@@ -570,14 +572,44 @@ func TestThePageSaysWhereTheTerminalIs(t *testing.T) {
 	}{
 		{"own computer", "", Here(false), "here", ""},
 		{"own computer with a screen", ":0", Here(false), "here", ""},
-		{"Docker, small", "", Here(true), "docker", "docker exec -it -u desk -w /lab/drill-lab payment-lab sh"},
-		{"Docker, full", "", Machines(true), "docker", "docker exec -it -u desk -w /lab/drill-lab payment-lab-desk sh"},
+		{"Docker, small", "", Here(true), "docker", "docker exec -it -u desk -w /lab/drill-lab payment-lab sh -l"},
+		{"Docker, full", "", Machines(true), "docker", "docker exec -it -u desk -w /lab/drill-lab payment-lab-desk sh -l"},
 		{"EVE-NG, small", ":0", Here(true), "desk", ""},
 		{"EVE-NG, full", ":0", Machines(false), "desk", ""},
 	} {
 		t.Setenv("DISPLAY", c.screen)
 		if where, enter := c.place.terminal(l); where != c.where || enter != c.enter {
 			t.Errorf("%s: %q, %q", c.name, where, enter)
+		}
+	}
+}
+
+// A text opens the lab's tools with [[till]] and the like. The page only knows
+// these, and a lesson without a switch has no switch report.
+func TestEveryButtonInATextExists(t *testing.T) {
+	page, err := web.ReadFile("web/board.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range all {
+		for _, q := range d.questions {
+			if d.lesson && (q.Title == "" || q.Read == "") {
+				t.Errorf("%s: the step %q has no title or nothing to read", d.id, q.Ask)
+			}
+			for _, action := range append(q.Do, q.Read) {
+				for _, found := range regexp.MustCompile(`\[\[(.*?)\]\]`).FindAllStringSubmatch(action, -1) {
+					door := found[1]
+					if door != "terminal" && !strings.Contains(string(page), door+": ['") {
+						t.Errorf("%s: %q asks for %q, which the page can't open", d.id, q.Title, door)
+					}
+					if door == "switch" && !slices.Contains(d.parts(), switchPart) {
+						t.Errorf("%s: %q asks for the switch report, but this lesson has no switch", d.id, q.Title)
+					}
+					if door == "shop" && !d.webShop {
+						t.Errorf("%s: %q asks for the web shop, but there is none", d.id, q.Title)
+					}
+				}
+			}
 		}
 	}
 }

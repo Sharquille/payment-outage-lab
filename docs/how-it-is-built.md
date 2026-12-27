@@ -156,7 +156,7 @@ The drills can also open a recording with the checkout's keys, which lets Wiresh
 | Folder | What it holds |
 |---|---|
 | `pos` | The SDK a shop app calls to take a payment |
-| `till` | The practice till and the report |
+| `till` | The practice till, the report, and the web shop's payment page |
 | `gateway` | The payment company |
 | `cardswitch` | The switch and its report |
 | `bank` | The pretend bank |
@@ -165,6 +165,7 @@ The drills can also open a recording with the checkout's keys, which lets Wiresh
 | `pinlock` | Locks PINs at the checkout, re-locks them at the payment company, opens them at the bank |
 | `safefile` | Saves files so a crash can't leave half of one |
 | `webguard` | Keeps other websites away from the till and the switch report |
+| `window` | Opens a terminal window on a Mac |
 | `drills` | The lessons, the drills and their page. It holds the answers |
 | `packets` | The card message decoder for Wireshark, and the recorder for EVE-NG |
 | `cmd` | The programs you run, plus `labcert` (makes the certificate, keys and test cards) and `labfile` (writes the EVE-NG labs, and the machines' files for Docker) |
@@ -188,7 +189,7 @@ The [project page](../README.md#how-big-a-computer-you-need) says how big a comp
 | An internet provider | 30 MB | 49 MB | 256 MB |
 | Each of the other seven | 3 to 9 MB | 16 MB | 64 MB |
 
-Between cases, all twelve machines in Docker together use about 1% of one processor. The full Docker lab also solved one lesson and six cases on only two processors, three of them network cases. The small one solved all 22 on one processor and 256 MB. On a recording of the largest size, checking an alarm took 6 seconds and 385 MB.
+Between cases, all twelve machines in Docker together use about 1% of one processor. The full Docker lab also solved one lesson and six cases on only two processors, three of them network cases. The small one solved all 23 on one processor and 256 MB. On a recording of the largest size, checking an alarm took 6 seconds and 385 MB.
 
 In Docker, no machine can use more than one processor. The two Cisco routers use about a fifth of a processor each, also when nothing happens. That is Cisco's own software, so stop the machines in EVE-NG when you're done.
 
@@ -230,6 +231,7 @@ If a machine stops answering, the lab gives up on it within about 40 seconds and
 - The switch keeps its report in memory, and it only shows what the banks would owe each other. It doesn't settle anything. Its report page has no sign-in. On your computer only you can open it, and in EVE-NG only the desk's own network can.
 - The way auth numbers, routes and settings are made here is simpler than in a real card network.
 - Real payment companies keep PIN keys inside a sealed hardware box (an HSM), and real PIN pads and cards protect their own keys. Here they are ordinary files made by `labcert`.
+- The web shop runs in one case only. It has no HTTPS, and its one order has a fixed price. The lab's banks only take cards with a chip, so an online payment uses the test card's own chip and PIN. The page only takes test cards, and nothing in it can reach a real website.
 - The practice till stands in for a real PIN pad. The PIN goes from the browser to the checkout unlocked, and in EVE-NG that is over the desk's own network. The till has no sign-in either.
 - The card's signature and offline limits are simplified. A real card also checks that an approval came from its bank.
 - `labcert` replaces every key. Sales saved before that can't be sent afterwards. The till counts them as lost, so they don't stop it from selling offline, and it keeps trying in case the old key comes back.

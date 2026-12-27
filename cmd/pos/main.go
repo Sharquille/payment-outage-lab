@@ -70,6 +70,8 @@ func run(args []string) error {
 	waiting := flags.String("offline-total-limit", "200.00", "most money that may wait to be sent, in dollars")
 	tlsKeys := flags.String("tls-keys", "", "write the HTTPS session keys here, so Wireshark can unlock a recording (practice only)")
 	settingsServers := flags.String("settings-servers", "", "addresses to fetch settings from, in order, with commas between")
+	webShop := flags.String("web-shop", "", "folder with the web shop's payment page (till only)")
+	webShopPolicy := flags.String("web-shop-policy", "", "what customers' browsers may load, and where they may send, as a Content-Security-Policy")
 	settingsKey := flags.String("settings-key", "", "refuse settings that weren't signed with the partner of this key")
 	flags.Parse(args[1:])
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -149,7 +151,7 @@ func run(args []string) error {
 		}
 		return list(store)
 	case "till":
-		return serve(ctx, client, s.cards, *data, *listen)
+		return serve(ctx, client, s.cards, till.Shop{Folder: *webShop, Policy: *webShopPolicy}, *data, *listen)
 	}
 
 	var cards []*chip.Chip
@@ -210,7 +212,7 @@ func insert(card chip.Card, data string) (*chip.Chip, error) {
 
 // serve runs the till's web page until ctx ends. A sale caught halfway is on the
 // disk, and is cancelled at the next start.
-func serve(ctx context.Context, client *pos.Client, cards []chip.Card, data, addr string) error {
+func serve(ctx context.Context, client *pos.Client, cards []chip.Card, shop till.Shop, data, addr string) error {
 	inserted := map[string]*chip.Chip{}
 	for _, card := range cards {
 		c, err := insert(card, data)
@@ -220,6 +222,7 @@ func serve(ctx context.Context, client *pos.Client, cards []chip.Card, data, add
 		inserted[card.Name] = c
 	}
 	page := till.New(client, inserted)
+	page.Shop = shop
 	go page.Run(ctx, 2*time.Second)
 	server := &http.Server{Addr: addr, Handler: page.Handler(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute}
 	defer context.AfterFunc(ctx, func() { server.Close() })()

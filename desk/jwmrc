@@ -3,13 +3,13 @@
 	<RootMenu onroot="123" height="24">
 		<Program label="Drills">firefox-esr http://127.0.0.1:8090</Program>
 		<Program label="Wireshark">wireshark -X lua_script:/lab/packets/card-messages.lua</Program>
-		<Program label="Terminal">lxterminal --working-directory=/lab/drill-lab</Program>
+		<Program label="Terminal">lxterminal -l --working-directory=/lab/drill-lab</Program>
 		<Program label="Text editor">mousepad</Program>
 	</RootMenu>
 	<Tray x="0" y="-1" height="34" autohide="off">
 		<TrayButton label="Drills">exec:firefox-esr http://127.0.0.1:8090</TrayButton>
 		<TrayButton label="Wireshark">exec:wireshark -X lua_script:/lab/packets/card-messages.lua</TrayButton>
-		<TrayButton label="Terminal">exec:lxterminal --working-directory=/lab/drill-lab</TrayButton>
+		<TrayButton label="Terminal">exec:lxterminal -l --working-directory=/lab/drill-lab</TrayButton>
 		<TrayButton label="Text editor">exec:mousepad</TrayButton>
 		<Spacer width="12"/>
 		<TaskList maxwidth="240"/>
@@ -18,6 +18,11 @@
 	<Group>
 		<Class>firefox-esr</Class>
 		<Option>maximized</Option>
+	</Group>
+	<Group> <!-- bottom right, so it doesn't cover the steps on the page -->
+		<Class>Lxterminal</Class>
+		<Option>x:774</Option>
+		<Option>y:364</Option>
 	</Group>
 	<WindowStyle>
 		<Font>DejaVu Sans-10:bold</Font>

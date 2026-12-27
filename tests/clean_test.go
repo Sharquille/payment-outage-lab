@@ -16,9 +16,9 @@ case "$*" in
 *"docker.sh"*) ;; # the Docker lab doesn't exist
 *rmi*) echo "$*" >> deleted ;;
 *dangling*) echo "0ld0ld0ld0ld,0ld0ld0ld0ld,1.12GB" ;;
-*unetlab*) [ ! -f locked ] || exit 2; echo payment-lab-bank:0.6.4 ;;
-*images*) printf '%s\n' payment-lab-bank:0.6.4,b1,19MB payment-lab-desk:0.6.4,d1,1GB payment-lab-tap:0.5.0,t1,9MB my-own-project:1,m1,5MB ;;
-*ps*) echo payment-lab-desk:0.6.4,c1 ;;
+*unetlab*) [ ! -f locked ] || exit 2; echo payment-lab-bank:0.6.5 ;;
+*images*) printf '%s\n' payment-lab-bank:0.6.5,b1,19MB payment-lab-desk:0.6.5,d1,1GB payment-lab-tap:0.5.0,t1,9MB my-own-project:1,m1,5MB ;;
+*ps*) echo payment-lab-desk:0.6.5,c1 ;;
 esac`
 	for name, c := range map[string]struct {
 		args, answer string

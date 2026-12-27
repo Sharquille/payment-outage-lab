@@ -21,3 +21,7 @@ Host store-edge pay-edge
 	StrictHostKeyChecking no
 	UserKnownHostsFile /dev/null
 	LogLevel ERROR
+	# A machine puts its own name in the title of the window. A router can't, so
+	# the desk does it, but only when somebody is looking.
+	PermitLocalCommand yes
+	LocalCommand [ ! -t 1 ] || printf '\033]0;%n\a'

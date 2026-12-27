@@ -103,7 +103,7 @@ func (h here) terminal(l *lab) (where, enter string) {
 // intoDocker is the command for a terminal in the lab's folder. The names are
 // the ones that README.md and scripts/docker.sh give the desk.
 func intoDocker(l *lab, name string) string {
-	return "docker exec -it -u desk -w " + l.dir + " " + name + " sh"
+	return "docker exec -it -u desk -w " + l.dir + " " + name + " sh -l"
 }
 
 func (here) prepare(*lab) error { return nil }
