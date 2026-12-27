@@ -26,6 +26,9 @@ type place interface {
 	web(service string) string
 	// words are commands that differ between places, for use in hints.
 	words() map[string]string
+	// terminal says where the learner finds one: on the desk's screen, on this
+	// computer (here), or in Docker, with the command that leads into it.
+	terminal(l *lab) (where, enter string)
 
 	// prepare removes what the last drill left behind.
 	prepare(*lab) error
@@ -85,6 +88,22 @@ func (here) words() map[string]string {
 		"bank-state":         "ps -ax -o pid,stat,command | grep bin/bank",
 		"listeners":          "lsof -nP -iTCP -sTCP:LISTEN",
 	}
+}
+
+func (h here) terminal(l *lab) (where, enter string) {
+	switch {
+	case !h.open:
+		return "here", ""
+	case os.Getenv("DISPLAY") != "":
+		return "desk", ""
+	}
+	return "docker", intoDocker(l, "payment-lab")
+}
+
+// intoDocker is the command for a terminal in the lab's folder. The names are
+// the ones that README.md and scripts/docker.sh give the desk.
+func intoDocker(l *lab, name string) string {
+	return "docker exec -it -u desk -w " + l.dir + " " + name + " sh"
 }
 
 func (here) prepare(*lab) error { return nil }

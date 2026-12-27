@@ -41,7 +41,7 @@ var linuxHints = map[string]map[int]string{
 	},
 	"back-but-slow": {
 		3: "The router compares local preference before the length of the path, and it never looks at speed. The higher one wins. Find who sets it: `ssh store-edge show running-config bgpd`. The word to look for is PREFER.",
-		4: "On store-edge: `configure terminal`, `router bgp 65010`, `address-family ipv4`. Take it away from B with `no neighbor 198.51.100.2 route-map PREFER in`, give it to A with `neighbor 203.0.113.2 route-map PREFER in`, then `end`.",
+		4: "Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `router bgp 65010`, `address-family ipv4`. Take it away from B with `no neighbor 198.51.100.2 route-map PREFER in`, give it to A with `neighbor 203.0.113.2 route-map PREFER in`, then `end`.",
 	},
 	"opens-then-hangs": {
 		3: "The provider's router tells the till to send smaller packets, but the till never hears it. Ask the shop's router what it lets in: `ssh root@store-edge nft list chain ip lab FROM-INTERNET`. The last line counts everything it threw away. Make a sale, look again, and see the number grow.",
@@ -231,7 +231,7 @@ var networkCases = []drill{
 			"Two routers can only talk if each knows the way to the other. Look at both: `ssh store-edge show ip route 10.70.1.10` and `ssh pay-edge show ip route 10.50.10.10`",
 			"One of them has never heard of the shop. A router only knows what others announce to it. See what the shop announces to provider B: `ssh store-edge show ip bgp neighbors 198.51.100.2 advertised-routes`",
 			"Nothing. A filter decides what may be announced: `ssh store-edge \"show running-config | include prefix-list\"`. Compare the list that provider A gets with the one that provider B gets.",
-			"On store-edge: `configure terminal`, `router bgp 65010`, `address-family ipv4`, then `neighbor 198.51.100.2 prefix-list OURS out` and `end`. Then `clear ip bgp * soft out` sends it at once.",
+			"Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `router bgp 65010`, `address-family ipv4`, then `neighbor 198.51.100.2 prefix-list OURS out` and `end`. Then `clear ip bgp * soft out` sends it at once.",
 		},
 		learned: learned{
 			Cause:   "The filter on the backup line held a typing mistake: it announced 10.50.1.0/24, which doesn't exist, instead of 10.50.10.0/24. Packets left the shop and arrived, but nobody knew the way back. While the main line worked, nobody could notice.",
@@ -290,7 +290,7 @@ var networkCases = []drill{
 			"Provider A is telling the truth about its line. So ask the shop's router whether it uses that line: `ssh store-edge show ip route 10.70.1.10`",
 			"The two providers are 203.0.113.2 (A, main) and 198.51.100.2 (B, backup). See both offers side by side, and which one won: `ssh store-edge show ip bgp 10.70.1.0`",
 			"The router compares local preference before the length of the path, and it never looks at speed. The higher one wins. Find who sets it: `ssh store-edge \"show running-config | section router bgp\"`. The word to look for is PREFER.",
-			"On store-edge: `configure terminal`, `router bgp 65010`, `address-family ipv4`. Take it away from B with `no neighbor 198.51.100.2 route-map PREFER in`, give it to A with `neighbor 203.0.113.2 route-map PREFER in`, then `end`. The router acts on it after about half a minute.",
+			"Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `router bgp 65010`, `address-family ipv4`. Take it away from B with `no neighbor 198.51.100.2 route-map PREFER in`, give it to A with `neighbor 203.0.113.2 route-map PREFER in`, then `end`. The router acts on it after about half a minute.",
 		},
 		learned: learned{
 			Cause:   "During the outage someone told the router to prefer the backup line, and nobody told it to go back. The main line was fine but unused, while every payment took the slow road.",
@@ -355,7 +355,7 @@ var networkCases = []drill{
 			"The connection opens, and then the till sends the same packet again and again (`tcp.analysis.retransmission`). Look at the size of the packets that need sending again, and of the ones that got through.",
 			"Only big packets disappear. Now look at the same moment recorded at provider-a, with the filter `icmp`. Open the message and read what it asks for.",
 			"The provider's router tells the till to send smaller packets, but the till never hears it. Ask the shop's router what it lets in: `ssh store-edge show ip access-lists FROM-INTERNET`. The last line counts everything it threw away. Make a sale, look again, and see the number grow.",
-			"Two good repairs on store-edge, and one is enough. Let the message in: `ip access-list extended FROM-INTERNET`, then `5 permit icmp any any packet-too-big`. Or make both sides send smaller packets from the start: `interface GigabitEthernet1`, then `ip tcp adjust-mss 1360`.",
+			"Two good repairs, and one is enough. Both start on the shop's router: `ssh store-edge`, then `configure terminal`. Let the message in: `ip access-list extended FROM-INTERNET`, then `5 permit icmp any any packet-too-big`. Or make both sides send smaller packets from the start: `interface GigabitEthernet1`, then `ip tcp adjust-mss 1360`.",
 		},
 		learned: learned{
 			Cause:   "Since the provider's work, its line carries packets of at most 1400 bytes instead of 1500. Small ones got through, so ping and the port test passed. The first big packet of every secure connection was lost. The provider's router said so each time, but our own router blocked the message.",
@@ -412,7 +412,7 @@ var networkCases = []drill{
 			"Knock on doors from there. `nc -vz -w 2 10.50.10.10 22` tries port 22 on the till. Try the ports you know: {till}, {company}, {bank}.",
 			"One of them opens. See what is behind it, still on the guest's laptop: `wget -qO- http://10.50.10.10:{till}/api/sales`. Then type `exit` to go back to the desk, open the till yourself, and think like a guest.",
 			"The shop's router should keep the two networks apart. Read its rules: `ssh store-edge show ip access-lists`. The guests' rules are in FROM-GUEST, and the answers from the till pass FROM-CHECKOUT.",
-			"On store-edge: `configure terminal`, `ip access-list extended FROM-GUEST`, then `no` and the number of the line that lets them in. Do the same for the answers in FROM-CHECKOUT. Test again from the guest's laptop, because that is your proof.",
+			"Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `ip access-list extended FROM-GUEST`, then `no` and the number of the line that lets them in. Do the same for the answers in FROM-CHECKOUT. Test again from the guest's laptop, because that is your proof.",
 		},
 		learned: learned{
 			Cause:   "Two forgotten rules in the shop's router let the guest Wi-Fi open the till's page. A guest could read the shop's sales, and even make one. Nothing failed, so nobody complained.",
@@ -487,7 +487,7 @@ var networkCases = []drill{
 			"They do. Now list every route the shop's router knows to the payment company: `ssh store-edge show ip bgp`. Count the lines that start with 10.70.1, and look closely at the number after the slash.",
 			"Two announcements cover the same address. One is for a smaller piece, so it is more exact, and a router always believes the most exact one. The last number in the Path column says whose network it comes from.",
 			"You can't stop someone else from announcing it. You can stop believing it: a filter on what the providers may tell us. The payment company's real network is 10.70.1.0/24, exactly.",
-			"On store-edge: `configure terminal`, `ip prefix-list THEIRS permit 10.70.1.0/24`, `router bgp 65010`, `address-family ipv4`, `neighbor 198.51.100.2 prefix-list THEIRS in`, and the same for 203.0.113.2. Then `end` and `clear ip bgp * soft in`.",
+			"Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `ip prefix-list THEIRS permit 10.70.1.0/24`, `router bgp 65010`, `address-family ipv4`, `neighbor 198.51.100.2 prefix-list THEIRS in`, and the same for 203.0.113.2. Then `end` and `clear ip bgp * soft in`.",
 		},
 		learned: learned{
 			Cause:   "Provider B's network announced 10.70.1.0/25, a piece of the payment company's network that isn't theirs. The most exact route wins, so our payments went to them first. They passed them on, and everything seemed fine.",

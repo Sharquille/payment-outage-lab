@@ -69,5 +69,8 @@ COPY scripts/trace.sh scripts/wireshark.sh scripts/
 COPY packets/card-messages.lua packets/
 COPY network/ /network/
 COPY --from=build /out/ bin/
+# Docker leaves a shell running after its window is closed. This ends one that
+# nobody has typed in for 8 hours.
+ENV TMOUT=28800
 CMD ["/bin/sh", "/desk.sh"]
 LABEL made-by=payment-outage-lab

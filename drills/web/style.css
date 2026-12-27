@@ -9,6 +9,14 @@ button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
 code { font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; background: #f1efe8; padding: 2px 6px; border-radius: 5px; overflow-wrap: anywhere; }
 
+code.terminal, code.router { background: var(--ink); color: #fff; }
+code.wireshark { background: #cdeed6; }
+code:is(.terminal, .router, .wireshark) { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+code:is(.terminal, .router, .wireshark)::before { margin-right: 8px; font: 600 12px "Avenir Next", "Segoe UI", "Liberation Sans", system-ui, sans-serif; }
+code.terminal::before { content: "Terminal"; color: var(--ground); }
+code.router::before { content: "Router"; color: #9ecbff; }
+code.wireshark::before { content: "Wireshark"; color: var(--good); }
+
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 16px 28px; background: var(--ground); }
 h1 { font-size: 24px; line-height: 1.1; }
 header .buttons { margin-left: auto; }
@@ -32,6 +40,7 @@ h2 { font-size: 28px; line-height: 1.2; }
 h3 { font-size: 19px; margin-bottom: 8px; }
 h4 { font-size: 16px; margin-top: 16px; }
 #learned h4 { margin-top: 20px; }
+td .open-terminal { display: block; margin-top: 10px; }
 p + p, p + table, table + p, details p { margin-top: 10px; }
 #welcome { margin-top: 0; }
 #welcome > * + * { margin-top: 14px; }

@@ -91,6 +91,13 @@ func (m *machines) routerKind() string {
 	return "cisco"
 }
 
+func (m *machines) terminal(l *lab) (where, enter string) {
+	if m.docker {
+		return "docker", intoDocker(l, "payment-lab-desk")
+	}
+	return "desk", ""
+}
+
 func webMachine(service string) string {
 	if service == "report" {
 		return switchPart

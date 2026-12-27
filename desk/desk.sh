@@ -3,6 +3,7 @@
 # LAB=machines is scripts/docker.sh, where every part has its own machine.
 set -eu
 chown desk /lab
+su-exec desk mkdir -p /lab/drill-lab # a terminal can open there before the drills run
 if [ ! -e /eve-net-gate ]; then # the program EVE-NG starts its containers with
 	export HOME=/home/desk
 	[ "${LAB:-}" != machines ] || until [ -f /run/desk-ready ]; do sleep 0.5; done

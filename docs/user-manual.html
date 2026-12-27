@@ -26,6 +26,7 @@ li { margin-bottom: 4pt; break-inside: avoid; }
 a { color: var(--link); text-decoration: none; }
 code { font: 9pt/1.45 ui-monospace, Menlo, Consolas, monospace; background: #f1efe8; padding: 1pt 3.5pt; border-radius: 3pt; overflow-wrap: anywhere; }
 pre { margin: 5pt 0 9pt; padding: 8pt 11pt; background: #f1efe8; border-radius: 6pt; font: 9pt/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+.whole { white-space: nowrap; }
 pre code { padding: 0; background: none; font: inherit; }
 table { width: 100%; border-collapse: collapse; margin: 5pt 0 11pt; font-size: 9.7pt; line-height: 1.42; }
 th { text-align: left; font-weight: 600; border-bottom: 1.5pt solid var(--ink); padding: 4pt 10pt 4pt 0; vertical-align: bottom; }
@@ -111,6 +112,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <ul>
     <li>It never gives away the answer to a case.</li>
     <li>Text <code>like this</code> is something to type, or something you will see on the screen. Press Enter after each command.</li>
+    <li>A terminal is a window where you type commands. Where yours is depends on where the lab runs: see <a href="#open">Open the lab</a>.</li>
     <li>Words in angle brackets, such as <code>&lt;sale ID&gt;</code>, stand for your own value. Leave the brackets out.</li>
     <li>Commands that start with <code>scripts/</code> only work in the project's folder. To get there, type <code>cd</code> and a space, drag the folder from your file window into the terminal, and press Enter.</li>
   </ul>
@@ -159,22 +161,21 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <p>The lab is one page in a browser, plus a terminal for the logs and settings. How you open them depends on where your lab runs:</p>
   <table>
     <thead><tr><th style="width:19%">It runs in</th><th style="width:43%">Open the page</th><th>Open a terminal</th></tr></thead>
-    <tr><td><b>EVE-NG</b></td><td>Open the lab, start all the machines, and click <code>desk</code> on the map</td><td>Click Terminal in the bar at the bottom of the desk's screen</td></tr>
-    <tr><td><b>EVE-NG, in your own browser</b></td><td>In the project's folder, type <code>scripts/eve.sh eve-ng</code></td><td>Type the command that the page shows under Look around</td></tr>
-    <tr><td><b>Docker, full</b></td><td>Type <code>scripts/docker.sh start</code>, then open <code>http://127.0.0.1:8090</code></td><td><code>docker exec -it -u desk payment-lab-desk sh</code></td></tr>
-    <tr><td><b>Docker, small</b></td><td>Start it as the project's page says, then open <code>http://127.0.0.1:8090</code></td><td><code>docker exec -it -u desk payment-lab sh</code></td></tr>
-    <tr><td><b>Your computer</b></td><td>Type <code>scripts/drills.sh</code></td><td>Your own, in the project's folder</td></tr>
+    <tr><td><b>EVE-NG</b></td><td>Open the lab, start all the machines, and click <code>desk</code> on the map</td><td>Press Open a terminal on the page, or click Terminal in the bar at the bottom of the desk's screen</td></tr>
+    <tr><td><b>EVE-NG, in your own browser</b></td><td>In the project's folder, type <code>scripts/eve.sh eve-ng</code></td><td>Press Open a terminal on the page. On Linux, the page shows a command to type</td></tr>
+    <tr><td><b>Docker, full</b></td><td>Type <code>scripts/docker.sh start</code>, then open <code>http://127.0.0.1:8090</code></td><td>In a new terminal window: <code>docker exec <span class="whole">-it</span> -u desk <span class="whole">-w /lab/drill-lab</span> <span class="whole">payment-lab-desk</span> sh</code></td></tr>
+    <tr><td><b>Docker, small</b></td><td>Start it as the project's page says, then open <code>http://127.0.0.1:8090</code></td><td>In a new terminal window: <code>docker exec <span class="whole">-it</span> -u desk <span class="whole">-w /lab/drill-lab</span> <span class="whole">payment-lab</span> sh</code></td></tr>
+    <tr><td><b>Your computer</b></td><td>Type <code>scripts/drills.sh</code></td><td>Press Open a terminal on the page. If there is no button, the page shows a command to type</td></tr>
   </table>
-  <p>With Cisco routers, the lab needs about two minutes to start. A bar counts the ready machines.</p>
-  <h3>The desk in EVE-NG</h3>
-  <p>The desk's screen has everything on it: the lab's page, Wireshark, a terminal and a text editor. The bar at the bottom opens each one again if you close it.</p>
+  <p>You can leave the terminal open. It stays in the lab's folder, also when you start another lesson or case. In EVE-NG and Docker it closes after 8 hours without use.</p>
+  <p>In EVE-NG, the bar at the bottom of the desk's screen opens the page, Wireshark, a terminal and a text editor, also after you closed them. With Cisco routers, the lab needs about two minutes to start. A bar on the page counts the ready machines.</p>
   <h3>EVE-NG in your own browser</h3>
   <p>The machines stay in EVE-NG, and you work from your own computer. Use your own server's name in place of <code>eve-ng</code>. Leave the terminal window open while you work, and press Ctrl-C when you're done. The lab in EVE-NG keeps running.</p>
   <table>
     <thead><tr><th>What</th><th>Where it is when you use <code>eve.sh</code></th></tr></thead>
     <tr><td>The page, the till, the reports</td><td>Your own browser</td></tr>
     <tr><td>Wireshark</td><td>Your own computer. The button on the page downloads the recording, opens it, and keeps a copy in the <code>captures</code> folder</td></tr>
-    <tr><td>Logs, settings, routers</td><td>On the desk. The page shows the command that opens a terminal there, under Look around</td></tr>
+    <tr><td>Logs, settings, routers</td><td>On the desk. Press Open a terminal on the page: the window opens on your computer, and what you type goes to the desk</td></tr>
   </table>
   <h3>Full or small</h3>
   <p>A full lab has twelve machines, and the <a href="#routers">map</a> shows how they are connected. A small one runs the same programs on one machine, without the routers, so it leaves out the six network cases.</p>
@@ -183,11 +184,18 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
 <section id="tour" class="flow snug">
   <h2>A tour of the page</h2>
   <p>Everything starts from one page, called Payment drills. The list on the left holds the lessons and cases, and a green dot marks the ones you have solved. The bar at the top fills as you solve more. Click one to start it. That stops the one before it and puts everything back in order.</p>
-  <figure><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case has just started. The complaint is in the yellow box, with links to the till and its report below it.</figcaption></figure>
+  <figure style="width: 82%"><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case has just started. The complaint is in the yellow box, with links to the till and its report below it.</figcaption></figure>
+  <p>In the lessons and hints, every command has a label that says where you type it. Leave the label itself out.</p>
+  <table>
+    <thead><tr><th style="width:25%">Label</th><th>Where you type it</th></tr></thead>
+    <tr><td>Terminal</td><td>In the terminal, in the lab's folder</td></tr>
+    <tr><td>Router</td><td>In the same terminal, after <code>ssh store-edge</code> or <code>ssh pay-edge</code> has taken you to that router</td></tr>
+    <tr><td>Wireshark</td><td>In the bar at the top of the Wireshark window</td></tr>
+  </table>
   <table>
     <thead><tr><th style="width:25%">Part of the page</th><th>What it does</th></tr></thead>
     <tr><td>First, how urgent is it?</td><td>Choose Now, Today or This week before you dig. The page then says what we would choose, and why.</td></tr>
-    <tr><td>Look around</td><td>Shows every program in this case, whether it is running, and a Restart button for each. It also tells you where the logs and settings are.</td></tr>
+    <tr><td>Look around</td><td>Says where the terminal is and what to type there to read logs and change settings. Below that is every program in this case, with a Restart button.</td></tr>
     <tr><td>Packets</td><td>Everything the programs sent each other since the case began. Open it in Wireshark, or download it.</td></tr>
     <tr><td>Hints</td><td>Four or five for each case and three for each lesson, one at a time, from a gentle push to the full answer. Using them is fine.</td></tr>
     <tr><td>Check your work</td><td>Asks what you found, then makes test sales to see if your repair works.</td></tr>
@@ -210,12 +218,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <li><b>Read the first question</b> and choose an answer. If you aren't sure, look at the picture in <a href="#payment">How a card payment works</a>.</li>
     <li><b>Make a sale.</b> Click <b>Open the till</b>. Type an amount from $10.00 to $49.99: for $12.50, press 1, 2, 5, 0. Click the Everyday card, type 1234 and press OK. The till says Approved.</li>
     <li><b>Find the sale ID.</b> On the till, click <b>Report</b>, then click your sale. The ID has 12 letters and digits. Copy it.</li>
-    <li><b>Open a terminal in the lab's folder.</b> The command is on the page, under Look around.
-      <ul>
-        <li>On the desk, click Terminal in the bar at the bottom. It is already in the right folder.</li>
-        <li>With <code>eve.sh</code>, type the first command that the page shows, then the second.</li>
-        <li>On your own computer or in Docker, type the <code>cd</code> command that the page shows.</li>
-      </ul></li>
+    <li><b>Open a terminal.</b> On the page, go down to Look around and press <b>Open a terminal</b>. In Docker there is no button. There, open a new terminal window on your own computer and type the command that the page shows. Either way you start in the lab's folder.</li>
     <li><b>Follow the sale.</b> Type this, with your own sale ID:
     <pre><code>../scripts/trace.sh &lt;sale ID&gt; logs/*.log</code></pre>
     You get a table of everything that the programs did, in the order it happened. The PART column says which program it was. Count the different names.</li>
@@ -252,7 +255,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
 
 <section id="files">
   <h2>Logs and settings</h2>
-  <p>All of the lab's files are in one folder, called <code>drill-lab</code>. It appears when you start a lesson or a case, and each new one empties it. When you quit the lab, the folder is deleted. Recordings that you opened with the Wireshark button stay in <code>captures</code>.</p>
+  <p>All of the lab's files are in one folder, called <code>drill-lab</code>. Each new lesson or case empties it and fills it again. When you quit the lab, the folder is deleted. Recordings that you opened with the Wireshark button stay in <code>captures</code>.</p>
   <table>
     <thead><tr><th>Folder</th><th>What it holds</th></tr></thead>
     <tr><td><code>settings</code></td><td>One settings file for each program. This is what you change.</td></tr>
@@ -471,7 +474,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
     <tr><td>You repaired it, but Check still says no</td><td>Did you restart the program? Did you save the file? Read the lines marked Not yet: they say what the lab still sees.</td></tr>
     <tr><td>"Nobody used this for 8 hours"</td><td>The lab stops a case that is left open. Your record, the logs and the recording are still there. Press Start it again.</td></tr>
     <tr><td>"The folder captures holds more than 1 GB"</td><td>Your saved recordings are in there. Delete the ones you don't need.</td></tr>
-    <tr><td><code>drill-lab</code> doesn't exist</td><td>It appears when you start a lesson or a case. With <code>eve.sh</code> it is on the desk, not on your computer.</td></tr>
+    <tr><td>"No such file or directory"</td><td>The terminal is in another folder. On the page, Look around shows the command that takes you to the lab's folder. With <code>eve.sh</code> that folder is on the desk, so use Open a terminal.</td></tr>
   </table>
 </section>
 

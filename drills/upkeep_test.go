@@ -511,3 +511,73 @@ func TestQuittingClearsTheDrillsFiles(t *testing.T) {
 		t.Error("the learner's record is gone:", err)
 	}
 }
+
+// A learner leaves a terminal open and picks another drill.
+func TestAnOpenTerminalKeepsWorking(t *testing.T) {
+	if onDesk {
+		t.Skip("needs no machines")
+	}
+	b := newBoard(t)
+	before, err := os.Stat(b.lab.dir)
+	if err != nil {
+		t.Fatal("a terminal can't open before the first drill:", err)
+	}
+	if err := os.MkdirAll(b.lab.path("logs", "old"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.start("one-sale"); err != nil {
+		t.Fatal(err)
+	}
+	if after, err := os.Stat(b.lab.dir); err != nil || !os.SameFile(before, after) {
+		t.Errorf("the lab's folder is another one now, so an open terminal is lost: %v", err)
+	}
+	if _, err := os.Stat(b.lab.path("logs", "old")); !os.IsNotExist(err) {
+		t.Errorf("something from before is still there: %v", err)
+	}
+}
+
+// If the lab's folder is a link, what it leads to isn't ours to empty.
+func TestEmptyingDoesNotFollowLinks(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, "photos", "holiday.jpg")
+	if err := os.Mkdir(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	l := &lab{dir: filepath.Join(root, "drill-lab")}
+	if err := os.Symlink(filepath.Dir(file), l.dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.empty(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Error("a file outside the lab is gone:", err)
+	}
+	if info, err := os.Lstat(l.dir); err != nil || !info.IsDir() {
+		t.Errorf("the lab has no folder of its own: %v", err)
+	}
+}
+
+func TestThePageSaysWhereTheTerminalIs(t *testing.T) {
+	l := &lab{dir: "/lab/drill-lab"}
+	for _, c := range []struct {
+		name, screen string
+		place        place
+		where, enter string
+	}{
+		{"own computer", "", Here(false), "here", ""},
+		{"own computer with a screen", ":0", Here(false), "here", ""},
+		{"Docker, small", "", Here(true), "docker", "docker exec -it -u desk -w /lab/drill-lab payment-lab sh"},
+		{"Docker, full", "", Machines(true), "docker", "docker exec -it -u desk -w /lab/drill-lab payment-lab-desk sh"},
+		{"EVE-NG, small", ":0", Here(true), "desk", ""},
+		{"EVE-NG, full", ":0", Machines(false), "desk", ""},
+	} {
+		t.Setenv("DISPLAY", c.screen)
+		if where, enter := c.place.terminal(l); where != c.where || enter != c.enter {
+			t.Errorf("%s: %q, %q", c.name, where, enter)
+		}
+	}
+}

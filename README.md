@@ -72,7 +72,7 @@ Every command below is for the project's folder, unless it says otherwise. To ge
 4. Open a second terminal window for the desk, where you read logs and change settings:
 
    ```sh
-   docker exec -it -u desk payment-lab-desk sh
+   docker exec -it -u desk -w /lab/drill-lab payment-lab-desk sh
    ```
 
 **It works when** the page says "0 of 28 solved". Now [do your first lesson](#do-your-first-lesson).
@@ -98,7 +98,7 @@ Some of the machines get more rights than Docker normally gives. Run the lab on 
 5. Open a second terminal window for a terminal inside the lab:
 
    ```sh
-   docker exec -it -u desk payment-lab sh
+   docker exec -it -u desk -w /lab/drill-lab payment-lab sh
    ```
 
 **It works when** the page says "0 of 22 solved". Now [do your first lesson](#do-your-first-lesson).

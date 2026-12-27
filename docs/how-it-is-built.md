@@ -214,6 +214,7 @@ These limits are there for a lab that is forgotten, not for you. In the busiest 
 ### When you stop using it
 
 - **A case that nobody uses stops by itself after 8 hours.** Its programs and recorders end, on every machine. The page says so, and has a button to start the case again. The logs, the recording and your record stay. Anything you press on the page counts as use. An open page, till or terminal doesn't.
+- **A forgotten terminal closes too.** Docker leaves the shell of a closed window running. On the desk, a shell that waits for a command ends after 8 hours without typing.
 - **Quitting cleans up.** With Ctrl-C or a closed window, every program that the lab started ends within a second, and the folder `drill-lab` is deleted. Your record and your saved recordings stay.
 - **After a crash, nothing keeps running either.** The next case empties the folder.
 - **A page in a hidden tab** stops asking for news, and catches up when you come back.

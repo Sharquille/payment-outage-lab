@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"payment-outage-lab/safefile"
@@ -77,6 +78,9 @@ func New(root string, ports Ports, place place) (*Board, error) {
 	}
 	if err := safefile.Read(b.progress, &b.past); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("drill-progress.json: %w", err)
+	}
+	if err := b.lab.empty(); err != nil { // so a terminal can open there before the first drill
+		return nil, err
 	}
 	b.unused = time.AfterFunc(idleLimit, b.rest)
 	return b, nil
@@ -388,6 +392,39 @@ func (b *Board) openWireshark(r *http.Request, machine string, keys bool) (saved
 	return saved, err
 }
 
+// terminalIn is the command that opens a window to type in, or nothing if this
+// computer has none that we know.
+func terminalIn(dir string) []string {
+	if runtime.GOOS == "darwin" {
+		return []string{"open", "-a", "Terminal", dir}
+	}
+	if os.Getenv("DISPLAY") == "" {
+		return nil
+	}
+	if _, err := exec.LookPath("lxterminal"); err == nil { // the desk's own
+		return []string{"lxterminal", "--working-directory=" + dir}
+	}
+	if _, err := exec.LookPath("x-terminal-emulator"); err == nil { // Debian and Ubuntu
+		return []string{"x-terminal-emulator"}
+	}
+	return nil
+}
+
+func (b *Board) openTerminal() error {
+	command := terminalIn(b.lab.dir)
+	if command == nil {
+		return errors.New("the lab can't open a terminal here. The page shows how you can")
+	}
+	cmd := exec.Command(command[0], command[1:]...)
+	// In a group of its own, so Ctrl-C for the lab doesn't close it.
+	cmd.Dir, cmd.SysProcAttr = b.lab.dir, &syscall.SysProcAttr{Setpgid: true}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go cmd.Wait()
+	return nil
+}
+
 // copyFile copies a recording bit by bit, because it can be larger than the
 // memory of a small machine.
 func copyFile(to, from string) error {
@@ -472,10 +509,17 @@ func (b *Board) state() any {
 		Apart  bool   `json:"apart"`  // every part has its own machine
 		Router string `json:"router"` // cisco or linux, if there are routers
 		Window bool   `json:"window"` // Wireshark can open here
+		// Where the terminal is, see place. cmd/eve changes these three.
+		Terminal string `json:"terminal"`
+		Opens    bool   `json:"opens"` // the page's button can open it
+		Enter    string `json:"enter"`
+
 		Till   string `json:"till"`
 		Drills []row  `json:"drills"`
 		Now    *now   `json:"now,omitempty"`
 	}{Busy: b.busy, Steps: b.steps, Done: b.done, Folder: b.lab.dir, Till: b.lab.till("/"), Window: runtime.GOOS == "darwin" || os.Getenv("DISPLAY") != ""}
+	state.Terminal, state.Enter = b.lab.place.terminal(b.lab)
+	state.Opens = terminalIn(b.lab.dir) != nil
 	if m, apart := b.lab.place.(*machines); apart {
 		state.Apart, state.Router = true, m.routerKind()
 	}

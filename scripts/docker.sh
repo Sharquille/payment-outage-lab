@@ -130,7 +130,7 @@ start() {
 	on_desk touch /run/lab-started
 	trap - EXIT INT TERM
 	echo "The lab: $page"
-	echo "For a terminal on the desk: docker exec -it -u desk payment-lab-desk sh"
+	echo "For a terminal on the desk: docker exec -it -u desk -w /lab/drill-lab payment-lab-desk sh"
 	echo "To stop: scripts/docker.sh stop"
 }
 

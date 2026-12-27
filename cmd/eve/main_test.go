@@ -9,23 +9,23 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
+
+	"payment-outage-lab/drills"
 )
 
 func TestRelay(t *testing.T) {
-	const state = `{"window":true,"till":"http://checkout:8080/","now":{"hint":"curl \"http://checkout:8080/\"","report":"http://switch:8092/"}}`
+	const state = `{"window":true,"terminal":"desk","enter":"","till":"http://checkout:8080/","now":{"hint":"curl \"http://checkout:8080/\"","report":"http://switch:8092/"}}`
 	var asked string
 	lab := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = r.Host
-		if r.URL.Path == "/board.js" {
-			io.WriteString(w, "Start it again with scripts/drills.sh. rich(byId('folder'), '`cd ' + state.folder + '`');")
-			return
-		}
 		io.WriteString(w, state)
 	}))
 	defer lab.Close()
@@ -36,7 +36,7 @@ func TestRelay(t *testing.T) {
 		return w.Code, w.Body.String()
 	}
 
-	const want = `{"window":true,"till":"http://127.0.0.1:8080/","now":{"hint":"curl \"http://checkout:8080/\"","report":"http://127.0.0.1:8092/"}}`
+	const want = `{"window":true,"terminal":"away","enter":"ssh -t there","till":"http://127.0.0.1:8080/","now":{"hint":"curl \"http://checkout:8080/\"","report":"http://127.0.0.1:8092/"}}`
 	if code, body := get("127.0.0.1:8090", "/api/state"); code != 200 || body != want {
 		t.Errorf("state: %d %s", code, body)
 	}
@@ -46,17 +46,19 @@ func TestRelay(t *testing.T) {
 	if _, body := get("127.0.0.1:8090", "/packets"); body != state {
 		t.Errorf("another page was changed: %s", body)
 	}
-	if _, body := get("127.0.0.1:8090", "/board.js"); body != "Start it again with scripts/eve.sh. rich(byId('folder'), "+
-		"\"The files are on the desk. In a terminal on your computer, first type `ssh -t there`, then `cd \" + state.folder + '`');" {
-		t.Errorf("when this stops, the page says: %s", body)
-	}
-	// The real page must still have the words that are replaced.
-	page, err := os.ReadFile("../../drills/web/board.js")
+	// The real desk must still say it in the words that are replaced.
+	desk, err := drills.New(t.TempDir(), drills.Ports{}, drills.Machines(false))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if changed := links("ssh -t there").Replace(string(page)); !strings.Contains(changed, "first type `ssh -t there`") || strings.Contains(changed, "scripts/drills.sh") {
-		t.Error("the page's words have changed, so links no longer finds them")
+	defer desk.Close()
+	w := httptest.NewRecorder()
+	desk.Handler().ServeHTTP(w, httptest.NewRequest("GET", page+"api/state", nil))
+	real := links("ssh -t there").Replace(w.Body.String())
+	for _, words := range []string{`"terminal":"away"`, `"enter":"ssh -t there"`, `"opens":` + strconv.FormatBool(runtime.GOOS == "darwin"), `"till":"http://127.0.0.1:`} {
+		if !strings.Contains(real, words) {
+			t.Errorf("the page doesn't say %s: %s", words, real)
+		}
 	}
 	asked = ""
 	if code, _ := get("evil.example:8090", "/"); code != http.StatusForbidden || asked != "" {
@@ -203,7 +205,7 @@ func TestWiresharkButton(t *testing.T) {
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.Header.Set("Origin", origin)
 		w := httptest.NewRecorder()
-		local(board(lab, "", folder, func(file string) error { opened = file; return failure })).ServeHTTP(w, r)
+		local(board(lab, "", folder, func(file string) error { opened = file; return failure }, nil)).ServeHTTP(w, r)
 		return w.Code, strings.TrimSpace(w.Body.String())
 	}
 	const own = "http://127.0.0.1:8090"
@@ -241,5 +243,30 @@ func TestWiresharkButton(t *testing.T) {
 	status = http.StatusConflict // no lesson or case is open
 	if code, body := press(own); code != http.StatusConflict || body != "packets" || opened != "" {
 		t.Errorf("when the lab refuses: %d %s, opened %q", code, body, opened)
+	}
+}
+
+// The page's terminal button opens a window on this computer, for its own page
+// only.
+func TestTerminalOpensHere(t *testing.T) {
+	var entered string
+	var failure error
+	press := func(origin string) (int, string) {
+		entered = ""
+		r := httptest.NewRequest("POST", page+"api/terminal", nil)
+		r.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		local(board(nil, "ssh -t there", "", nil, func(command string) error { entered = command; return failure })).ServeHTTP(w, r)
+		return w.Code, strings.TrimSpace(w.Body.String())
+	}
+	if code, body := press("http://127.0.0.1:8090"); code != http.StatusOK || body != "null" || entered != "ssh -t there" {
+		t.Errorf("got %d %s and typed %q", code, body, entered)
+	}
+	if code, _ := press("https://evil.example"); code != http.StatusForbidden || entered != "" {
+		t.Errorf("another website got %d and typed %q", code, entered)
+	}
+	failure = errors.New("no terminal opened")
+	if code, body := press("http://127.0.0.1:8090"); code != http.StatusConflict || body != failure.Error() {
+		t.Errorf("without a terminal: %d %s", code, body)
 	}
 }

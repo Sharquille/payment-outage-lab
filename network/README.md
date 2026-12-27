@@ -62,7 +62,7 @@ This has been tested with Docker 29 on Linux. It should also work with Docker De
 
 ## Work at the desk
 
-In EVE-NG, the bar at the bottom of the desk's screen opens the page, Wireshark, a terminal and a text editor. The terminal starts in the lab's folder:
+In EVE-NG, the bar at the bottom of the desk's screen opens the page, Wireshark, a terminal and a text editor. In Docker, the page shows the command that opens a terminal. The terminal starts in the lab's folder:
 
 | Folder | What it holds |
 |---|---|
@@ -87,7 +87,7 @@ scripts/eve.sh <server>
 
 `<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. If you leave it out, it is `eve-ng`. The project page shows how to [give your server a name](../README.md#give-your-eve-ng-server-a-name).
 
-The page, the till and the switch report open at `127.0.0.1`, and only for your computer. The command also prints how to open a terminal on `desk`, where you change settings and reach the routers.
+The page, the till and the switch report open at `127.0.0.1`, and only for your computer. To change settings and reach the routers, press Open a terminal on the page. The window opens on your Mac, and what you type goes to `desk`. On Linux, the page shows the command for it.
 
 Everything travels inside your `ssh` connection, so it works wherever that does, such as over a VPN. The Wireshark buttons on the page open the recording in Wireshark on your computer, if it is installed, and keep a copy in `captures`. Press Ctrl-C to stop. The lab in EVE-NG keeps running.
 

@@ -165,9 +165,30 @@ func (l *lab) path(name ...string) string { return filepath.Join(append([]string
 
 func (l *lab) confFile(name string) string { return l.path("settings", name+".conf") }
 
+// empty makes the lab's folder, or empties the one that is there. That one stays
+// the same folder, so a terminal that is open in it keeps working.
+func (l *lab) empty() error {
+	if info, err := os.Lstat(l.dir); err != nil || !info.IsDir() { // a link can lead anywhere, so it goes
+		if err := os.RemoveAll(l.dir); err != nil {
+			return err
+		}
+		return os.Mkdir(l.dir, 0o755)
+	}
+	files, err := os.ReadDir(l.dir)
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		if err := os.RemoveAll(l.path(file.Name())); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // prepare empties the lab's folder and writes new keys and settings.
 func (l *lab) prepare(names []string) error {
-	if err := os.RemoveAll(l.dir); err != nil {
+	if err := l.empty(); err != nil {
 		return err
 	}
 	l.names, l.parts = names, map[string]*part{}

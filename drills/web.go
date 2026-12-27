@@ -46,6 +46,9 @@ func (b *Board) Handler() http.Handler {
 		saved, err := b.openWireshark(r, r.FormValue("at"), r.FormValue("keys") == "yes")
 		reply(w, saved, err)
 	})
+	mux.HandleFunc("POST /api/terminal", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, nil, b.openTerminal())
+	})
 	mux.HandleFunc("POST /api/urgent", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, b.call(r.FormValue("level")))
 	})

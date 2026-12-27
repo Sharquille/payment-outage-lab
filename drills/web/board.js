@@ -7,12 +7,21 @@ let shown = ''; // the drill on the page
 let record = false; // the learner's own page is open instead
 const changeRecord = 'Why: \nWhat changed: \nEffect on security: \nApproved by: \nHow it was tested, security too: \nHow to get back to a safe state: ';
 
+// goesIn says where a command is typed. The page shows it as a label, see
+// style.css.
+const goesIn = [
+  ['terminal', /^((\.\.\/)?scripts\/|(cat|cd|diff|docker|grep|ls|lsof|nano|nc|nft|openssl|ps|ssh|tail|wget) )/],
+  ['wireshark', /^(card|http|icmp|json|tcp|tls)($|\.)/],
+  ['router', /^(end$|(\d+ permit|address-family|clear|configure|interface|ip (access-list|prefix-list|tcp)|neighbor|no neighbor|router|show) )/],
+];
+
 // rich fills an element with text, and shows `commands` as code.
 function rich(element, text) {
   element.replaceChildren(...text.split('`').map((piece, i) => {
     if (i % 2 === 0) return piece;
     const code = document.createElement('code');
     code.textContent = piece;
+    code.className = goesIn.find(([, looks]) => looks.test(piece))?.[0] ?? '';
     return code;
   }));
   return element;
@@ -77,6 +86,18 @@ function showWork(what, done = 0, steps = 0) {
   byId('counted').textContent = `${done} of ${steps}`;
 }
 
+// showPlace shows what is true for the place where the lab runs.
+function showPlace(state) {
+  for (const text of document.querySelectorAll('.terminal-is')) rich(text, terminalIs(state));
+  for (const button of document.querySelectorAll('.open-terminal')) button.hidden = !state.opens;
+  byId('folder').textContent = goThere(state);
+  byId('reach').hidden = byId('machines').hidden = !state.apart;
+  for (const part of document.querySelectorAll('[data-router]')) part.hidden = part.dataset.router !== state.router;
+  for (const part of document.querySelectorAll('[data-window]')) part.hidden = (part.dataset.window === 'yes') !== state.window;
+  for (const button of document.querySelectorAll('[data-open]')) button.hidden = !state.window;
+  byId('nobutton').hidden = state.window;
+}
+
 function showRecord(state) {
   const can = state.drills.filter(d => d.can).map(d => d.can);
   byId('record').hidden = !record;
@@ -84,6 +105,23 @@ function showRecord(state) {
   byId('some').hidden = !can.length;
   if (byId('skills').children.length !== can.length) byId('skills').replaceChildren(...can.map(c => make('li', 'I can ' + c)));
 }
+
+// terminalIs says where to find one, which depends on where the lab runs.
+function terminalIs(state) {
+  const folder = "It opens in the lab's folder.";
+  if (state.terminal === 'desk') return `Press Open a terminal, or click Terminal in the bar at the bottom of this screen. ${folder}`;
+  if (state.opens) return state.enter ? "Press Open a terminal. The window opens on this computer, and what you type goes to the lab's desk." : `Press Open a terminal. ${folder}`;
+  return `On your own computer, open a new terminal window next to this page. Type this there: \`${state.enter || goThere(state)}\``;
+}
+const goThere = state => 'cd ' + (/^[\w./-]+$/.test(state.folder) ? state.folder : `'${state.folder}'`);
+
+// startAgain is what to do when this page gets no answer any more.
+const startAgain = {
+  here: 'start it again with scripts/drills.sh',
+  docker: 'start the lab in Docker again',
+  desk: 'stop desk on the map in EVE-NG and start it again',
+  away: 'start scripts/eve.sh again',
+};
 
 // ask makes the place to answer one question, with its reading first.
 function askOne(q) {
@@ -148,7 +186,7 @@ function showDrill(state) {
   byId('report').href = state.till + 'report.html';
   byId('switch').hidden = !now.report;
   if (now.report) byId('switch').href = now.report;
-  rich(byId('folder'), '`cd ' + state.folder + '`');
+  byId('to-check').textContent = now.lesson ? 'the steps' : 'check your work';
   if (!state.busy) {
     const rows = now.parts.map(part => {
       const line = make('tr');
@@ -165,10 +203,6 @@ function showDrill(state) {
     table.append(...rows);
     if (table.innerHTML !== byId('parts').innerHTML) byId('parts').replaceChildren(...rows);
   }
-  byId('machines').hidden = !state.apart;
-  for (const part of document.querySelectorAll('[data-router]')) part.hidden = part.dataset.router !== state.router;
-  for (const button of document.querySelectorAll('[data-open]')) button.hidden = !state.window;
-  byId('nobutton').hidden = state.window;
   const views = now.views || [];
   byId('where').hidden = !views.length;
   if (byId('at').children.length !== views.length + 1) {
@@ -219,7 +253,7 @@ async function refresh() {
   } catch {
     if (mine !== asked) return;
     said = '';
-    showWork('The drills program has stopped. If it does not come back in a few seconds, start it again with scripts/drills.sh.');
+    showWork(`The drills program has stopped. If it does not come back in a few seconds, ${startAgain[state?.terminal] ?? 'start the lab again'}.`);
     return;
   }
   show();
@@ -229,6 +263,7 @@ function show() {
   if (!state) return;
   showWork(state.busy, state.done, state.steps);
   byId('surprise').disabled = !!state.busy;
+  showPlace(state);
   showList(state);
   showRecord(state);
   showDrill(state);
@@ -274,6 +309,7 @@ byId('alarm').addEventListener('submit', async e => {
   byId('score').textContent = `Caught ${s.caught} of ${s.events}. False alarms: ${wrong}.${end}`;
 });
 byId('hint').addEventListener('click', () => send('hint'));
+for (const button of document.querySelectorAll('.open-terminal')) button.addEventListener('click', () => send('terminal'));
 byId('parts').addEventListener('click', e => {
   if (e.target.dataset.part) send('restart', [['part', e.target.dataset.part]]);
 });

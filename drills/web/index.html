@@ -36,6 +36,15 @@
         <li><b>Prove it.</b> Read the logs and the packets before you change anything.</li>
         <li><b>Repair one thing.</b> Edit a settings file, restart that part, and check.</li>
       </ol>
+      <h3>Where everything is</h3>
+      <table>
+        <tr><th>You need</th><th>Where it is</th></tr>
+        <tr><td>The till</td><td>Pick a lesson or a drill first. Then press Open the till, under the complaint. The shop's card machine opens in a new tab.</td></tr>
+        <tr><td>Logs and settings</td><td>In a terminal, a window where you type commands. <span class="terminal-is"></span> <button class="open-terminal">Open a terminal</button></td></tr>
+        <tr><td>Packets</td><td data-window="yes">Press Open in Wireshark, under Packets. Wireshark is the program that shows them, and it opens by itself.</td><td data-window="no">Press Download, under Packets. You open the file in Wireshark, a program on your own computer.</td></tr>
+        <tr id="reach"><td>Machines and routers</td><td>From the terminal. Look around has the commands, under Get on a machine or a router.</td></tr>
+      </table>
+      <p>In the texts, every command says where it goes. You type <code class="terminal">ls logs</code> in the terminal, and <code class="wireshark">card</code> in the bar at the top of Wireshark. Leave out the first word: it is only the label.</p>
       <p>Stuck? Every drill has hints, one at a time. Using them is fine. "Surprise me" picks a drill and hides its name.</p>
     </section>
 
@@ -60,6 +69,7 @@
       </div>
       <blockquote id="complaint"></blockquote>
       <p id="links"><a id="till" target="_blank" rel="noopener">Open the till</a> <a id="report" target="_blank" rel="noopener">Open its report</a> <a id="switch" target="_blank" rel="noopener">Open the switch report</a></p>
+      <p>Further down: <a href="#look">logs, settings and terminal</a>, <a href="#packets">packets</a>, <a href="#help">hints</a>, <a href="#check" id="to-check"></a>.</p>
 
       <section id="urgent">
         <h3>First, how urgent is it?</h3>
@@ -70,13 +80,21 @@
 
       <section id="look">
         <h3>Look around</h3>
-        <p>In a terminal, go to the lab's folder. <b>settings</b> holds what you can change, <b>logs</b> what each part wrote down, and <b>certs</b> the keys.</p>
-        <p id="folder"></p>
-        <p>To change a file, type <code>nano</code> and its name, such as <code>nano settings/bank.conf</code>. Ctrl-O and Enter save it, and Ctrl-X closes it. Then restart that part here.</p>
+        <p>Every part of the lab writes down what it does, and has a file with its settings. You read and change these files in a terminal, a window where you type commands.</p>
+        <p><b>Where is the terminal?</b> <span class="terminal-is"></span></p>
+        <p><button class="open-terminal" type="button">Open a terminal</button></p>
+        <table>
+          <tr><th>Type this, then press Enter</th><th>What it does</th></tr>
+          <tr><td><code>ls logs settings</code></td><td>Lists the files. <b>logs</b> is what each part wrote down, and <b>settings</b> is what you can change. There is also <b>certs</b>, with the keys</td></tr>
+          <tr><td><code>tail logs/bank.log</code></td><td>Shows the last lines of a log, here the bank's</td></tr>
+          <tr><td><code>nano settings/bank.conf</code></td><td>Opens a file so you can change it. Ctrl-O and Enter save it, and Ctrl-X closes it. Then restart that part, below</td></tr>
+        </table>
+        <p>"No such file or directory"? Then the terminal is in another folder. Type <code id="folder"></code> and try again.</p>
+        <h4>Restart a part after you changed its settings</h4>
         <table id="parts"></table>
         <details id="machines" hidden>
           <summary>Get on a machine or a router</summary>
-          <p>Every part runs on its own machine. From the terminal, <code>ssh checkout</code> takes you there, and <code>exit</code> brings you back. <span data-router="cisco">The names are the ones on the EVE-NG map. You can also click a machine on the map.</span></p>
+          <p>Every part runs on its own machine. In the terminal, type <code>ssh checkout</code> to go there, and <code>exit</code> to come back. <span data-router="cisco">The names are the ones on the EVE-NG map. You can also click a machine on the map.</span></p>
           <p>The two <span data-router="cisco">Cisco</span><span data-router="linux">Linux</span> routers are <code>ssh store-edge</code>, in the shop, and <code>ssh pay-edge</code>, in front of the payment company. Useful commands there:</p>
           <table>
             <tr><th>Command</th><th>What it shows</th></tr>

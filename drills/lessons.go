@@ -39,7 +39,7 @@ var lessons = []drill{
 			},
 			{
 				Title: "Follow it",
-				Read:  "Every program keeps a log: one line for each thing it did. They all write down the same sale ID, so you can follow one sale through every company. In a terminal, go to the lab's folder (the command is under Look around) and type `../scripts/trace.sh <sale ID> logs/*.log`. The PART column says which program wrote each line. The payment company's program is called gateway.",
+				Read:  "Every program keeps a log: one line for each thing it did. They all write down the same sale ID, so you can follow one sale through every company. To read the logs, open a terminal: further down, Look around says where it is. In it, type `../scripts/trace.sh <sale ID> logs/*.log`, with your own sale's ID in place of <sale ID>. The PART column says which program wrote each line. The payment company's program is called gateway.",
 				Ask:   "How many different programs wrote about your sale?",
 			},
 			{
@@ -162,7 +162,7 @@ var lessons = []drill{
 		questions: []question{
 			{
 				Title: "Two ways to check",
-				Read:  "Some cards check the PIN themselves: the checkout hands it to the chip, and the chip says yes or no. The PIN never leaves the shop. With other cards the bank checks it, so it has to travel. Pay $20.00 with the Everyday card, and $21.00 with the Bank PIN card. Then open the packets and use the filter `card.pin`.",
+				Read:  "Some cards check the PIN themselves: the checkout hands it to the chip, and the chip says yes or no. The PIN never leaves the shop. With other cards the bank checks it, so it has to travel. Pay $20.00 with the Everyday card, and $21.00 with the Bank PIN card. Then press Open in Wireshark, further down under Packets, and use the filter `card.pin`.",
 				Ask:   "What are the last four digits of the card whose PIN travels?",
 			},
 			{
@@ -344,7 +344,7 @@ var lessons = []drill{
 			},
 			{
 				Title: "Two lines, two views",
-				Read:  "Open the packets the way a stranger on the network would see them, with the first button. Compare the line from the shop, `tcp.port == {company}`, with the line to the bank, `tcp.port == {bank}`. Click a few packets with data in them.",
+				Read:  "Open the packets the way a stranger on the network would see them: with the first button under Packets, further down. Compare the line from the shop, `tcp.port == {company}`, with the line to the bank, `tcp.port == {bank}`. Click a few packets with data in them.",
 				Ask:   "On which port can a stranger read card numbers?",
 			},
 			{

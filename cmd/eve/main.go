@@ -59,10 +59,10 @@ func run(server string) error {
 		till, report = "127.0.0.1:8080", "127.0.0.1:8092"
 	}
 
-	terminal := "ssh -t " + server + " " + docker + "exec -it -u desk " + desk + " sh"
+	terminal := "ssh -t " + server + " " + docker + "exec -it -u desk -w /lab/drill-lab " + desk + " sh"
 	failed := make(chan error, 3)
 	for address, handler := range map[string]http.Handler{
-		"127.0.0.1:8090": board(lab, terminal, "captures", openWireshark), "127.0.0.1:8080": relay(lab, till, nil), "127.0.0.1:8092": relay(lab, report, nil),
+		"127.0.0.1:8090": board(lab, terminal, "captures", openWireshark, openTerminal), "127.0.0.1:8080": relay(lab, till, nil), "127.0.0.1:8092": relay(lab, report, nil),
 	} {
 		listener, err := net.Listen("tcp", address)
 		if err != nil {
@@ -188,23 +188,31 @@ func separate(lab http.RoundTripper) (bool, error) {
 }
 
 // links changes what is only true on the desk's own screen. Its links use names
-// that only the lab knows, and its folder isn't on this computer. A quote inside
-// a case's text is written \", so these can't change the text.
+// that only the lab knows, and its terminal is on that screen. A quote inside a
+// case's text is written \", so these can't change the text.
 func links(terminal string) *strings.Replacer {
-	first, _ := json.Marshal("The files are on the desk. In a terminal on your computer, first type `" + terminal + "`, then `cd ")
+	enter, _ := json.Marshal(terminal)
+	opens := fmt.Sprintf(`"opens":%t`, runtime.GOOS == "darwin") // see openTerminal
 	return strings.NewReplacer(
 		`"till":"http://checkout:`, `"till":"http://127.0.0.1:`,
 		`"report":"http://switch:`, `"report":"http://127.0.0.1:`,
-		"scripts/drills.sh", "scripts/eve.sh", // what to start again when this has stopped
-		"'`cd ' + state.folder", string(first)+" + state.folder",
+		`"terminal":"desk"`, `"terminal":"away"`, `"opens":true`, opens, `"enter":""`, `"enter":`+string(enter),
 	)
 }
 
-// board is the lab's page. Its Wireshark button would open a window on the
-// desk's own screen, so here it opens a copy of the recording on this computer.
-func board(lab http.RoundTripper, terminal, folder string, open func(file string) error) http.Handler {
+// board is the lab's page. Its two buttons that open a window would do that on
+// the desk's own screen. Here Wireshark opens a copy of the recording on this
+// computer, and so does the terminal, with a way into the desk.
+func board(lab http.RoundTripper, terminal, folder string, open, enter func(string) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/", relay(lab, "127.0.0.1:8090", links(terminal)))
+	mux.HandleFunc("POST /api/terminal", func(w http.ResponseWriter, _ *http.Request) {
+		if err := enter(terminal); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		io.WriteString(w, "null")
+	})
 	mux.HandleFunc("POST /api/wireshark", func(w http.ResponseWriter, r *http.Request) {
 		file, err := saveRecording(lab, r, folder)
 		if err == nil {
@@ -269,6 +277,24 @@ func openWireshark(file string) error {
 	return nil
 }
 
+// openTerminal opens a window on a Mac that runs a command. The window can only
+// be given a file, so that is what it gets, and the file deletes itself.
+func openTerminal(command string) error {
+	file, err := os.CreateTemp("", "payment-lab-*.command")
+	if err != nil {
+		return err
+	}
+	_, err = file.WriteString("#!/bin/sh\nrm -f \"$0\"\nexec " + command + "\n")
+	if err = errors.Join(err, file.Chmod(0o700), file.Close()); err == nil {
+		err = exec.Command("open", "-a", "Terminal", file.Name()).Run()
+	}
+	if err != nil {
+		os.Remove(file.Name())
+		return fmt.Errorf("no terminal opened: %w", err)
+	}
+	return nil
+}
+
 // local refuses everyone but this computer's own pages. Without it, a website
 // could point its own name here and use the lab.
 func local(pages http.Handler) http.Handler {
@@ -291,7 +317,7 @@ func relay(lab http.RoundTripper, target string, links *strings.Replacer) http.H
 			r.Out.Host = r.In.Host // the lab compares it with the page that asks
 		},
 		ModifyResponse: func(resp *http.Response) error {
-			if path := resp.Request.URL.Path; links == nil || path != "/api/state" && path != "/board.js" {
+			if links == nil || resp.Request.URL.Path != "/api/state" {
 				return nil
 			}
 			body, err := io.ReadAll(resp.Body)
