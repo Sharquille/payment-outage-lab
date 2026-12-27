@@ -13,6 +13,10 @@ import (
 
 const maxWrongPINs = 3
 
+// maxSales is how many sales the bank remembers. It never forgets one, because
+// the same sale could then be charged again. It refuses new ones instead.
+const maxSales = 10_000
+
 // Account is one customer's card at the bank.
 type Account struct {
 	Number  string `json:"number"`
@@ -96,6 +100,9 @@ func (l *Ledger) Charge(r Request) (code, approval string) {
 		// Not recorded, so a forged request can't use up a real sale's ID.
 		return cardmsg.SecurityProblem, ""
 	}
+	if len(l.sales) >= maxSales {
+		return cardmsg.BankUnavailable, ""
+	}
 	s := &sale{card: r.Card, amount: r.Cents}
 	l.sales[key] = s
 	if s.code = a.checkPIN(r); s.code != cardmsg.Approved {
@@ -145,7 +152,9 @@ func (l *Ledger) Cancel(terminal, id string) (refunded int64) {
 	key := saleKey{terminal, id}
 	s := l.sales[key]
 	if s == nil {
-		l.sales[key] = &sale{cancelled: true}
+		if len(l.sales) < maxSales { // a full bank refuses the sale anyway
+			l.sales[key] = &sale{cancelled: true}
+		}
 		return 0
 	}
 	if !s.cancelled && s.code == cardmsg.Approved {

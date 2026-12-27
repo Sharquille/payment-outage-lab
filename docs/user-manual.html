@@ -72,24 +72,23 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <ol class="toc">
     <li><a href="#welcome"><span>Welcome</span><span data-page="welcome">3</span></a></li>
     <li><a href="#payment"><span>How a card payment works</span><span data-page="payment">4</span></a></li>
-    <li><a href="#where"><span>Choose where to run it</span><span data-page="where">5</span></a></li>
-    <li><a href="#setup"><span>Set it up</span><span data-page="setup">6</span></a></li>
-    <li><a href="#open"><span>Open the lab in EVE-NG</span><span data-page="open">9</span></a></li>
-    <li><a href="#tour"><span>A tour of the page</span><span data-page="tour">10</span></a></li>
-    <li><a href="#first"><span>Your first lesson, step by step</span><span data-page="first">12</span></a></li>
-    <li><a href="#case"><span>How to work a case</span><span data-page="case">13</span></a></li>
-    <li><a href="#files"><span>Logs and settings</span><span data-page="files">14</span></a></li>
-    <li><a href="#packets"><span>Reading packets</span><span data-page="packets">15</span></a></li>
-    <li><a href="#routers"><span>The routers</span><span data-page="routers">16</span></a></li>
-    <li><a href="#list"><span>All lessons and cases</span><span data-page="list">19</span></a></li>
-    <li><a href="#record"><span>Your record, and starting again</span><span data-page="record">20</span></a></li>
-    <li><a href="#trouble"><span>When something doesn't work</span><span data-page="trouble">21</span></a></li>
-    <li><a href="#rules"><span>The rules, and who answers for them</span><span data-page="rules">22</span></a></li>
-    <li><a href="#safe"><span>Safe use, and what is simplified</span><span data-page="safe">23</span></a></li>
-    <li><a href="#quick"><span>Quick reference</span><span data-page="quick">24</span></a></li>
-    <li><a href="#words"><span>Words you will meet</span><span data-page="words">26</span></a></li>
+    <li><a href="#open"><span>Open the lab</span><span data-page="open">5</span></a></li>
+    <li><a href="#tour"><span>A tour of the page</span><span data-page="tour">6</span></a></li>
+    <li><a href="#first"><span>Your first lesson, step by step</span><span data-page="first">8</span></a></li>
+    <li><a href="#case"><span>How to work a case</span><span data-page="case">9</span></a></li>
+    <li><a href="#files"><span>Logs and settings</span><span data-page="files">10</span></a></li>
+    <li><a href="#packets"><span>Reading packets</span><span data-page="packets">11</span></a></li>
+    <li><a href="#routers"><span>The network and its routers</span><span data-page="routers">13</span></a></li>
+    <li><a href="#list"><span>All lessons and cases</span><span data-page="list">15</span></a></li>
+    <li><a href="#record"><span>Your record, and starting again</span><span data-page="record">16</span></a></li>
+    <li><a href="#trouble"><span>When something doesn't work</span><span data-page="trouble">17</span></a></li>
+    <li><a href="#rules"><span>The rules, and who answers for them</span><span data-page="rules">18</span></a></li>
+    <li><a href="#safe"><span>Safe use, and what is simplified</span><span data-page="safe">19</span></a></li>
+    <li><a href="#quick"><span>Quick reference</span><span data-page="quick">20</span></a></li>
+    <li><a href="#words"><span>Words you will meet</span><span data-page="words">22</span></a></li>
   </ol>
-  <div class="note"><p><b>In a hurry?</b> Pick your row in <a href="#where">Choose where to run it</a>, follow that one set-up, then do <a href="#first">your first lesson</a>. You can read the rest when you need it.</p></div>
+  <div class="note"><p><b>In a hurry?</b> <a href="#open">Open the lab</a>, then do <a href="#first">your first lesson</a>. You can read the rest when you need it.</p></div>
+  <p><b>Not set up yet?</b> This manual is about using the lab. The steps to install it are on the <a href="https://github.com/Sharquille/payment-outage-lab#set-it-up">project's page</a>, github.com/Sharquille/payment-outage-lab, and you only need the ones for your own set-up.</p>
 </section>
 
 <section id="welcome">
@@ -153,135 +152,37 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <p>Every PIN is 1234. These are published test numbers, and no real card has them. Three wrong PINs block a card until the next lesson or case.</p>
 </section>
 
-<section id="where">
-  <h2>Choose where to run it</h2>
-  <p>It is the same lab everywhere. The six network cases need the routers, so only the two full labs have them.</p>
-  <table>
-    <thead><tr><th style="width:25%">Choose</th><th style="width:33%">If you want</th><th>You need</th></tr></thead>
-    <tr><td><b>EVE-NG, full</b></td><td>Everything: 6 lessons and 22 cases, on 12 machines with a map</td><td>EVE-NG Pro, 11 GB of free memory on it, your own Cisco CSR1000v image, and Go on your computer</td></tr>
-    <tr><td><b>EVE-NG, small</b></td><td>6 lessons and 16 cases on one machine</td><td>EVE-NG Pro, 2 GB of free memory on it, and Go on your computer</td></tr>
-    <tr><td><b>Docker, full</b></td><td>Everything, on the same 12 machines, in your own browser. The routers are Linux instead of Cisco</td><td>Docker 28 or later, 1 GB of free memory and about 3 GB of disk. It is tested on Linux. Docker Desktop on a Mac, or on Windows with WSL, should work too</td></tr>
-    <tr><td><b>Docker, small</b></td><td>6 lessons and 16 cases in your own browser</td><td>Docker 28 or later</td></tr>
-    <tr><td><b>Your computer</b></td><td>The same, without Docker</td><td>A Mac or Linux, Go 1.27.5 or later, Wireshark, <code>tcpdump</code> and <code>jq</code>. A recent Mac already has the last two</td></tr>
-  </table>
-  <p><b>Not sure?</b> If you have EVE-NG Pro and a Cisco image, use the full lab there. If you don't, use Docker, full.</p>
-  <h3>The full lab's map</h3>
-  <figure>
-    <svg viewBox="0 0 1240 640" role="img" aria-label="The map in EVE-NG: the shop, two internet providers, the payment company, the banks and the switch, and your desk below them">
-      <g stroke-width="2" stroke-dasharray="7 5">
-        <rect x="14" y="20" width="340" height="440" rx="14" fill="#e9f6ee" stroke="#16a34a"/><rect x="368" y="20" width="204" height="440" rx="14" fill="#f0f2f5" stroke="#64748b"/><rect x="586" y="20" width="344" height="440" rx="14" fill="#fcf1e6" stroke="#d97706"/><rect x="944" y="20" width="282" height="440" rx="14" fill="#f3eefd" stroke="#7c3aed"/><rect x="368" y="480" width="562" height="140" rx="14" fill="#eaf0fd" stroke="#2563eb"/>
-      </g>
-      <g font-size="21" font-weight="600"><text x="32" y="54">The shop</text><text x="386" y="54">The internet</text><text x="604" y="54">The payment company</text><text x="962" y="54">The banks and switch</text><text x="386" y="514">Your desk</text></g>
-      <g stroke="#334155" stroke-width="2.4" fill="none"><path d="M95 130 275 250M95 370 275 250M275 250 465 130M275 250 465 370M465 130 755 250M465 370 755 250M755 250V130M660 130H860M755 250H1010M1010 250 1130 130M1010 250H1130M1010 250 1130 370"/></g>
-      <g fill="#fff" stroke="#1d1b16" stroke-width="2">
-        <rect x="32" y="102" width="126" height="56" rx="9"/><rect x="32" y="342" width="126" height="56" rx="9"/><rect x="212" y="222" width="126" height="56" rx="9" fill="#f6c445"/><rect x="402" y="102" width="126" height="56" rx="9"/><rect x="402" y="342" width="126" height="56" rx="9"/><rect x="692" y="222" width="126" height="56" rx="9" fill="#f6c445"/><rect x="592" y="102" width="156" height="56" rx="9"/><rect x="768" y="102" width="154" height="56" rx="9"/><rect x="1062" y="102" width="136" height="56" rx="9"/><rect x="1062" y="222" width="136" height="56" rx="9"/><rect x="1062" y="342" width="136" height="56" rx="9"/><rect x="402" y="534" width="126" height="56" rx="9"/>
-      </g>
-      <g font-size="17" text-anchor="middle"><text x="95" y="136">checkout</text><text x="95" y="376">guest-wifi</text><text x="275" y="256">store-edge</text><text x="465" y="136">provider-a</text><text x="465" y="376">provider-b</text><text x="755" y="256">pay-edge</text><text x="670" y="136">payment-company</text><text x="845" y="136">settings-server</text><text x="1130" y="136">bank</text><text x="1130" y="256">switch</text><text x="1130" y="376">harbour-bank</text><text x="465" y="568">desk</text></g>
-      <g font-size="15" fill="#5d594e"><text x="465" y="180" text-anchor="middle">main line</text><text x="465" y="420" text-anchor="middle">backup line</text><text x="548" y="558">Start here. It reaches every machine over its own</text><text x="548" y="580">cables, so breaking the shop can't lock you out.</text></g>
-    </svg>
-    <figcaption>The two yellow boxes are the routers. The other machines are small Linux systems.</figcaption>
-  </figure>
-</section>
 
-<section id="setup">
-  <h2>Set it up</h2>
-  <p>Get the project first. Download it from GitHub with the green Code button, or:</p>
-  <pre><code>git clone https://github.com/Sharquille/payment-outage-lab.git
-cd payment-outage-lab</code></pre>
-  <p>Then follow one of the five ways below.</p>
-
-  <h3>Your computer</h3>
-  <ol>
-    <li>Install <a href="https://go.dev/dl/">Go</a> and <a href="https://www.wireshark.org">Wireshark</a>.</li>
-    <li>Allow recording. On a Mac, run <b>Install ChmodBPF</b>, which comes in the Wireshark download. On Linux, install <code>tcpdump</code>, <code>tshark</code> and <code>jq</code>, then run <code>sudo setcap cap_net_raw+ep "$(command -v tcpdump)"</code> once.</li>
-    <li>In the project's folder, type:
-    <pre><code>scripts/drills.sh</code></pre></li>
-  </ol>
-  <p>The first start takes a minute. Then the page opens at <code>http://127.0.0.1:8090</code>. Press Ctrl-C in the terminal to stop.</p>
-
-  <h3>Docker, full</h3>
-  <ol>
-    <li>In the project's folder, type this. The first time it builds the machines, which takes a few minutes and needs the internet:
-    <pre><code>scripts/docker.sh start</code></pre></li>
-    <li>Open <code>http://127.0.0.1:8090</code> in your browser.</li>
-    <li>For a terminal on the desk, open a second terminal window and type:
-    <pre><code>docker exec -it -u desk payment-lab-desk sh</code></pre></li>
-  </ol>
-  <p><code>scripts/docker.sh stop</code> stops the lab and keeps your record. <code>scripts/docker.sh remove</code> deletes the lab and your record. Some of its machines get more rights than Docker normally gives, so run it on a computer for practice, not on a server that does real work.</p>
-
-  <h3>Docker, small</h3>
-  <ol>
-    <li>In the project's folder, build the lab. This happens once and needs the internet:
-    <pre><code>docker build --target desk -t payment-lab-desk:0.6.4 .</code></pre></li>
-    <li>Start it:
-    <pre><code>docker run --rm --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.4</code></pre></li>
-    <li>Open <code>http://127.0.0.1:8090</code> in your browser.</li>
-    <li>For a terminal inside the lab, open a second terminal window and type:
-    <pre><code>docker exec -it -u desk payment-lab sh</code></pre></li>
-  </ol>
-  <p>Press Ctrl-C to stop. Docker then throws your progress away, so download your case file first.</p>
-
-  <h3>EVE-NG, small</h3>
-  <p>Follow the steps for the full lab, but skip step 1, and import <code>payment-lab-small-0-6-4.zip</code> in step 5.</p>
-
-  <h3 id="full" style="break-before: page">EVE-NG, full</h3>
-  <p>These steps use <code>eve-ng</code> as the name of your server in <code>ssh</code>. If you haven't set up a name like that, do <a href="#sshname">that part</a> first.</p>
-  <ol>
-    <li>Put your Cisco image on the server, at exactly this place. The lab has no Cisco software in it.
-    <pre><code>/opt/unetlab/addons/qemu/csr1000vng-universalk9.17.03.05-serial/virtioa.qcow2</code></pre>
-    Then type this on the server, so EVE-NG may use it:
-    <pre><code>sudo /opt/unetlab/wrappers/unl_wrapper -a fixpermissions</code></pre></li>
-    <li>On your computer, in the folder above the project, copy the project to the server:
-    <pre><code>scp -r payment-outage-lab eve-ng:</code></pre></li>
-    <li>On the server, build the machines. This takes a few minutes and needs the internet:
-    <pre><code>cd payment-outage-lab
-for app in bank gateway pos switch settings guest isp desk; do
-  docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.4" .
-done</code></pre></li>
-    <li>On your computer, in the project's folder, make the lab files:
-    <pre><code>go run ./cmd/labfile</code></pre></li>
-    <li>In EVE-NG's file list, press Import and choose <code>eve/payment-lab-0-6-4.zip</code> from the project's folder.</li>
-    <li>Open the lab. In the menu on the left, choose More actions, then Start all nodes.</li>
-  </ol>
-  <div class="note"><p><b>Keep the zip files to yourself.</b> They hold the keys to the lab's machines. Each time you run <code>labfile</code>, it makes new keys.</p></div>
-</section>
 
 <section id="open">
-  <h2>Open the lab in EVE-NG</h2>
-  <p>There are two ways, and you can use both at once. The full lab needs about two minutes after you start it, because the routers are slow to wake up. The page waits for them.</p>
-  <h3>On the desk</h3>
-  <p>Click <code>desk</code> on the map. A screen opens with everything on it: the lab's page, Wireshark, a terminal and a text editor. The bar at the bottom opens each one again if you close it.</p>
-  <h3 id="mac">In your own browser</h3>
-  <p>The machines stay in EVE-NG, and you work from your own computer. In the project's folder, type:</p>
-  <pre><code>scripts/eve.sh eve-ng</code></pre>
-  <p>Use your own server's name in place of <code>eve-ng</code>. The page opens in your browser, and the till and the reports work too. Leave the terminal window open while you work, and press Ctrl-C when you're done. The lab in EVE-NG keeps running.</p>
+  <h2>Open the lab</h2>
+  <p>The lab is one page in a browser, plus a terminal for the logs and settings. How you open them depends on where your lab runs:</p>
+  <table>
+    <thead><tr><th style="width:19%">It runs in</th><th style="width:43%">Open the page</th><th>Open a terminal</th></tr></thead>
+    <tr><td><b>EVE-NG</b></td><td>Open the lab, start all the machines, and click <code>desk</code> on the map</td><td>Click Terminal in the bar at the bottom of the desk's screen</td></tr>
+    <tr><td><b>EVE-NG, in your own browser</b></td><td>In the project's folder, type <code>scripts/eve.sh eve-ng</code></td><td>Type the command that the page shows under Look around</td></tr>
+    <tr><td><b>Docker, full</b></td><td>Type <code>scripts/docker.sh start</code>, then open <code>http://127.0.0.1:8090</code></td><td><code>docker exec -it -u desk payment-lab-desk sh</code></td></tr>
+    <tr><td><b>Docker, small</b></td><td>Start it as the project's page says, then open <code>http://127.0.0.1:8090</code></td><td><code>docker exec -it -u desk payment-lab sh</code></td></tr>
+    <tr><td><b>Your computer</b></td><td>Type <code>scripts/drills.sh</code></td><td>Your own, in the project's folder</td></tr>
+  </table>
+  <p>With Cisco routers, the lab needs about two minutes to start. A bar counts the ready machines.</p>
+  <h3>The desk in EVE-NG</h3>
+  <p>The desk's screen has everything on it: the lab's page, Wireshark, a terminal and a text editor. The bar at the bottom opens each one again if you close it.</p>
+  <h3>EVE-NG in your own browser</h3>
+  <p>The machines stay in EVE-NG, and you work from your own computer. Use your own server's name in place of <code>eve-ng</code>. Leave the terminal window open while you work, and press Ctrl-C when you're done. The lab in EVE-NG keeps running.</p>
   <table>
     <thead><tr><th>What</th><th>Where it is when you use <code>eve.sh</code></th></tr></thead>
     <tr><td>The page, the till, the reports</td><td>Your own browser</td></tr>
     <tr><td>Wireshark</td><td>Your own computer. The button on the page downloads the recording, opens it, and keeps a copy in the <code>captures</code> folder</td></tr>
     <tr><td>Logs, settings, routers</td><td>On the desk. The page shows the command that opens a terminal there, under Look around</td></tr>
   </table>
-  <p>Everything travels inside your <code>ssh</code> connection. It works over a VPN such as Tailscale, and nobody else on your network can open the pages.</p>
-
-  <h3 id="sshname">Give your server a name</h3>
-  <p>You do this once. <code>eve.sh</code> needs to reach the server without a password.</p>
-  <ol>
-    <li>If you have no key yet, make one. Press Enter at each question:
-    <pre><code>ssh-keygen</code></pre></li>
-    <li>Open the file <code>~/.ssh/config</code> on your computer and add this, with your server's address and your user name on it:
-    <pre><code>Host eve-ng
-  HostName 192.0.2.10
-  User your-name</code></pre></li>
-    <li>Copy your key to the server. It asks for your password one last time:
-    <pre><code>ssh-copy-id eve-ng</code></pre></li>
-    <li>Check it. This should print nothing and ask for nothing:
-    <pre><code>ssh eve-ng true</code></pre></li>
-  </ol>
+  <h3>Full or small</h3>
+  <p>A full lab has twelve machines, and the <a href="#routers">map</a> shows how they are connected. A small one runs the same programs on one machine, without the routers, so it leaves out the six network cases.</p>
 </section>
 
 <section id="tour" class="flow snug">
   <h2>A tour of the page</h2>
-  <p>Everything starts from one page, called Payment drills. The list on the left holds the lessons and cases, and a green dot marks the ones you have solved. Click one to start it. That stops the one before it and puts everything back in order.</p>
+  <p>Everything starts from one page, called Payment drills. The list on the left holds the lessons and cases, and a green dot marks the ones you have solved. The bar at the top fills as you solve more. Click one to start it. That stops the one before it and puts everything back in order.</p>
   <figure><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case has just started. The complaint is in the yellow box, with links to the till and its report below it.</figcaption></figure>
   <table>
     <thead><tr><th style="width:25%">Part of the page</th><th>What it does</th></tr></thead>
@@ -303,7 +204,7 @@ done</code></pre></li>
 
 <section id="first">
   <h2>Your first lesson, step by step</h2>
-  <p>Lesson 1 follows one sale through every company. Nothing is broken, so you can't do anything wrong.</p>
+  <p>Lesson 1 follows one sale through every company. Nothing is broken, so you can't do anything wrong. If you would rather watch it first, there is a <a href="https://github.com/Sharquille/payment-outage-lab/blob/main/docs/videos/lesson.mp4">short video</a>, <code>docs/videos/lesson.mp4</code> in the project.</p>
   <ol>
     <li><b>Start it.</b> In the list on the left, click <b>One sale, from tap to yes</b>. Wait a few seconds until the page shows the lesson.</li>
     <li><b>Read the first question</b> and choose an answer. If you aren't sure, look at the picture in <a href="#payment">How a card payment works</a>.</li>
@@ -351,7 +252,7 @@ done</code></pre></li>
 
 <section id="files">
   <h2>Logs and settings</h2>
-  <p>All of the lab's files are in one folder, called <code>drill-lab</code>. It appears when you start a lesson or a case, and each new one empties it.</p>
+  <p>All of the lab's files are in one folder, called <code>drill-lab</code>. It appears when you start a lesson or a case, and each new one empties it. When you quit the lab, the folder is deleted. Recordings that you opened with the Wireshark button stay in <code>captures</code>.</p>
   <table>
     <thead><tr><th>Folder</th><th>What it holds</th></tr></thead>
     <tr><td><code>settings</code></td><td>One settings file for each program. This is what you change.</td></tr>
@@ -379,7 +280,7 @@ done</code></pre></li>
   <p>On the desk you can also use Text editor, in the bar at the bottom. The files are in <code>/lab/drill-lab/settings</code>.</p>
   <div class="keep" style="break-before: page">
   <h3>Getting on a machine</h3>
-  <p>In the full lab, each program has its own machine. From the desk's terminal, type <code>ssh</code> and a name from the map:</p>
+  <p>In the full lab, each program has its own machine. From the desk's terminal, type <code>ssh</code> and a name from the <a href="#routers">map</a>:</p>
   <pre><code>ssh checkout</code></pre>
   </div>
   <p>Type <code>exit</code> to come back. You can also run one command there and come straight back, which is good for testing if one machine can reach another:</p>
@@ -403,9 +304,15 @@ done</code></pre></li>
     <li>In Wireshark, click the bar at the top, type a filter and press Enter.</li>
     <li>Click a row. The panel below shows what is inside it.</li>
   </ol>
-  <p><b>With Docker</b> there is no such button. Install <a href="https://www.wireshark.org">Wireshark</a> on your computer. Press Download on the page, then open the file from the project's folder, so that Wireshark can read the card messages:</p>
+  <p><b>With Docker</b> there is no such button, because Wireshark runs on your own computer and not in Docker. Install <a href="https://www.wireshark.org">Wireshark</a> there. Press Download on the page, then open the file from the project's folder, so that Wireshark can read the card messages:</p>
   <pre><code>scripts/wireshark.sh ~/Downloads/&lt;file&gt;</code></pre>
-  <h3 style="break-before: page">Filters to start with</h3>
+  <p><b>On Windows</b>, do this once instead: on the page, open "New to Wireshark?" and download the decoder. In Wireshark, look in About Wireshark, under Folders, for Personal Lua Plugins, and put the file in that folder. After that, open recordings as usual.</p>
+  <table>
+    <thead><tr><th style="width:44%">With Docker, these files</th><th>Are</th></tr></thead>
+    <tr><td>Recordings and the case file, once you download them</td><td>On your own computer, in your browser's downloads folder. They are yours to keep</td></tr>
+    <tr><td>Settings, logs and your record</td><td>Inside Docker. They go when you remove the lab</td></tr>
+  </table>
+  <h3>Filters to start with</h3>
   <table>
     <thead><tr><th style="width:44%">Filter</th><th>Shows</th></tr></thead>
     <tr><td><code>card</code></td><td>Every card message between the companies</td></tr>
@@ -427,9 +334,25 @@ done</code></pre></li>
 </section>
 
 <section id="routers" class="flow">
-  <h2>The routers</h2>
-  <p>Only the full labs have them. <code>store-edge</code> stands in the shop, and <code>pay-edge</code> in front of the payment company. In EVE-NG they run Cisco's own software. In Docker they are Linux, with FRR for the routes and nftables for the firewall, as in many cloud networks.</p>
-  <h3 style="break-before: page">Get on a router</h3>
+  <h2>The network and its routers</h2>
+  <p>Only the full labs have a network of their own. This is its map:</p>
+  <figure>
+    <svg viewBox="0 0 1240 640" role="img" aria-label="The map in EVE-NG: the shop, two internet providers, the payment company, the banks and the switch, and your desk below them">
+      <g stroke-width="2" stroke-dasharray="7 5">
+        <rect x="14" y="20" width="340" height="440" rx="14" fill="#e9f6ee" stroke="#16a34a"/><rect x="368" y="20" width="204" height="440" rx="14" fill="#f0f2f5" stroke="#64748b"/><rect x="586" y="20" width="344" height="440" rx="14" fill="#fcf1e6" stroke="#d97706"/><rect x="944" y="20" width="282" height="440" rx="14" fill="#f3eefd" stroke="#7c3aed"/><rect x="368" y="480" width="562" height="140" rx="14" fill="#eaf0fd" stroke="#2563eb"/>
+      </g>
+      <g font-size="21" font-weight="600"><text x="32" y="54">The shop</text><text x="386" y="54">The internet</text><text x="604" y="54">The payment company</text><text x="962" y="54">The banks and switch</text><text x="386" y="514">Your desk</text></g>
+      <g stroke="#334155" stroke-width="2.4" fill="none"><path d="M95 130 275 250M95 370 275 250M275 250 465 130M275 250 465 370M465 130 755 250M465 370 755 250M755 250V130M660 130H860M755 250H1010M1010 250 1130 130M1010 250H1130M1010 250 1130 370"/></g>
+      <g fill="#fff" stroke="#1d1b16" stroke-width="2">
+        <rect x="32" y="102" width="126" height="56" rx="9"/><rect x="32" y="342" width="126" height="56" rx="9"/><rect x="212" y="222" width="126" height="56" rx="9" fill="#f6c445"/><rect x="402" y="102" width="126" height="56" rx="9"/><rect x="402" y="342" width="126" height="56" rx="9"/><rect x="692" y="222" width="126" height="56" rx="9" fill="#f6c445"/><rect x="592" y="102" width="156" height="56" rx="9"/><rect x="768" y="102" width="154" height="56" rx="9"/><rect x="1062" y="102" width="136" height="56" rx="9"/><rect x="1062" y="222" width="136" height="56" rx="9"/><rect x="1062" y="342" width="136" height="56" rx="9"/><rect x="402" y="534" width="126" height="56" rx="9"/>
+      </g>
+      <g font-size="17" text-anchor="middle"><text x="95" y="136">checkout</text><text x="95" y="376">guest-wifi</text><text x="275" y="256">store-edge</text><text x="465" y="136">provider-a</text><text x="465" y="376">provider-b</text><text x="755" y="256">pay-edge</text><text x="670" y="136">payment-company</text><text x="845" y="136">settings-server</text><text x="1130" y="136">bank</text><text x="1130" y="256">switch</text><text x="1130" y="376">harbour-bank</text><text x="465" y="568">desk</text></g>
+      <g font-size="15" fill="#5d594e"><text x="465" y="180" text-anchor="middle">main line</text><text x="465" y="420" text-anchor="middle">backup line</text><text x="548" y="558">Start here. It reaches every machine over its own</text><text x="548" y="580">cables, so breaking the shop can't lock you out.</text></g>
+    </svg>
+    <figcaption>The two yellow boxes are the routers. The other machines are small Linux systems.</figcaption>
+  </figure>
+  <p><code>store-edge</code> stands in the shop, and <code>pay-edge</code> in front of the payment company. In EVE-NG they run Cisco's own software. In Docker they are Linux, with FRR for the routes and nftables for the firewall, as in many cloud networks.</p>
+  <h3>Get on a router</h3>
   <p>From the desk's terminal:</p>
   <pre><code>ssh store-edge</code></pre>
   <table>
@@ -447,7 +370,7 @@ done</code></pre></li>
     <li>Type the line you want. To remove a line, type <code>no</code> in front of it.</li>
     <li>Type <code>end</code>.</li>
   </ol>
-  <p>A change counts at once, with one exception: after you change which internet line a Cisco router prefers, wait about half a minute.</p>
+  <p>A change counts at once, with one exception: after you change which internet line a Cisco router prefers, or which networks it announces, wait a minute before you press Check.</p>
   <h3>Firewall rules on a Linux router</h3>
   <p>In Docker, the rules are in a file. Sign in as <code>root</code> to read or change them, such as with <code>ssh root@store-edge</code>:</p>
   <table>
@@ -458,7 +381,7 @@ done</code></pre></li>
   </table>
   <div class="note"><p><b>You can't break it for good.</b> Every new case puts back what the last one changed. If you have locked yourself out of a router, stop and start it on the map, or stop and start the lab in Docker.</p></div>
   <h3>Watch one cable</h3>
-  <p>The page records the payment machines that the case uses, and both providers. In EVE-NG you can also right-click any machine on the map and choose Capture. To record one there and open the file on your own computer, type this in the project's folder and press Ctrl-C when you have enough:</p>
+  <p>The page records the payment machines that the case uses, and both providers. In EVE-NG you can also watch a cable live: right-click its label on the map, such as <code>eth0</code> next to <code>bank</code>, choose Capture and then the machine, and pick Ethernet. In versions before 7.4, Capture is in the machine's own menu. EVE-NG's Wireshark can't read the card messages. To record a machine and read them on your own computer, type this in the project's folder and press Ctrl-C when you have enough:</p>
   <pre><code>scripts/packets.sh eve-ng bank</code></pre>
   <p>To see what a router sends, record the machine at the other end of the cable.</p>
 </section>
@@ -508,10 +431,11 @@ done</code></pre></li>
   <h2>Your record, and starting again</h2>
   <h3>Keep what you did</h3>
   <p>The lab remembers what you solved, and the updates, change records and alarms you wrote. Press <b>Your record</b> at the top of the page to see it, and <b>Download your case file</b> to keep it. The case file holds each complaint, its cause, your own words, and where it fits in the lists that security teams use. It is a practice record, not a certificate, and it gives away the answers.</p>
-  <p>Your record isn't shared between versions of the lab. If you use it in EVE-NG and on your own computer, each has its own.</p>
+  <p>Your record isn't shared between versions of the lab, or between EVE-NG and your own computer.</p>
   <h3>What stops and what stays</h3>
   <table>
     <thead><tr><th>When you</th><th>Your record</th><th>The case you were in</th></tr></thead>
+    <tr><td>Do nothing for 8 hours</td><td>Stays</td><td>Stops by itself</td></tr>
     <tr><td>Stop the lab on your computer with Ctrl-C</td><td>Stays</td><td>Starts again from the beginning</td></tr>
     <tr><td>Stop <code>eve.sh</code> with Ctrl-C</td><td>Stays</td><td>Stays, because the lab keeps running in EVE-NG</td></tr>
     <tr><td>Stop the machines in EVE-NG</td><td>Stays</td><td>Starts again from the beginning</td></tr>
@@ -528,27 +452,25 @@ done</code></pre></li>
     <pre><code>mv drill-progress.json old-progress.json</code></pre></li>
     <li><b>In EVE-NG:</b> type this in the desk's terminal, then stop <code>desk</code> on the map and start it again:
     <pre><code>mv /lab/drill-progress.json /lab/old-progress.json</code></pre></li>
-    <li><b>In Docker, full:</b> type the same in the desk's terminal, then <code>scripts/docker.sh stop</code> and <code>scripts/docker.sh start</code>.</li>
+    <li><b>In Docker, full:</b> type the same there, then <code>scripts/docker.sh stop</code> and <code>scripts/docker.sh start</code>.</li>
   </ul>
 </section>
 
 <section id="trouble">
   <h2>When something doesn't work</h2>
   <p>First make sure it isn't the case. Lesson 1 breaks nothing, so if lesson 1 works, the lab is fine and you have found your fault.</p>
+  <p>If the lab doesn't start at all, look at <a href="https://github.com/Sharquille/payment-outage-lab#if-it-doesnt-start">If it doesn't start</a> on the project's page.</p>
   <table class="long">
     <thead><tr><th style="width:42%">What you see</th><th>What to do</th></tr></thead>
-    <tr><td>"port 8080 is already in use", or 8090 or 8092. Docker says "address already in use"</td><td>Another copy of the lab is running on this computer, or another program uses that port. Find its window and stop it.</td></tr>
-    <tr><td>"can't reach eve-ng with ssh"</td><td>Type <code>ssh eve-ng true</code>. If that fails too, check that the server is on, and your VPN if you use one. If it asks for a password, do <a href="#sshname">Give your server a name</a> again.</td></tr>
-    <tr><td>"the lab isn't running"</td><td>In EVE-NG, open the lab and start all the machines.</td></tr>
-    <tr><td>"more than one lab with a desk is running"</td><td>Stop the machines of the other lab in EVE-NG. An older version counts too.</td></tr>
-    <tr><td>"Waiting for the machines"</td><td>Cisco routers take about two minutes. If it takes more than five, check on the map that all 12 machines are running. In Docker it takes seconds. If it doesn't, type <code>scripts/docker.sh stop</code>, then <code>start</code>.</td></tr>
-    <tr><td>A router doesn't start in EVE-NG</td><td>The Cisco image is missing, or in the wrong place. See step 1 of <a href="#full">EVE-NG, full</a>.</td></tr>
+    <tr><td>"Waiting for the machines"</td><td>Cisco routers take about two minutes. If the bar stays at 9 or 10 of 11 for more than five, a router isn't answering: stop and start both on the map. The map can show one as running when it is off. In Docker it takes seconds. If it doesn't, type <code>scripts/docker.sh stop</code>, then <code>start</code>.</td></tr>
     <tr><td>"The drills program has stopped"</td><td>Wait a few seconds. In EVE-NG it starts again by itself. With <code>eve.sh</code>, check that its terminal window is still open. On your computer, start the lab again.</td></tr>
     <tr><td>"This part of the lab isn't answering"</td><td>The till and the reports only run during a lesson or a case, so start one. If one is running, restart that part on the page.</td></tr>
-    <tr><td>"Packets aren't being recorded"</td><td>This computer doesn't allow it yet. See step 2 of <a href="#setup">Your computer</a>. Then start the case again.</td></tr>
+    <tr><td>"Packets aren't being recorded"</td><td>Your computer doesn't allow it yet. See step 2 of <a href="https://github.com/Sharquille/payment-outage-lab#your-computer">Your computer</a> on the project's page. Then start the case again.</td></tr>
     <tr><td>Wireshark opens, but <code>card</code> is red or shows nothing</td><td>Open the recording with the button on the page, or with <code>scripts/wireshark.sh</code>. They load the part that reads card messages. If the page has a list next to Recorded at, choose <code>bank</code> or <code>payment-company</code>.</td></tr>
     <tr><td>A card says it is blocked</td><td>Three wrong PINs do that, as in real life. Start the lesson or case again for new cards.</td></tr>
     <tr><td>You repaired it, but Check still says no</td><td>Did you restart the program? Did you save the file? Read the lines marked Not yet: they say what the lab still sees.</td></tr>
+    <tr><td>"Nobody used this for 8 hours"</td><td>The lab stops a case that is left open. Your record, the logs and the recording are still there. Press Start it again.</td></tr>
+    <tr><td>"The folder captures holds more than 1 GB"</td><td>Your saved recordings are in there. Delete the ones you don't need.</td></tr>
     <tr><td><code>drill-lab</code> doesn't exist</td><td>It appears when you start a lesson or a case. With <code>eve.sh</code> it is on the desk, not on your computer.</td></tr>
   </table>
 </section>
@@ -715,7 +637,7 @@ done</code></pre></li>
     <tr><td>Switch</td><td>In payments, the company that finds the right bank for each card. It isn't a network switch.</td></tr>
     <tr><td>TLS</td><td>The encryption behind HTTPS. It hides what is sent, and proves who you are talking to.</td></tr>
   </table>
-  <p>For how the lab is built, and for its limits and test results, see <code>README.md</code> in the project and <code>network/README.md</code> for the network.</p>
+  <p>For how the lab is built, and for its limits, see <code>docs/how-it-is-built.md</code> in the project. For the network and the test results, see <code>network/README.md</code>.</p>
 </section>
 </body>
 </html>

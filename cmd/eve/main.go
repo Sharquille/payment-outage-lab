@@ -22,11 +22,15 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"payment-outage-lab/safefile"
 )
 
 const (
 	docker = "docker -H tcp://127.0.0.1:4243 " // EVE-NG Pro's own address for it
 	page   = "http://127.0.0.1:8090/"
+
+	maxRecording = 300 << 20 // the lab itself stops at 200 MB, without the keys
 )
 
 func main() {
@@ -64,7 +68,7 @@ func run(server string) error {
 		if err != nil {
 			return fmt.Errorf("if the lab is also open on this computer, stop that one first: %w", err)
 		}
-		s := &http.Server{Handler: local(handler), ReadHeaderTimeout: 5 * time.Second}
+		s := &http.Server{Handler: local(handler), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute}
 		defer s.Close()
 		go func() { failed <- s.Serve(listener) }()
 	}
@@ -229,12 +233,9 @@ func saveRecording(lab http.RoundTripper, r *http.Request, folder string) (strin
 		return "", fmt.Errorf("the lab isn't answering: %w", err)
 	}
 	defer resp.Body.Close()
-	packets, err := io.ReadAll(http.MaxBytesReader(nil, resp.Body, 200<<20))
-	if err != nil {
-		return "", fmt.Errorf("the recording didn't arrive whole, so try again: %w", err)
-	}
 	if resp.StatusCode != http.StatusOK {
-		return "", errors.New(strings.TrimSpace(string(packets)))
+		why, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return "", errors.New(strings.TrimSpace(string(why)))
 	}
 	_, named, err := mime.ParseMediaType(resp.Header.Get("Content-Disposition"))
 	if err != nil {
@@ -244,10 +245,21 @@ func saveRecording(lab http.RoundTripper, r *http.Request, folder string) (strin
 	if err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(folder, 0o755); err != nil {
+	if err := safefile.Folder(folder); err != nil {
 		return "", err
 	}
-	return file, os.WriteFile(file, packets, 0o600)
+	// Bit by bit, because a recording can be larger than this computer has room
+	// for in its memory.
+	out, err := os.OpenFile(file, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return "", err
+	}
+	_, err = io.Copy(out, http.MaxBytesReader(nil, resp.Body, maxRecording))
+	if err = errors.Join(err, out.Close()); err != nil {
+		os.Remove(file)
+		return "", fmt.Errorf("the recording didn't arrive whole, so try again: %w", err)
+	}
+	return file, nil
 }
 
 func openWireshark(file string) error {

@@ -43,6 +43,10 @@ func newVisitor(r *run, from string) visitor {
 	}
 	return visitor{&http.Client{Timeout: 6 * time.Second, Transport: &http.Transport{
 		TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13},
+		// The client's own limit gives up waiting, but leaves the connection.
+		DialContext:         (&net.Dialer{Timeout: 3 * time.Second}).DialContext,
+		TLSHandshakeTimeout: 3 * time.Second,
+		IdleConnTimeout:     10 * time.Second,
 	}}, from}
 }
 
@@ -82,7 +86,12 @@ type robber struct {
 	terminal, target      string
 	tried, accepted, hits atomic.Int64
 	stop                  func()
+	hurry                 chan bool // gives it another hour at full speed
 }
+
+// robberHour is how long it keeps its speed. After that it tries twice a minute,
+// so a drill that is left open for days doesn't fill the disks and the memory.
+var robberHour = time.Hour
 
 func startRobber(r *run) *robber {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -92,10 +101,12 @@ func startRobber(r *run) *robber {
 		terminal: fmt.Sprintf("KIOSK%03d", mrand.IntN(1000)),
 		target:   real[mrand.IntN(len(real))],
 		stop:     func() { cancel(); <-stopped },
+		hurry:    make(chan bool, 1),
 	}
 	who := newVisitor(r, internet)
 	go func() {
 		defer close(stopped)
+		began := time.Now()
 		for n := 1; ctx.Err() == nil; n++ {
 			card := madeUpCard()
 			if n%6 == 0 {
@@ -109,9 +120,15 @@ func startRobber(r *run) *robber {
 				}
 			}
 			b.tried.Add(1)
+			pause := 700 * time.Millisecond
+			if b.hits.Load() > 0 && time.Since(began) > robberHour {
+				pause = 30 * time.Second
+			}
 			select {
 			case <-ctx.Done():
-			case <-time.After(700 * time.Millisecond):
+			case <-b.hurry:
+				began = time.Now()
+			case <-time.After(pause):
 			}
 		}
 	}()
@@ -157,7 +174,7 @@ func (s *wire) open() int {
 
 func (s *wire) pass(in net.Conn, to string) {
 	defer in.Close()
-	out, err := net.Dial("tcp", to)
+	out, err := net.DialTimeout("tcp", to, 10*time.Second)
 	if err != nil {
 		return
 	}

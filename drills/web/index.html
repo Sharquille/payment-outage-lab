@@ -11,6 +11,7 @@
 <header>
   <h1>Payment drills</h1>
   <p id="total"></p>
+  <progress id="solved" value="0" aria-labelledby="total"></progress>
   <span class="buttons">
     <button id="mine">Your record</button>
     <button id="surprise">Surprise me</button>
@@ -19,7 +20,10 @@
 <div class="columns">
   <nav id="list" aria-label="Drills"></nav>
   <main>
-    <p id="busy" role="status"></p>
+    <div id="working" hidden>
+      <p id="busy" role="status"></p>
+      <p id="count"><progress id="steps" aria-labelledby="busy"></progress> <span id="counted"></span></p>
+    </div>
     <p id="problem" role="alert"></p>
 
     <section id="welcome">
@@ -50,6 +54,10 @@
     <article id="drill" hidden>
       <p id="kind"></p>
       <h2 id="title"></h2>
+      <div id="resting" hidden>
+        <p>Nobody used this for 8 hours, so the lab has stopped its programs and its recorder. The logs, the recording and your record are still here. Starting again gives you new sales and new amounts.</p>
+        <button id="again">Start it again</button>
+      </div>
       <blockquote id="complaint"></blockquote>
       <p id="links"><a id="till" target="_blank" rel="noopener">Open the till</a> <a id="report" target="_blank" rel="noopener">Open its report</a> <a id="switch" target="_blank" rel="noopener">Open the switch report</a></p>
 

@@ -1,5 +1,8 @@
 'use strict';
 const byId = id => document.getElementById(id);
+let state; // what the lab said last
+let said = ''; // the same, as it came
+let asked = 0;
 let shown = ''; // the drill on the page
 let record = false; // the learner's own page is open instead
 const changeRecord = 'Why: \nWhat changed: \nEffect on security: \nApproved by: \nHow it was tested, security too: \nHow to get back to a safe state: ';
@@ -57,7 +60,21 @@ function showList(state) {
     list.replaceChildren(...rows);
     if (focused) list.querySelector(`[data-id="${focused}"]`).focus();
   }
-  byId('total').textContent = `${state.drills.filter(d => d.done).length} of ${state.drills.length} solved`;
+  const solved = state.drills.filter(d => d.done).length;
+  byId('total').textContent = `${solved} of ${state.drills.length} solved`;
+  byId('solved').max = state.drills.length;
+  byId('solved').value = solved;
+}
+
+// showWork says what the lab is doing. The bar is only there for work that has
+// steps to count.
+function showWork(what, done = 0, steps = 0) {
+  if (byId('busy').textContent !== what) byId('busy').textContent = what;
+  byId('working').hidden = !what;
+  byId('count').hidden = !steps;
+  byId('steps').max = steps || 1;
+  byId('steps').value = done;
+  byId('counted').textContent = `${done} of ${steps}`;
 }
 
 function showRecord(state) {
@@ -126,6 +143,7 @@ function showDrill(state) {
   }
   byId('verdict').textContent = !now.urgency ? ''
     : `${now.urgency.given === now.urgency.ours ? 'We agree' : `We would say: ${now.urgency.ours}`}. ${now.urgency.why}`;
+  byId('resting').hidden = !now.resting;
   byId('till').href = state.till;
   byId('report').href = state.till + 'report.html';
   byId('switch').hidden = !now.report;
@@ -191,14 +209,25 @@ function showDrill(state) {
 }
 
 async function refresh() {
-  let state;
+  const mine = ++asked;
+  let now;
   try {
-    state = await (await fetch('api/state')).json();
+    now = await (await fetch('api/state', { signal: AbortSignal.timeout(10000) })).text();
+    if (mine !== asked || now === said) return; // an old answer, or nothing new
+    state = JSON.parse(now);
+    said = now;
   } catch {
-    byId('busy').textContent = 'The drills program has stopped. If it does not come back in a few seconds, start it again with scripts/drills.sh.';
+    if (mine !== asked) return;
+    said = '';
+    showWork('The drills program has stopped. If it does not come back in a few seconds, start it again with scripts/drills.sh.');
     return;
   }
-  byId('busy').textContent = state.busy;
+  show();
+}
+
+function show() {
+  if (!state) return;
+  showWork(state.busy, state.done, state.steps);
   byId('surprise').disabled = !!state.busy;
   showList(state);
   showRecord(state);
@@ -215,10 +244,11 @@ byId('surprise').addEventListener('click', () => {
   record = false;
   send('start');
 });
+byId('again').addEventListener('click', () => send('start', [['id', 'again']]));
 for (const [id, open] of [['mine', true], ['back', false]]) {
   byId(id).addEventListener('click', () => {
     record = open;
-    refresh();
+    show();
     scrollTo(0, 0);
   });
 }
@@ -274,5 +304,10 @@ byId('check').addEventListener('submit', async e => {
   }));
 });
 
-refresh();
-setInterval(refresh, 1500);
+// follow asks again and again, but not for a page that nobody is looking at.
+async function follow() {
+  if (!document.hidden) await refresh();
+  setTimeout(follow, 1500);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+follow();

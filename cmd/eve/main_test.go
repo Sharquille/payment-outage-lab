@@ -182,10 +182,13 @@ func (c closing) Close() error {
 
 func TestWiresharkButton(t *testing.T) {
 	name, status := "one-sale-bank-20261226-120000.pcapng", http.StatusOK
-	var asked string
+	var asked, size string
 	desk := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = r.Method + " " + r.URL.String()
 		w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+		if size != "" {
+			w.Header().Set("Content-Length", size)
+		}
 		w.WriteHeader(status)
 		io.WriteString(w, "packets")
 	}))
@@ -227,6 +230,14 @@ func TestWiresharkButton(t *testing.T) {
 	if press(own); opened != filepath.Join(folder, "outside.pcap") {
 		t.Errorf("a name with a path was saved as %s", opened)
 	}
+	size = "100" // of which only a few arrive
+	if code, _ := press(own); code != http.StatusConflict || opened != "" {
+		t.Errorf("half a recording: %d, opened %q", code, opened)
+	}
+	if _, err := os.Stat(filepath.Join(folder, "outside.pcap")); !os.IsNotExist(err) {
+		t.Errorf("half a recording stays behind: %v", err)
+	}
+	size = ""
 	status = http.StatusConflict // no lesson or case is open
 	if code, body := press(own); code != http.StatusConflict || body != "packets" || opened != "" {
 		t.Errorf("when the lab refuses: %d %s, opened %q", code, body, opened)

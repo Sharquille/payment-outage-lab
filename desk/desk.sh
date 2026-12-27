@@ -17,14 +17,26 @@ export HOME=/home/desk DISPLAY=:0
 # keep starts a program again when it stops, so closing a window by mistake
 # doesn't end the lab.
 keep() { while :; do "$@" || true; sleep 1; done; }
-keep xrdp --nodaemon >/var/log/xrdp.log 2>&1 &
+# log saves what a program says, up to 1 MB. Nobody empties these files.
+log() { awk 'size < 1000000 { size += length($0) + 1; print; fflush() }' >"/var/log/$1.log"; }
+# screen lets EVE-NG's console in, over the port that EVE-NG adds to this machine.
+# The desk's other port stays shut: a guest on the Wi-Fi can reach that one, and
+# the screen has no password.
+screen() {
+	console=$(ip -4 -o addr | awk '$2 != "lo" && $4 !~ /^10\.99\.0\./ { sub("/.*", "", $4); print $4; exit }')
+	[ -n "$console" ] || return 0 # not there yet, so keep comes back in a second
+	sed -i "s|^port=.*3389$|port=tcp://$console:3389|" /etc/xrdp/xrdp.ini
+	ln -sf /dev/null sesman.log # xrdp writes there too, and never stops
+	xrdp --nodaemon
+}
+keep screen 2>&1 | log xrdp &
 # The screen only answers xrdp, on this machine.
-keep su-exec desk Xvnc :0 -localhost -SecurityTypes None -AlwaysShared -geometry 1440x860 >/var/log/screen.log 2>&1 &
+keep su-exec desk Xvnc :0 -localhost -SecurityTypes None -AlwaysShared -geometry 1440x860 2>&1 | log screen &
 until [ -S /tmp/.X11-unix/X0 ]; do sleep 0.2; done
-keep su-exec desk jwm >/var/log/jwm.log 2>&1 &
+keep su-exec desk jwm 2>&1 | log jwm &
 where=-container
 [ ! -f /home/desk/.ssh/lab ] || where=-machines
-keep su-exec desk bin/drills "$where" >/var/log/drills.log 2>&1 &
+keep su-exec desk bin/drills "$where" 2>&1 | log drills &
 until nc -z 127.0.0.1 8090; do sleep 0.3; done
 su-exec desk firefox-esr >/dev/null 2>&1 &
 wait

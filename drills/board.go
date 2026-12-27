@@ -5,6 +5,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"math/rand/v2"
@@ -29,10 +30,13 @@ type Board struct {
 	root     string // the project folder
 	lab      *lab
 	progress string
-	mu       sync.Mutex // held while the lab changes
+	mu       sync.Mutex  // held while the lab changes
+	unused   *time.Timer // stops a drill that nobody uses
 
 	view    sync.Mutex // guards the rest
 	busy    string
+	steps   int // of the job it is busy with, if they can be counted
+	done    int
 	drill   *drill
 	run     *run
 	began   time.Time
@@ -40,6 +44,7 @@ type Board struct {
 	urgency string // the learner's own call
 	mystery bool   // a surprise keeps its name until it is solved
 	solved  bool
+	resting bool // stopped, because nobody used it
 	past    map[string]record
 }
 
@@ -73,8 +78,29 @@ func New(root string, ports Ports, place place) (*Board, error) {
 	if err := safefile.Read(b.progress, &b.past); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("drill-progress.json: %w", err)
 	}
+	b.unused = time.AfterFunc(idleLimit, b.rest)
 	return b, nil
 }
+
+// rest stops the programs and the recorder of a drill that was left open. What
+// they wrote stays, and so does the page.
+func (b *Board) rest() {
+	err := b.change("Stopping a drill that nobody uses", func() error {
+		if b.drill == nil {
+			return nil
+		}
+		b.run.stopAll()
+		b.view.Lock()
+		defer b.view.Unlock()
+		b.resting = true
+		return nil
+	})
+	if err != nil {
+		b.unused.Reset(idleLimit)
+	}
+}
+
+var errResting = errors.New("the lab has stopped this one, because nobody used it. Start it again first")
 
 // Ready reports whether the lab can start. Machines may still be starting, and
 // the page waits for them.
@@ -91,11 +117,13 @@ func (b *Board) Ready(ctx context.Context) error {
 		}
 	}
 	b.mu.Lock()
-	b.say(waiting)
+	b.say(waiting, len(labMachines)+len(routers))
 	go func() {
 		defer b.mu.Unlock()
-		defer b.say("")
-		m.ready(ctx) // it only gives up when the program stops
+		defer b.finished()
+		if err := m.ready(ctx, b.step); err != nil && ctx.Err() == nil {
+			fmt.Fprintln(os.Stderr, "drills:", err)
+		}
 	}()
 	return nil
 }
@@ -111,12 +139,17 @@ func (b *Board) offered() (list []*drill) {
 	return list
 }
 
-// Close stops every program the board started.
+// Close stops every program the board started, and deletes the drill's files. The
+// learner's record and saved recordings are elsewhere.
 func (b *Board) Close() {
+	b.unused.Stop()
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.run != nil {
 		b.run.stopAll()
+	}
+	if err := os.RemoveAll(b.lab.dir); err != nil {
+		fmt.Fprintln(os.Stderr, "drills:", err)
 	}
 }
 
@@ -128,23 +161,46 @@ func (b *Board) change(what string, job func() error) error {
 		return errBusy
 	}
 	defer b.mu.Unlock()
-	b.say(what)
-	defer b.say("")
+	b.say(what, 0)
+	defer b.finished()
 	return job()
 }
 
-func (b *Board) say(what string) {
+// say shows what the lab is doing, and in how many steps. 0 is for a job whose
+// steps can't be counted.
+func (b *Board) say(what string, steps int) {
 	b.view.Lock()
 	defer b.view.Unlock()
-	b.busy = what
+	b.busy, b.steps, b.done = what, steps, 0
 }
 
-// start sets up a drill. An empty id picks one that isn't solved yet.
+func (b *Board) step() {
+	b.view.Lock()
+	defer b.view.Unlock()
+	b.done++
+}
+
+func (b *Board) finished() {
+	b.view.Lock()
+	defer b.view.Unlock()
+	b.busy = ""
+}
+
+// start sets up a drill. An empty id picks one that isn't solved yet, and
+// "again" is the one that is open.
 func (b *Board) start(id string) error {
-	return b.change("Setting up the drill. This can take a minute.", func() error {
+	const what = "Setting up the drill. This can take a minute."
+	return b.change(what, func() error {
+		b.view.Lock()
+		past := b.past // remember makes a new one, so this one stays as it is
+		mystery := id == ""
+		if id == "again" && b.drill != nil {
+			id, mystery = b.drill.id, b.mystery && !b.solved
+		}
+		b.view.Unlock()
 		var choice []*drill
 		for _, d := range b.offered() {
-			if _, done := b.past[d.id]; d.id == id || id == "" && !done && !d.lesson {
+			if _, done := past[d.id]; d.id == id || id == "" && !done && !d.lesson {
 				choice = append(choice, d)
 			}
 		}
@@ -166,45 +222,57 @@ func (b *Board) start(id string) error {
 		b.view.Lock()
 		b.drill, b.run = nil, r
 		b.view.Unlock()
-		if err := r.setUp(d); err != nil {
+		b.say(what, len(d.parts())+3)
+		if err := r.setUp(d, b.step); err != nil {
 			r.stopAll()
 			return err
 		}
 		b.view.Lock()
 		defer b.view.Unlock()
-		b.drill, b.began, b.hints, b.urgency, b.mystery, b.solved = d, time.Now(), 0, "", id == "", false
+		b.drill, b.began, b.hints, b.urgency, b.mystery, b.solved, b.resting = d, time.Now(), 0, "", mystery, false, false
 		return nil
 	})
 }
 
-func (r *run) setUp(d *drill) error {
+// setUp takes a step for each part and three more. They are the same three for
+// every drill, so the page's bar doesn't show what a drill does to the lab.
+func (r *run) setUp(d *drill, step func()) error {
 	if err := r.prepare(d.parts()); err != nil {
 		return err
 	}
+	step()
 	if d.breakIt != nil {
 		if err := d.breakIt(r); err != nil {
 			return err
 		}
 	}
+	step()
 	r.record()
 	for _, name := range r.names {
 		if err := r.start(name); err != nil {
 			return err
 		}
+		step()
 	}
-	if d.happen == nil {
-		return nil
+	if d.happen != nil {
+		if !until(20*time.Second, r.online) {
+			return errors.New("the lab didn't come up. Look in drill-lab/logs")
+		}
+		if err := d.happen(r); err != nil {
+			return err
+		}
 	}
-	if !until(20*time.Second, r.online) {
-		return errors.New("the lab didn't come up. Look in drill-lab/logs")
-	}
-	return d.happen(r)
+	step()
+	return nil
 }
 
 func (b *Board) check(answers []string) (findings []finding, err error) {
 	err = b.change("Checking", func() error {
 		if b.drill == nil {
 			return errors.New("start a drill first")
+		}
+		if b.resting {
+			return errResting
 		}
 		var solved bool
 		findings, solved = b.drill.check(b.run, answers)
@@ -288,6 +356,9 @@ func (b *Board) restart(name string) error {
 		if !slices.Contains(b.run.names, name) {
 			return errors.New("there is no such part")
 		}
+		if b.resting {
+			return errResting
+		}
 		return b.run.restart(name)
 	})
 }
@@ -302,15 +373,11 @@ func (b *Board) openWireshark(r *http.Request, machine string, keys bool) (saved
 		if err != nil {
 			return err
 		}
-		packets, err := os.ReadFile(file)
-		if err != nil {
-			return err
-		}
 		saved = filepath.Join("captures", b.fileName(file, machine))
-		if err := os.MkdirAll(filepath.Join(b.root, "captures"), 0o755); err != nil {
+		if err := safefile.Folder(filepath.Join(b.root, "captures")); err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(b.root, saved), packets, 0o600); err != nil {
+		if err := copyFile(filepath.Join(b.root, saved), file); err != nil {
 			return err
 		}
 		if out, err := exec.Command(filepath.Join(b.root, "scripts", "wireshark.sh"), filepath.Join(b.root, saved)).CombinedOutput(); err != nil {
@@ -319,6 +386,22 @@ func (b *Board) openWireshark(r *http.Request, machine string, keys bool) (saved
 		return nil
 	})
 	return saved, err
+}
+
+// copyFile copies a recording bit by bit, because it can be larger than the
+// memory of a small machine.
+func copyFile(to, from string) error {
+	in, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(to, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, in)
+	return errors.Join(err, out.Close())
 }
 
 // fileName doesn't name the fault: the drill's id is only its complaint.
@@ -367,6 +450,7 @@ func (b *Board) state() any {
 		Questions  []question  `json:"questions"`
 		Lesson     bool        `json:"lesson"`
 		Mystery    bool        `json:"mystery"`
+		Resting    bool        `json:"resting"`
 		Urgency    *urgency    `json:"urgency,omitempty"`
 		Hints      []string    `json:"hints"`
 		HintsLeft  int         `json:"hints_left"`
@@ -382,6 +466,8 @@ func (b *Board) state() any {
 	}
 	state := struct {
 		Busy   string `json:"busy"`
+		Steps  int    `json:"steps"` // 0 if they can't be counted
+		Done   int    `json:"done"`
 		Folder string `json:"folder"`
 		Apart  bool   `json:"apart"`  // every part has its own machine
 		Router string `json:"router"` // cisco or linux, if there are routers
@@ -389,7 +475,7 @@ func (b *Board) state() any {
 		Till   string `json:"till"`
 		Drills []row  `json:"drills"`
 		Now    *now   `json:"now,omitempty"`
-	}{Busy: b.busy, Folder: b.lab.dir, Till: b.lab.till("/"), Window: runtime.GOOS == "darwin" || os.Getenv("DISPLAY") != ""}
+	}{Busy: b.busy, Steps: b.steps, Done: b.done, Folder: b.lab.dir, Till: b.lab.till("/"), Window: runtime.GOOS == "darwin" || os.Getenv("DISPLAY") != ""}
 	if m, apart := b.lab.place.(*machines); apart {
 		state.Apart, state.Router = true, m.routerKind()
 	}
@@ -403,8 +489,8 @@ func (b *Board) state() any {
 	if d := b.drill; d != nil {
 		n := &now{
 			ID: d.id, Complaint: b.run.fill(d.complaint), Questions: []question{}, Hints: []string{},
-			Lesson: d.lesson, Mystery: b.mystery && !b.solved,
-			Views: b.lab.place.views(b.lab), HintsLeft: len(d.hints) - b.hints, NoPackets: b.lab.noPackets, Solved: b.solved,
+			Lesson: d.lesson, Mystery: b.mystery && !b.solved, Resting: b.resting,
+			Views: b.lab.place.views(b.lab), HintsLeft: len(d.hints) - b.hints, NoPackets: b.lab.notRecording(), Solved: b.solved,
 		}
 		if n.Mystery {
 			n.ID = "mystery"

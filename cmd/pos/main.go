@@ -114,7 +114,7 @@ func run(args []string) error {
 			return err
 		}
 		defer f.Close()
-		web.Transport.(*http.Transport).TLSClientConfig.KeyLogWriter = f
+		web.Transport.(*http.Transport).TLSClientConfig.KeyLogWriter = keyFile{f}
 	}
 	client := &pos.Client{
 		GatewayURL: *gatewayURL,
@@ -189,6 +189,19 @@ func run(args []string) error {
 		}
 		*id = pos.NewSaleID()
 	}
+}
+
+// keyFile holds the keys of about 18,000 connections. That is more than a day of
+// them, and longer than anybody records.
+type keyFile struct{ *os.File }
+
+const maxKeys = 16 << 20
+
+func (f keyFile) Write(p []byte) (int, error) {
+	if info, err := f.Stat(); err != nil || info.Size() > maxKeys {
+		return len(p), nil // a connection fails if its keys can't be written
+	}
+	return f.File.Write(p)
 }
 
 func insert(card chip.Card, data string) (*chip.Chip, error) {

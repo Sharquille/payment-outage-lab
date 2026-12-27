@@ -40,6 +40,8 @@ li + li { margin-top: 8px; }
 blockquote { margin-top: 14px; padding: 18px 22px; border-radius: 12px; background: #fdf0c8; font-size: 18px; }
 #kind { color: var(--soft); }
 #links { margin-top: 16px; }
+#resting { margin-top: 14px; padding: 18px 22px; border: 2px solid var(--ink); border-radius: 12px; }
+#resting button { margin-top: 12px; }
 #record { margin-top: 0; }
 #record > * + *, #some > * + * { margin-top: 14px; }
 ul { padding-left: 22px; }
@@ -48,7 +50,16 @@ button[aria-pressed="true"] { background: var(--ink); color: #fff; opacity: 1; }
 .step { padding: 18px 0 6px; border-top: 1px solid var(--line); }
 .step h4 { margin: 0 0 6px; }
 .step p { margin-bottom: 12px; }
-#busy:not(:empty) { position: sticky; top: 12px; z-index: 1; margin-bottom: 20px; padding: 12px 18px; border-radius: 10px; background: var(--ink); color: #fff; }
+#working { position: sticky; top: 12px; z-index: 1; margin-bottom: 20px; padding: 12px 18px; border-radius: 10px; background: var(--ink); color: #fff; }
+progress { appearance: none; height: 10px; border: 0; border-radius: 5px; overflow: hidden; background: #fff; }
+progress::-webkit-progress-bar { background: #fff; }
+progress::-webkit-progress-value { background: var(--good); }
+progress::-moz-progress-bar { background: var(--good); }
+#solved { width: 160px; }
+#count { display: flex; align-items: center; gap: 14px; }
+#steps { flex: 1; }
+#steps::-webkit-progress-value { background: var(--ground); }
+#steps::-moz-progress-bar { background: var(--ground); }
 #problem:not(:empty) { position: sticky; top: 12px; z-index: 1; margin-bottom: 20px; padding: 12px 18px; border-radius: 10px; background: var(--bad); color: #fff; }
 #till, #report, #switch { margin-right: 18px; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }

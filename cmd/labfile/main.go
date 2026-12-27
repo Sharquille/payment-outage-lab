@@ -142,17 +142,17 @@ func main() {
 }
 
 // forDocker writes name.sh for each machine. The file called machines has a line
-// for each: its name, its image, and its networks in port order.
+// for each: its name, its image, its memory in MB, and its networks in port order.
 func forDocker(dir string, k keys) {
 	check(os.MkdirAll(dir, 0o700)) // the files hold keys
 	var list strings.Builder
 	for _, m := range full {
-		image := m.image
+		image, memory := m.image, m.memory
 		if image == "" {
-			image = "router"
+			image, memory = "router", 256 // Linux needs much less than Cisco
 		}
 		check(os.WriteFile(filepath.Join(dir, m.name+".sh"), config("network/"+m.name+".sh", k), 0o600))
-		fmt.Fprintln(&list, m.name, image, strings.Join(m.links, " "))
+		fmt.Fprintln(&list, m.name, image, memory, strings.Join(m.links, " "))
 	}
 	check(os.WriteFile(filepath.Join(dir, "machines"), []byte(list.String()), 0o600))
 }

@@ -7,6 +7,16 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p captures
+if [ "$(du -sk captures | cut -f1)" -gt 1048576 ]; then
+	echo "The folder captures holds more than 1 GB. Delete the files you don't need, then try again." >&2
+	exit 1
+fi
+# A recording ends at 200 MB. Bash counts in kilobytes, other shells in halves.
+blocks=409600
+[ -z "${BASH_VERSION:-}" ] || blocks=204800
+# Then the system ends the recorder. It needs no crash file for that.
+limit() { ulimit -c 0; ulimit -f "$blocks"; }
+ended="The recorder has stopped. A recording ends at 200 MB."
 machine=${2:-this-computer}
 port=${3:-eth0}
 file=captures/$machine${2:+-$port}-$(date +%Y%m%d-%H%M%S).pcap
@@ -32,10 +42,10 @@ if [ $# -eq 0 ]; then
 	case $(uname) in Darwin) loopback=lo0 ;; *) loopback=lo ;; esac
 	trap finish EXIT INT TERM
 	: >"$file"
-	tcpdump --immediate-mode -i "$loopback" -U -w - 'tcp portrange 8443-8445 or tcp portrange 5001-5003 or tcp port 5010' >"$file" &
+	(limit && exec tcpdump --immediate-mode -i "$loopback" -U -w - 'tcp portrange 8443-8445 or tcp portrange 5001-5003 or tcp port 5010') >"$file" &
 	recorder=$!
 	echo "Recording. Press Ctrl-C to stop."
-	wait "$recorder" || true
+	wait "$recorder" || echo "$ended"
 	exit
 fi
 
@@ -44,7 +54,7 @@ server=$1
 for word in "$machine" "$port"; do
 	case $word in *[!a-z0-9-]*) echo "\"$word\" isn't a machine or port name" >&2; exit 1 ;; esac
 done
-on_server() { ssh -o BatchMode=yes "$server" docker -H tcp://127.0.0.1:4243 "$@"; }
+on_server() { ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 "$server" docker -H tcp://127.0.0.1:4243 "$@"; }
 tap=payment-lab-tap-$$
 
 found=$(on_server ps -q | while read -r id; do
@@ -62,10 +72,10 @@ fi
 
 trap 'finish remote' EXIT INT TERM
 : >"$file"
-# Nothing is kept on the server. The recorder stops by itself after 2 million
-# packets if the connection is lost.
-on_server run --rm --name "$tap" --network "container:$found" --log-driver none \
-	--cap-drop ALL --cap-add NET_RAW payment-lab-tap:0.5.0 --immediate-mode -i "$port" -U -c 2000000 -w - >"$file" &
+# Nothing is kept on the server. The recorder stops by itself after 12 hours, in
+# case the connection is lost.
+(limit && on_server run --rm --name "$tap" --network "container:$found" --log-driver none \
+	--cap-drop ALL --cap-add NET_RAW --entrypoint timeout payment-lab-tap:0.5.0 43200 tcpdump --immediate-mode -i "$port" -U -w -) >"$file" &
 recorder=$!
 echo "Recording $machine $port. Press Ctrl-C to stop."
-wait "$recorder" || true
+wait "$recorder" || echo "$ended"

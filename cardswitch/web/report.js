@@ -43,15 +43,25 @@ function show() {
   byId('none').hidden = rows.length > 0;
 }
 
+let said = ''; // what the switch said last
 async function refresh() {
   try {
-    state = await (await fetch('api/journal')).json();
+    const now = await (await fetch('api/journal', { signal: AbortSignal.timeout(10000) })).text();
+    if (now === said) return;
+    state = JSON.parse(now);
+    said = now;
     show();
   } catch {
+    said = '';
     byId('lines').textContent = 'The switch has stopped';
   }
 }
+// follow asks again and again, but not for a page that nobody is looking at.
+async function follow() {
+  if (!document.hidden) await refresh();
+  setTimeout(follow, 2000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 byId('filters').addEventListener('input', show);
 byId('filters').addEventListener('submit', e => e.preventDefault());
-refresh();
-setInterval(refresh, 2000);
+follow();

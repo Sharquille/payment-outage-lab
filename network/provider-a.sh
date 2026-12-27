@@ -20,5 +20,10 @@ router bgp 65101
  neighbor 203.0.113.6 remote-as 65020
  neighbor 203.0.113.6 bfd
 CONF
-until vtysh -c 'show bfd peers' >/dev/null 2>&1; do sleep 1; done
+tries=0
+until vtysh -c 'show bfd peers' >/dev/null 2>&1; do
+	tries=$((tries + 1))
+	[ $tries -lt 120 ] || { echo "FRR didn't start"; exit 1; }
+	sleep 1
+done
 vtysh -f /etc/frr/frr.conf

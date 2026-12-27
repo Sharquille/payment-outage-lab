@@ -2,6 +2,8 @@ package main
 
 import (
 	"net"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -35,6 +37,27 @@ func TestParseDollars(t *testing.T) {
 	for _, in := range []string{"", ".50", "20.5", "20.", "20.005", "-1.00", "+1.00", "1.-5", "1.2.3", "abc"} {
 		if got, err := parseDollars(in); err == nil {
 			t.Errorf("parseDollars(%q) = %d, want an error", in, got)
+		}
+	}
+}
+
+// A till that can't reach the payment company makes a connection every two
+// seconds, for as long as it is left on.
+func TestTheKeysStopAtTheirLimit(t *testing.T) {
+	f, err := os.OpenFile(filepath.Join(t.TempDir(), "tls-keys.txt"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	for size, want := range map[int64]int64{0: 4, maxKeys + 1: maxKeys + 1} {
+		if err := f.Truncate(size); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := (keyFile{f}).Write([]byte("key\n")); n != 4 || err != nil {
+			t.Errorf("wrote %d, %v: the connection would fail", n, err)
+		}
+		if info, err := f.Stat(); err != nil || info.Size() != want {
+			t.Errorf("from %d the file grew to %d, %v", size, info.Size(), err)
 		}
 	}
 }

@@ -36,55 +36,13 @@ flowchart LR
 
 `desk` isn't in the picture. It has a network of its own to every machine, 10.99.0.0/24, the way a support team does. Breaking the shop's network can't lock you out. The guest's laptop is set up to reach only the desk on it, so it isn't a way around the shop's router.
 
-## Set it up in EVE-NG
+## Set it up
 
-You need EVE-NG Pro, about 11 GB of free memory on it, and your own Cisco CSR1000v image, version 17.03.05. This repo doesn't include Cisco software. The CSR1000v is past Cisco's end of support, so keep it inside the lab. On your computer you need Go, for the small lab too, and `ssh`.
-
-Put the Cisco image on the server, at exactly this place:
-
-```text
-/opt/unetlab/addons/qemu/csr1000vng-universalk9.17.03.05-serial/virtioa.qcow2
-```
-
-Then let EVE-NG set its permissions. On the server:
-
-```sh
-sudo /opt/unetlab/wrappers/unl_wrapper -a fixpermissions
-```
-
-The rest takes four steps:
-
-1. On the EVE-NG server, from a copy of this repo, build the images. The first time, the server needs an internet connection:
-
-   ```sh
-   for app in bank gateway pos switch settings guest isp desk; do
-     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.4" .
-   done
-   ```
-
-2. On your computer, from the project folder, make the lab files:
-
-   ```sh
-   go run ./cmd/labfile
-   ```
-
-3. In EVE-NG's file manager, import `eve/payment-lab-0-6-4.zip`, open the lab and start all the machines.
-
-4. Click `desk`. Its screen opens on the lab's page, which waits for the two routers. They need a few minutes to start.
-
-The lab file holds the keys to its machines, so git ignores it. Don't share it. Every run of `labfile` makes new keys.
-
-`eve/payment-lab-small-0-6-4.zip` is the lab on one machine, with no routers and no network cases. It needs no Cisco image.
+The [project page](../README.md#set-it-up) has the steps, for EVE-NG and for Docker. This page explains the network itself, and how the two differ.
 
 ## In Docker, without EVE-NG
 
-From the project folder, on a computer with Docker 28 or later:
-
-```sh
-scripts/docker.sh start
-```
-
-These are the same machines, cables and addresses, and all 28 lessons and cases. The two routers are the difference:
+Docker runs the same machines, cables and addresses, and all 28 lessons and cases. The two routers are the difference:
 
 | | EVE-NG | Docker |
 |---|---|---|
@@ -92,7 +50,7 @@ These are the same machines, cables and addresses, and all 28 lessons and cases.
 | Routes | Cisco's commands | [FRR](https://frrouting.org), which takes nearly the same commands: `ssh store-edge` |
 | Firewall rules | Access lists and a zone firewall | nftables, the firewall inside Linux: `ssh root@store-edge` |
 | Ready after | About two minutes | About ten seconds |
-| Your screen | The desk's own, with Wireshark on it | Your own browser. Download the packets to read them |
+| Your screen | The desk's own, with Wireshark on it | Your own browser, and Wireshark on your own computer. Download the packets from the page, then open them with `scripts/wireshark.sh <file>` |
 
 The page shows the right commands and hints for the routers you have. Cisco is what many job adverts ask for. FRR and nftables are what many cloud and data centre networks run, so neither is second best.
 
@@ -115,7 +73,7 @@ In EVE-NG, the bar at the bottom of the desk's screen opens the page, Wireshark,
 
 From the terminal, `ssh checkout` takes you to that machine and `ssh store-edge` to that router. Every name on the map works. You can also click a machine on the map and type there.
 
-To see one cable, right-click a machine in EVE-NG and choose Capture. The page's own recordings cover the payment machines that the case uses and both providers, all at the same moment, so you can compare what left the shop with what arrived.
+To see one cable live in EVE-NG, right-click its label on the map, such as `eth0` next to `bank`, choose Capture and then the machine, and pick Ethernet. Before EVE-NG 7.4, Capture is in the machine's own menu. EVE-NG's Wireshark can't read the card messages. The page's own recordings cover the payment machines that the case uses and both providers, all at the same moment, so you can compare what left the shop with what arrived.
 
 Every new case puts back what the last one changed on the routers and the providers. If you have locked the desk out of a router, stop that machine in EVE-NG and start it again, or run `scripts/docker.sh stop` and `start`.
 
@@ -127,21 +85,9 @@ You can leave the machines in EVE-NG and use the lab in your own browser. From t
 scripts/eve.sh <server>
 ```
 
-`<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. If you leave it out, it is `eve-ng`. To set that name up, add this to `~/.ssh/config` on your computer, with your server's address and your user name on it:
+`<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. If you leave it out, it is `eve-ng`. The project page shows how to [give your server a name](../README.md#give-your-eve-ng-server-a-name).
 
-```text
-Host eve-ng
-  HostName 192.0.2.10
-  User your-name
-```
-
-Then copy your key to the server, which asks for the password one last time. If you have no key yet, run `ssh-keygen` first:
-
-```sh
-ssh-copy-id eve-ng
-```
-
-`ssh eve-ng true` should now print nothing and ask for nothing. The page, the till and the switch report open at `127.0.0.1`, and only for your computer. The command also prints how to open a terminal on `desk`, where you change settings and reach the routers.
+The page, the till and the switch report open at `127.0.0.1`, and only for your computer. The command also prints how to open a terminal on `desk`, where you change settings and reach the routers.
 
 Everything travels inside your `ssh` connection, so it works wherever that does, such as over a VPN. The Wireshark buttons on the page open the recording in Wireshark on your computer, if it is installed, and keep a copy in `captures`. Press Ctrl-C to stop. The lab in EVE-NG keeps running.
 
@@ -232,12 +178,38 @@ Building it, and a last review of everything, found faults that the EVE-NG lab h
 Version 0.6.4 closes what that review left open:
 
 - "After the tidy-up" now reads the firewall's rules too. Before, it tried only a few doors, and missed an extra one such as port 9443.
-- The Linux `pay-edge` threw away its own "this packet is too big" messages, so a sender behind a narrower line waited for ever. With the payment company's cable set to 1400 bytes, 0 of 6000 bytes arrived before, and all 6000 now. The Cisco router still keeps these messages to itself (`no ip unreachables`). Every cable behind it carries 1500, so nothing is lost there unless you change one.
+- The Linux `pay-edge` threw away its own "this packet is too big" messages, so a sender behind a narrower line waited for ever. With the payment company's cable set to 1400 bytes, 0 of 6000 bytes arrived before, and all 6000 now. The Cisco router still keeps these messages to itself (`no ip unreachables`). Every cable behind it carries 1500, so nothing is lost there unless you change one. Tried on the Cisco `pay-edge` with that cable at 1400 bytes: 0 of 6000 bytes arrived, and all 6000 once it was allowed to send them.
 - In the case file, an update or a change record from a second try now stands under its own complaint, with the right amounts.
 - The payment company writes down which sale IDs were used, with a keyed fingerprint of the card and no card number. One ID can't charge two banks any more, even if the payment company and the switch both restart.
 - A saved sale that the payment company can't open no longer uses up the store's offline limit.
+- The page shows a bar for what you have solved. While you wait, another one counts the machines that are ready, or the steps of setting up a case.
 
-All 28 were solved again on the Docker lab with 0.6.4, and the 22 of the small lab. Neither version's fixes have been run on the Cisco routers yet.
+All 28 were solved again with 0.6.4, on the Docker lab and on the EVE-NG lab with its Cisco routers. So were the 22 of the small lab.
+
+On 27 December 2026 the server was updated to EVE-NG Pro 7.4.0-2. All 28 were solved on it once more, with the same lab and the same routers. That day showed one fault: after the machines were stopped from the map, the desk's browser came back with "Sorry. We're having trouble getting your pages back" instead of the lab's page. It now opens the lab's page.
+
+The same day, the whole lab was checked for waste, stuck programs and open doors. Nothing was removed. What changed:
+
+| What was wrong | Before | Now |
+|---|---|---|
+| One machine freezes while a case starts | The page was still stuck after 400 seconds, and refused everything | It gives up after 40 seconds, and works again as soon as the machine is back |
+| A guest on the Wi-Fi tries the desk's screen in EVE-NG, which has no password | It opened | Refused. Only EVE-NG's own console can open it |
+| A guest tries the lab's page in Docker | It opened | Refused |
+| The drills are killed or crash | Programs could stay behind | None is left after a quarter of a second |
+| A stop while the bank is frozen, on a Mac | 2.7 seconds | A quarter of a second |
+| A sale after 120,000 others, with "One dollar at a time" left open | Wrote 13.7 MB to the disk | Writes one line |
+| Ended programs that stay in the list, in Docker | 3 | 0 |
+| A page in a hidden tab | Asked for news 40 times a minute | Asks nothing until you come back |
+| Rights in Docker | Four short helpers with every right there is | None |
+| A case that is left open and forgotten | Kept working and writing for as long as the machine was on | Stops by itself after 8 hours. In the test, 17 programs on ten machines went down to one, the page |
+| Logs, the checkout's keys, and the lists of sales | Grew without an end | Each has a [limit](../docs/how-it-is-built.md#what-it-writes-and-where-that-stops) |
+| A recording | Ended after 500,000 packets, however large they were | All recorders of a case together also end at 200 MB |
+| Quitting the lab | Left the last logs and recording on the disk | Deletes them. Your record and saved recordings stay |
+| A machine in Docker that runs wild | Could use every processor | One at most |
+
+Afterwards, all 28 were solved again on the EVE-NG lab with its Cisco routers, and on the Docker lab. The 22 of the small lab were solved in Docker and on a Mac. Starting a lesson, pressing Check and opening the page take as long as before, or a little less.
+
+One limit stays in "The spare line". A Cisco router can take up to a minute to announce a network that you add. If you announce too much and press Check before that, the lab may still accept it.
 
 ### Versions 0.4.0 and 0.5.0
 

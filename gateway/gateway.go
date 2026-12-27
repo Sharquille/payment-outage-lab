@@ -3,6 +3,7 @@
 package gateway
 
 import (
+	"bytes"
 	"crypto/hmac"
 	"crypto/hpke"
 	"crypto/rand"
@@ -13,6 +14,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -52,6 +54,10 @@ type sale struct {
 	original     string     // the last request that was sent, for field 90 of a cancel
 	result       pos.Result // empty until the outcome is certain
 }
+
+// maxSales is how many sales the payment company remembers. It never forgets one,
+// because the same sale could then be charged again. It refuses new ones instead.
+const maxSales = 10_000
 
 // Keys are the payment company's secrets.
 type Keys struct {
@@ -100,6 +106,7 @@ type Gateway struct {
 	file  string // where used sale IDs are kept, if anywhere
 	lock  *os.File
 	used  map[string]used
+	added int // lines in the file since it was written as a whole
 }
 
 func New(keys Keys, bank *BankLine, log *slog.Logger) (*Gateway, error) {
@@ -124,8 +131,22 @@ func (g *Gateway) Remember(file string) error {
 		return fmt.Errorf("another payment company is using %s: %w", file, err)
 	}
 	g.file, g.lock, g.used = file, lock, map[string]used{}
-	if err := safefile.Read(file, &g.used); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("%s: %w", file, err)
+	text, err := os.ReadFile(file)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err == nil {
+		lines := bytes.Split(text, []byte("\n"))
+		for i, line := range lines { // each one adds to what is there, or changes it
+			// A crash can cut the last line short. Its sale was never sent.
+			if err := json.Unmarshal(line, &g.used); err != nil && (i == 0 || i < len(lines)-1) {
+				return fmt.Errorf("%s: %w", file, err)
+			}
+		}
+	}
+	maps.DeleteFunc(g.used, func(_ string, u used) bool { return u.Amount == 0 })
+	if err := safefile.Write(file, g.used); err != nil { // one whole line again
+		return err
 	}
 	for key, u := range g.used {
 		terminal, id, _ := strings.Cut(key, " ")
@@ -145,12 +166,22 @@ func (g *Gateway) save(terminal, id string, s *sale) error {
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if key := terminal + " " + id; s.amount == 0 {
+	key, now := terminal+" "+id, used{s.card, s.amount}
+	if s.amount == 0 {
 		delete(g.used, key)
 	} else {
-		g.used[key] = used{s.card, s.amount}
+		g.used[key] = now
 	}
-	return safefile.Write(g.file, g.used)
+	// Only this sale. Writing all of them again for each one wears out a disk.
+	err := safefile.Append(g.file, map[string]used{key: now})
+	if errors.Is(err, fs.ErrNotExist) {
+		return safefile.Write(g.file, g.used)
+	}
+	// A saved sale adds two lines for each try, for as long as its bank is away.
+	if g.added++; err == nil && g.added >= maxSales && safefile.Write(g.file, g.used) == nil {
+		g.added = 0
+	}
+	return err
 }
 
 func (g *Gateway) Handler() http.Handler {
@@ -168,14 +199,19 @@ func (g *Gateway) Handler() http.Handler {
 	return mux
 }
 
-func (g *Gateway) find(terminal, id string) *sale {
+// find returns what is known about a sale, and starts to remember a new one. full
+// means that there is no room for it, so it must not be charged.
+func (g *Gateway) find(terminal, id string) (s *sale, full bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	key := saleKey{terminal, id}
-	if g.sales[key] == nil {
-		g.sales[key] = &sale{}
+	if s = g.sales[key]; s == nil {
+		s, full = &sale{}, len(g.sales) >= maxSales
+		if !full {
+			g.sales[key] = s
+		}
 	}
-	return g.sales[key]
+	return s, full
 }
 
 func (g *Gateway) takeSale(w http.ResponseWriter, r *http.Request) {
@@ -240,7 +276,12 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 	log := g.log.With("sale", req.ID, "terminal", req.Terminal)
 	card := g.cards.Of(req.Card)
 
-	s := g.find(req.Terminal, req.ID)
+	s, full := g.find(req.Terminal, req.ID)
+	if full {
+		log.Error("sale not sent, because the list of sales is full")
+		writeJSON(w, http.StatusOK, pos.Result{Status: pos.Offline, Code: cardmsg.BankUnavailable})
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.result.Status == pos.Cancelled {
@@ -330,7 +371,7 @@ func (g *Gateway) cancelSale(w http.ResponseWriter, r *http.Request) {
 	}
 	log := g.log.With("sale", req.ID, "terminal", req.Terminal)
 
-	s := g.find(req.Terminal, req.ID)
+	s, _ := g.find(req.Terminal, req.ID)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.result.Status != pos.Cancelled {

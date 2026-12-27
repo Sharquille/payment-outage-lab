@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -38,8 +40,9 @@ type place interface {
 	// spy listens on the stranger's port and passes everything on to the bank.
 	spy(*lab) (*relay, error)
 
-	// record starts saving packets, and returns how to stop.
-	record(*lab) (stop func(), err error)
+	// record starts saving packets, and returns how to stop. It calls ended if a
+	// recorder stops by itself.
+	record(l *lab, ended func()) (stop func(), err error)
 	// views are the machines whose own recording a learner can ask for.
 	views(*lab) []string
 	// packets returns the recording made at one machine, or at all of them.
@@ -89,9 +92,34 @@ func (here) send(*lab) error    { return nil }
 
 func (here) command(l *lab, name string, args []string) *exec.Cmd {
 	cmd := exec.Command(filepath.Join(l.bin, programs[name].binary), args...)
-	cmd.Dir = l.dir
+	cmd.Dir, cmd.SysProcAttr = l.dir, together()
 	return cmd
 }
+
+// together puts a program in one group with the others on this computer, so that
+// none is left behind if the drills are killed or crash.
+func together() *syscall.SysProcAttr {
+	return &syscall.SysProcAttr{Setpgid: true, Pgid: guard()}
+}
+
+// guard starts the first member of that group. It waits for a line that never
+// comes. When the drills are gone, the waiting ends, and it kills the whole
+// group, also a frozen program.
+var guard = sync.OnceValue(func() int {
+	cmd := exec.Command("sh", "-c", "read -r _; kill -9 0")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if _, err := cmd.StdinPipe(); err != nil {
+		return 0
+	}
+	if err := cmd.Start(); err != nil {
+		return 0 // then every program gets a group of its own
+	}
+	guardian = cmd
+	return cmd.Process.Pid
+})
+
+// guardian keeps this end of the pipe open for as long as the drills run.
+var guardian *exec.Cmd
 
 func (here) signal(_ string, p *part, s syscall.Signal) error { return p.cmd.Process.Signal(s) }
 
@@ -113,12 +141,14 @@ func (here) spy(l *lab) (*relay, error) { return startRelay(l.at("stranger"), l.
 
 func (here) fetch(*lab, string, string) error { return nil }
 
-func (here) record(l *lab) (stop func(), err error) {
+func (here) record(l *lab, ended func()) (stop func(), err error) {
 	loopback := "lo"
 	if runtime.GOOS == "darwin" {
 		loopback = "lo0"
 	}
-	return tcpdump(l.path("packets.pcap"), exec.Command("tcpdump", recorderArgs(loopback, tcpPorts(l.ports.cards()...))...))
+	cmd := exec.Command("tcpdump", recorderArgs(loopback, tcpPorts(l.ports.cards()...))...)
+	cmd.SysProcAttr = together()
+	return tcpdump(l.path("packets.pcap"), cmd, newRoom(), ended)
 }
 
 func (here) views(*lab) []string { return nil }
@@ -140,27 +170,47 @@ func tcpPorts(ports ...int) string {
 }
 
 // tcpdump starts a recorder and returns once it is listening, so a recording
-// holds the start of every connection.
-func tcpdump(file string, cmd *exec.Cmd) (stop func(), err error) {
+// holds the start of every connection. It calls ended when the recorder stops,
+// which it also does when nothing is left of the room it shares with the others.
+func tcpdump(file string, cmd *exec.Cmd, left *atomic.Int64, ended func()) (stop func(), err error) {
 	out, err := os.Create(file)
 	if err != nil {
 		return nil, err
 	}
-	defer out.Close()
 	var said bytes.Buffer
-	cmd.Stdout, cmd.Stderr = out, &said
+	cmd.Stdout, cmd.Stderr = recording{out, left}, &said
 	if err := cmd.Start(); err != nil {
-		return nil, err
+		return nil, errors.Join(err, out.Close())
 	}
+	done := make(chan struct{})
+	go func() {
+		cmd.Wait() // at once, or it would stay in the list of programs as a dead one
+		out.Close()
+		close(done)
+		ended()
+	}()
 	stop = func() {
 		cmd.Process.Signal(syscall.SIGTERM)
-		cmd.Wait()
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+			cmd.Process.Kill()
+			<-done
+		}
 	}
 	// It writes the file's header first.
-	if until(5*time.Second, func() bool { info, err := os.Stat(file); return err == nil && info.Size() > 0 }) {
+	started := func() bool { info, err := os.Stat(file); return err == nil && info.Size() > 0 }
+	until(5*time.Second, func() bool {
+		select {
+		case <-done:
+			return true
+		default:
+			return started()
+		}
+	})
+	if started() {
 		return stop, nil
 	}
-	cmd.Process.Kill()
-	cmd.Wait()
+	stop()
 	return nil, errors.New(strings.TrimSpace(said.String()))
 }

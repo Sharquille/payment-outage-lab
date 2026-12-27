@@ -12,6 +12,10 @@ mark=payment-lab=docker.sh # on everything this script makes, and it touches not
 
 on_desk() { docker exec payment-lab-desk "$@"; }
 all() { docker "$@" -q --filter "label=$mark"; }
+halt() {
+	running=$(all ps)
+	[ -z "$running" ] || docker stop -t 1 $running >/dev/null
+}
 
 # ours <container or network> <name> says if it exists, and stops if somebody
 # else made it.
@@ -34,7 +38,9 @@ network() {
 
 # machine <name> <image> <network>... [-- <more options>] makes a machine, or
 # starts it again. Only the routers and providers may change more than their own
-# network: FRR doesn't start without that.
+# network: FRR doesn't start without that. They also pass packets on, whichever
+# side these come from. The limits keep a mistake inside its own machine: no
+# machine can fill the memory or the disk, or use more than one processor.
 machine() {
 	box=payment-lab-$1 made_from=payment-lab-$2:$version first=payment-lab-$3 more="" rights=""
 	shift 3
@@ -43,10 +49,11 @@ machine() {
 		shift
 	done
 	[ $# -eq 0 ] || shift
-	case $made_from in payment-lab-isp:* | payment-lab-router:*) rights="--cap-add SYS_ADMIN" ;; esac
+	case $made_from in payment-lab-isp:* | payment-lab-router:*) rights="--cap-add SYS_ADMIN --sysctl net.ipv4.ip_forward=1
+		--sysctl net.ipv4.conf.all.rp_filter=0 --sysctl net.ipv4.conf.default.rp_filter=0" ;; esac
 	ours container "$box" -a ||
 		docker create --label "$mark" --name "$box" --hostname "${box#payment-lab-}" --cap-add NET_ADMIN $rights \
-			--network "$first" "$@" "$made_from" >/dev/null
+			--cpus 1 --pids-limit 500 --log-driver json-file --log-opt max-size=1m --log-opt max-file=2 --network "$first" "$@" "$made_from" >/dev/null
 	joined=$(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "$box")
 	for cable in $more; do
 		case " $joined" in *" $cable "*) ;; *) docker network connect "$cable" "$box" ;; esac
@@ -94,7 +101,7 @@ start() {
 		return
 	fi
 	# An earlier start that failed half way leaves some machines running.
-	[ -z "$running" ] || docker stop -t 1 $running >/dev/null
+	halt
 	docker_version=$(docker version -f '{{.Server.Version}}')
 	if [ "${docker_version%%.*}" -lt 28 ] 2>/dev/null; then
 		echo "Careful: before version 28, Docker can also show the lab to other computers on your network. You have $docker_version." >&2
@@ -105,26 +112,23 @@ start() {
 		docker build -q --target "$target" -t "payment-lab-$target:$version" . >/dev/null
 	done
 	echo "Starting twelve machines."
+	trap 'echo "The start has failed, so the machines are stopped again." >&2; halt' EXIT
+	trap 'exit 1' INT TERM
 	network desk
-	machine desk desk desk -- -e LAB=machines -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092
+	# --init clears away programs that have ended.
+	machine desk desk desk -- --init --memory 2g -e LAB=machines -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092
 	on_desk rm -f /run/lab-started
 	on_desk test -f /run/machines/machines || on_desk sh -c 'cd / && /lab/bin/labfile -docker /run/machines'
 	machines=$(on_desk cat /run/machines/machines)
-	for cable in $(echo "$machines" | cut -d' ' -f3- | tr ' ' '\n' | grep -v '^desk$' | awk '!seen[$0]++'); do network "$cable"; done
-	echo "$machines" | while read -r name image links; do
+	for cable in $(echo "$machines" | cut -d' ' -f4- | tr ' ' '\n' | grep -v '^desk$' | awk '!seen[$0]++'); do network "$cable"; done
+	echo "$machines" | while read -r name image memory links; do
 		[ "$name" != desk ] || continue
-		machine "$name" "$image" $links </dev/null
-		case $image in isp | router)
-			# They pass packets on, whichever side these come from. Docker keeps
-			# these two settings from the machine itself.
-			docker run --rm --privileged --network "container:payment-lab-$name" --entrypoint sh "payment-lab-router:$version" -c \
-				'echo 1 >/proc/sys/net/ipv4/ip_forward; for f in /proc/sys/net/ipv4/conf/*/rp_filter; do echo 0 >$f; done' </dev/null
-			;;
-		esac
+		machine "$name" "$image" $links -- --memory "${memory}m" </dev/null
 		plug "$name" $links </dev/null
 	done
 	plug desk
 	on_desk touch /run/lab-started
+	trap - EXIT INT TERM
 	echo "The lab: $page"
 	echo "For a terminal on the desk: docker exec -it -u desk payment-lab-desk sh"
 	echo "To stop: scripts/docker.sh stop"
@@ -133,8 +137,7 @@ start() {
 case ${1:-} in
 start) start ;;
 stop)
-	running=$(all ps)
-	[ -z "$running" ] || docker stop -t 1 $running >/dev/null
+	halt
 	echo "Stopped. Your record is still there for the next start."
 	;;
 remove)

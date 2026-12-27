@@ -388,6 +388,10 @@ var networkDrills = []drill{
 		},
 		fixed: func(r *run) finding {
 			f := finding{Name: "The strange sales are turned away"}
+			select {
+			case r.robber.hurry <- true:
+			default:
+			}
 			accepted, tried := r.robber.accepted.Load(), r.robber.tried.Load()
 			until(6*time.Second, func() bool { return r.robber.tried.Load() >= tried+3 })
 			f.OK = r.robber.accepted.Load() == accepted && r.robber.tried.Load() >= tried+3

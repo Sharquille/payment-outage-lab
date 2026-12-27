@@ -5,6 +5,10 @@ Host checkout payment-company settings-server bank harbour-bank switch provider-
 	ControlMaster auto
 	ControlPath ~/.ssh/%n
 	ControlPersist yes
+	# Without these two, a machine that is switched off keeps the lab waiting for
+	# many minutes. Now it notices in 15 seconds.
+	ServerAliveInterval 5
+	ServerAliveCountMax 3
 
 Host store-edge pay-edge
 	User desk

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"os"
 	"os/exec"
@@ -55,20 +56,26 @@ func (m *machines) web(service string) string {
 	return webMachine(service)
 }
 
-// relayPages lets a browser outside Docker reach the till and the switch report,
-// which have no way out of the lab themselves. It doesn't listen on the desk's
-// address inside the lab, because a guest on the Wi-Fi can reach that one.
-func (m *machines) relayPages(p Ports) error {
+// Outside returns this machine's addresses, without the one that the rest of the
+// lab in Docker knows. A guest on the Wi-Fi can reach that one.
+func Outside() ([]string, error) {
 	name, err := os.Hostname()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	docker, err := net.LookupHost(name)
+	return append(docker, "127.0.0.1"), err
+}
+
+// relayPages lets a browser outside Docker reach the till and the switch report,
+// which have no way out of the lab themselves.
+func (m *machines) relayPages(p Ports) error {
+	addresses, err := Outside()
 	if err != nil {
 		return err
 	}
 	for service, port := range map[string]int{"till": p.Till, "report": p.Report} {
-		for _, address := range append(docker, "127.0.0.1") {
+		for _, address := range addresses {
 			if _, err := startRelay(net.JoinHostPort(address, strconv.Itoa(port)), fmt.Sprintf("%s:%d", webMachine(service), port)); err != nil {
 				return err
 			}
@@ -113,7 +120,9 @@ func (m *machines) opens(l *lab) map[string]string {
 }
 
 func ssh(ctx context.Context, machine, command string) *exec.Cmd {
-	return exec.CommandContext(ctx, "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", machine, command)
+	cmd := exec.CommandContext(ctx, "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", machine, command)
+	cmd.WaitDelay = 2 * time.Second
+	return cmd
 }
 
 // on runs a command on a machine and returns what it says.
@@ -158,29 +167,11 @@ func (m *machines) prepare(l *lab) error {
 // send gives each part's machine the files its settings name, and nothing else.
 func (m *machines) send(l *lab) error {
 	return everywhere(l.names, func(name string) error {
-		conf, err := readConf(l.confFile(name))
+		files, err := l.needs(name)
 		if err != nil {
 			return err
 		}
-		files := map[string]bool{}
-		for _, value := range conf {
-			if info, err := os.Stat(l.path(value)); err == nil && (info.Mode().IsRegular() || value != "certs" && value != "data") {
-				files[value] = true
-			}
-		}
-		if name == checkoutPart {
-			for _, pattern := range []string{"ca.pem", "cards.json", "STORE001*", "settings-signer.json"} {
-				found, _ := filepath.Glob(l.path("certs", pattern))
-				for _, file := range found {
-					files[filepath.Join("certs", filepath.Base(file))] = true
-				}
-			}
-		}
-		args := []string{"-C", l.dir, "-cf", "-"}
-		for file := range files {
-			args = append(args, file)
-		}
-		archive, err := exec.Command("tar", args...).Output()
+		archive, err := exec.Command("tar", append([]string{"-C", l.dir, "-cf", "-"}, files...)...).Output()
 		if err != nil {
 			return fmt.Errorf("packing files for %s: %w", name, err)
 		}
@@ -193,6 +184,33 @@ func (m *machines) send(l *lab) error {
 		}
 		return nil
 	})
+}
+
+// needs returns the files that a part's settings name.
+func (l *lab) needs(name string) ([]string, error) {
+	conf, err := readConf(l.confFile(name))
+	if err != nil {
+		return nil, err
+	}
+	files := map[string]bool{}
+	for _, value := range conf {
+		value = filepath.Clean(value) // "certs/" is the whole folder too, with everyone's keys
+		if !filepath.IsLocal(value) || value == "." || value == "certs" || value == "data" {
+			continue
+		}
+		if _, err := os.Stat(l.path(value)); err == nil {
+			files[value] = true
+		}
+	}
+	if name == checkoutPart {
+		for _, pattern := range []string{"ca.pem", "cards.json", "STORE001*", "settings-signer.json"} {
+			found, _ := filepath.Glob(l.path("certs", pattern))
+			for _, file := range found {
+				files[filepath.Join("certs", filepath.Base(file))] = true
+			}
+		}
+	}
+	return slices.Collect(maps.Keys(files)), nil
 }
 
 // shellWord makes a word safe for a machine's shell. Learners write the settings.
@@ -233,7 +251,9 @@ func (m *machines) from(machine, address string) (string, error) {
 		return "", err
 	}
 	way := fmt.Sprintf("127.0.0.1:%d", port)
-	if out, err := exec.Command("ssh", "-O", "forward", "-L", way+":"+address, machine).CombinedOutput(); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if out, err := exec.CommandContext(ctx, "ssh", "-O", "forward", "-L", way+":"+address, machine).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("reaching %s through %s: %w: %s", address, machine, err, out)
 	}
 	m.ways[machine+" "+address] = port
@@ -290,8 +310,9 @@ func (m *machines) spy(l *lab) (*relay, error) {
 
 // record saves what every machine sees. A provider passes packets on, so it sees
 // each one twice: coming in and going out.
-func (m *machines) record(l *lab) (stop func(), err error) {
+func (m *machines) record(l *lab, ended func()) (stop func(), err error) {
 	watched := m.views(l)
+	left := newRoom()
 	var mu sync.Mutex
 	var stops []func()
 	stop = func() {
@@ -305,7 +326,7 @@ func (m *machines) record(l *lab) (stop func(), err error) {
 		for _, arg := range recorderArgs("any", tcpPorts(l.ports.cards()...)+" or icmp") {
 			command += " " + shellWord(arg)
 		}
-		stopOne, err := tcpdump(l.path("packets", machine+".pcap"), ssh(context.Background(), machine, command))
+		stopOne, err := tcpdump(l.path("packets", machine+".pcap"), ssh(context.Background(), machine, command), left, ended)
 		if err != nil {
 			return fmt.Errorf("%s: %w", machine, err)
 		}
@@ -323,12 +344,10 @@ func (m *machines) record(l *lab) (stop func(), err error) {
 
 func (m *machines) packets(ctx context.Context, l *lab, machine string) (string, error) {
 	if machine != "" {
-		if !slices.Contains(m.views(l), machine) {
-			return "", errors.New("nothing is recorded there")
-		}
 		return l.path("packets", machine+".pcap"), nil
 	}
 	merged := l.path("packets.pcap")
+	os.Remove(merged) // somebody may still be downloading the last one
 	args := []string{"-F", "pcap", "-w", merged}
 	for name, filter := range m.opens(l) {
 		file := l.path("packets", name+".pcap")
@@ -338,6 +357,7 @@ func (m *machines) packets(ctx context.Context, l *lab, machine string) (string,
 		part := l.path("packets", name+".part")
 		// tcpdump complains about the packet that is still being written.
 		exec.CommandContext(ctx, "tcpdump", "-r", file, "-w", part, filter).Run()
+		defer os.Remove(part)
 		args = append(args, part)
 	}
 	if out, err := exec.CommandContext(ctx, wiresharkTool("mergecap"), args...).CombinedOutput(); err != nil {

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -138,6 +139,9 @@ func (s *Switch) handle(conn *connection.Connection, iso *iso8583.Message) {
 		return
 	case m.Type == cardmsg.LineCheck:
 		reply.Code = cardmsg.Approved
+	case m.Type != cardmsg.Cancel && s.full():
+		s.log.Error("sale not passed on, because the journal is full", "sale", m.SaleID, "terminal", m.Terminal)
+		reply.Code = cardmsg.BankUnavailable
 	default:
 		e := Entry{
 			Time: began.UTC(), Type: m.Type, Card: mask(m.Card), Cents: m.Amount, Sale: m.SaleID,
@@ -257,9 +261,34 @@ func (s *Switch) cancel(e *Entry, m cardmsg.Message) string {
 	return cardmsg.Approved
 }
 
+const (
+	// maxTries is the size of the journal at which a new try of the same thing
+	// takes the place of an older one. A till tries a saved sale every two
+	// seconds, for as long as its bank is away.
+	maxTries = 1000
+	// maxEntries is the size at which the switch refuses new sales, as a real one
+	// does when it can't write them down. Cancels still go to the bank.
+	maxEntries = 10_000
+)
+
+func (s *Switch) full() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.journal) >= maxEntries
+}
+
 func (s *Switch) write(e Entry) {
 	s.mu.Lock()
-	s.journal = append(s.journal, e)
+	if len(s.journal) >= maxTries && e.Code != cardmsg.Approved {
+		if i := slices.IndexFunc(s.journal, func(old Entry) bool {
+			return old.Type == e.Type && old.Sale == e.Sale && old.Terminal == e.Terminal && old.Code == e.Code
+		}); i >= 0 {
+			s.journal = slices.Delete(s.journal, i, i+1)
+		}
+	}
+	if len(s.journal) < maxEntries {
+		s.journal = append(s.journal, e)
+	}
 	s.mu.Unlock()
 	s.log.Info("passed on", "sale", e.Sale, "terminal", e.Terminal, "type", e.Type, "card", e.Card, "cents", e.Cents,
 		"acquirer", e.Acquirer, "bank", e.Bank, "kind", e.Kind, "code", e.Code, "approval", e.Approval, "trace", e.Trace,

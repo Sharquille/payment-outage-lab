@@ -387,6 +387,42 @@ func TestFullDiskAtThePaymentCompanyChargesNobody(t *testing.T) {
 	l.wantBalance(t, opening-20_00)
 }
 
+// Writing every sale again for each new one would wear out a disk.
+func TestUsedSalesAreAddedToTheFile(t *testing.T) {
+	t.Parallel()
+	l := start(t)
+	l.used = filepath.Join(t.TempDir(), "used-sales.json")
+	l.restartGateway(t)
+	read := func() string {
+		t.Helper()
+		text, err := os.ReadFile(l.used)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	before, ids := read(), []string{pos.NewSaleID(), pos.NewSaleID()}
+	for _, id := range ids {
+		wantStatus(t, l.pay(t, id, goodCard, 2000), pos.Approved)
+		after := read()
+		if added, ok := strings.CutPrefix(after, before); !ok || strings.Count(added, "\n") != 1 || !strings.Contains(added, id) {
+			t.Errorf("after sale %s the file went from\n%s\nto\n%s", id, before, after)
+		}
+		before = after
+	}
+
+	// The power fails while a third sale is written down.
+	if err := os.WriteFile(l.used, []byte(before+"\n{\"STORE001 CUTSHORT\":{\"card\":\"0a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l.restartGateway(t)
+	if text := read(); strings.Contains(text, "\n") || strings.Contains(text, "CUTSHORT") || !strings.Contains(text, ids[0]) || !strings.Contains(text, ids[1]) {
+		t.Errorf("after a restart the file is\n%s", text)
+	}
+	wantStatus(t, l.pay(t, pos.NewSaleID(), goodCard, 1000), pos.Approved)
+	l.wantBalance(t, opening-2000-2000-1000)
+}
+
 func TestOnePaymentCompanyPerFile(t *testing.T) {
 	t.Parallel()
 	l := start(t)

@@ -7,8 +7,10 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Handler serves the board's page. Only listen on this computer: the page
@@ -76,6 +78,9 @@ func (b *Board) Handler() http.Handler {
 			http.Error(w, "open this page at 127.0.0.1", http.StatusForbidden)
 			return
 		}
+		if r.URL.Path != "/api/state" { // an open page asks for that by itself
+			b.unused.Reset(idleLimit)
+		}
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
 		w.Header().Set("Cache-Control", "no-store")
 		own.ServeHTTP(w, r)
@@ -83,6 +88,8 @@ func (b *Board) Handler() http.Handler {
 }
 
 func (b *Board) download(w http.ResponseWriter, r *http.Request) {
+	var packets *os.File
+	name := ""
 	err := b.change("Saving packets", func() error {
 		if b.drill == nil {
 			return errors.New("start a drill first")
@@ -91,14 +98,19 @@ func (b *Board) download(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		w.Header().Set("Content-Type", "application/vnd.tcpdump.pcap")
-		w.Header().Set("Content-Disposition", `attachment; filename="`+b.fileName(file, r.FormValue("at"))+`"`)
-		http.ServeFile(w, r, file)
-		return nil
+		name = b.fileName(file, r.FormValue("at"))
+		packets, err = os.Open(file)
+		return err
 	})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusConflict)
+		return
 	}
+	// The lab is free again by now: a browser can pause a download for hours.
+	defer packets.Close()
+	w.Header().Set("Content-Type", "application/vnd.tcpdump.pcap")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	http.ServeContent(w, r, "", time.Time{}, packets)
 }
 
 func reply(w http.ResponseWriter, body any, err error) {

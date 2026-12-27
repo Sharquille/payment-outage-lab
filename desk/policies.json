@@ -6,6 +6,8 @@
   "UserMessaging": {"SkipOnboarding": true},
   "Preferences": {
     "browser.aboutwelcome.enabled": {"Value": false, "Status": "locked"},
+    "browser.sessionstore.resume_from_crash": {"Value": false, "Status": "locked"},
+    "browser.startup.couldRestoreSession.count": {"Value": -1, "Status": "locked"},
     "datareporting.policy.dataSubmissionEnabled": {"Value": false, "Status": "locked"}
   }
 }}

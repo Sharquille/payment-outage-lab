@@ -1,9 +1,13 @@
 package cardswitch
 
 import (
+	"fmt"
+	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"payment-outage-lab/cardmsg"
 	"payment-outage-lab/gateway"
@@ -59,5 +63,50 @@ func TestTotals(t *testing.T) {
 		if got[kind] != w {
 			t.Errorf("%s: %+v, want %+v", kind, got[kind], w)
 		}
+	}
+}
+
+// A till tries a saved sale every two seconds while its bank is away. That can
+// last for weeks, and mustn't fill the memory or push out what happened before.
+func TestTriesAgainDoNotFillTheJournal(t *testing.T) {
+	s := New("400001", nil, nil, slog.New(slog.DiscardHandler))
+	s.write(Entry{Type: cardmsg.Sale, Terminal: "STORE001", Sale: "FIRST", Kind: OnUs, Code: cardmsg.Approved, Cents: 1000})
+	for i := range 5 * maxTries {
+		s.write(Entry{Type: cardmsg.SavedSale, Terminal: "STORE001", Sale: "WAITING", Kind: OnUs, Code: cardmsg.BankUnavailable, Trace: fmt.Sprint(i)})
+	}
+	s.write(Entry{Type: cardmsg.SavedSale, Terminal: "STORE001", Sale: "WAITING", Kind: OnUs, Code: cardmsg.Approved, Cents: 500})
+	journal := s.entries()
+	if len(journal) > maxTries+1 || journal[0].Sale != "FIRST" || journal[len(journal)-2].Trace != fmt.Sprint(5*maxTries-1) {
+		t.Errorf("%d entries, from %+v", len(journal), journal[0])
+	}
+	if got := Totals(journal)[OnUs]; got.Approved != 2 || got.Cents != 1500 {
+		t.Errorf("the totals are %+v", got)
+	}
+}
+
+// A switch that can't write a sale down must not pass it on.
+func TestAFullJournalRefusesNewSales(t *testing.T) {
+	log := slog.New(slog.DiscardHandler)
+	s := New("400001", nil, nil, log) // no banks: asking one would crash
+	for range maxEntries + 5 {
+		s.write(Entry{Type: cardmsg.Sale, Code: cardmsg.Approved})
+	}
+	if n := len(s.entries()); n != maxEntries {
+		t.Errorf("the journal holds %d entries", n)
+	}
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	go s.Serve(l)
+	line := gateway.OpenBankLine(l.Addr().String(), gateway.Timing{Answer: 5 * time.Second, Check: 5 * time.Second, Idle: time.Minute, Retry: time.Second}, log)
+	defer line.Close()
+	for end := time.Now().Add(5 * time.Second); !line.Up() && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+	}
+	reply, err := line.Send(&cardmsg.Message{Type: cardmsg.Sale, Card: "4111111111111111", ProcessingCode: cardmsg.Purchase, Amount: 100,
+		SaleID: "NEWNEWNEWNEW", Terminal: "STORE001", Currency: cardmsg.USD, Acquirer: "400001"})
+	if err != nil || reply.Code != cardmsg.BankUnavailable {
+		t.Errorf("got code %q, %v", reply.Code, err)
 	}
 }

@@ -47,12 +47,8 @@ func (r *run) try(ctx context.Context, a *alarm, filter string) (s score, err er
 		return s, err
 	}
 	// Both filters have to see the same packets, and the recording still grows.
-	packets, err := os.ReadFile(recording)
-	if err != nil {
-		return s, err
-	}
 	file := r.path("alarm.pcap")
-	if err := os.WriteFile(file, packets, 0o600); err != nil {
+	if err := copyFile(file, recording); err != nil {
 		return s, err
 	}
 	key := a.Key

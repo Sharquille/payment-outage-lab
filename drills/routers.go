@@ -18,6 +18,9 @@ const (
 
 var routers = []string{storeEdge, payEdge}
 
+// labMachines are the others that have to answer before the lab can start.
+var labMachines = append(slices.Clone(partMachines), providerA, providerB, guestWifi)
+
 // goodConfig is each Cisco router's own copy of how it should be.
 const goodConfig = "bootflash:payment-lab.cfg"
 
@@ -25,8 +28,9 @@ const goodConfig = "bootflash:payment-lab.cfg"
 const restoreLinux = "for port in eth0 eth1 eth2 eth3 eth4; do ip link set $port up; done; cp /etc/good/nftables.conf /etc/nftables.conf && nft -f /etc/nftables.conf && " +
 	"/usr/lib/frr/frr-reload.py --reload /etc/good/frr.conf"
 
-// ready waits for every machine. The routers take a few minutes to start.
-func (m *machines) ready(ctx context.Context) error {
+// ready waits for every machine, and takes a step for each one that is there.
+// The routers take a few minutes to start.
+func (m *machines) ready(ctx context.Context, step func()) error {
 	answers := func(machine, command string) error {
 		for {
 			_, err := m.on(machine, command)
@@ -40,14 +44,20 @@ func (m *machines) ready(ctx context.Context) error {
 			}
 		}
 	}
-	if err := everywhere(append(slices.Clone(partMachines), providerA, providerB, guestWifi), func(machine string) error {
-		return answers(machine, "true")
+	arrived := func(err error) error {
+		if err == nil {
+			step()
+		}
+		return err
+	}
+	if err := everywhere(labMachines, func(machine string) error {
+		return arrived(answers(machine, "true"))
 	}); err != nil {
 		return err
 	}
 	return everywhere(routers, func(router string) error {
 		if m.docker {
-			return answers(router, "show bfd peers")
+			return arrived(answers(router, "show bfd peers"))
 		}
 		if err := answers(router, "show clock"); err != nil {
 			return err
@@ -56,7 +66,7 @@ func (m *machines) ready(ctx context.Context) error {
 		if err == nil && !strings.Contains(files, "payment-lab.cfg") {
 			err = m.configure(router, "file prompt quiet", "do copy running-config "+goodConfig)
 		}
-		return err
+		return arrived(err)
 	})
 }
 

@@ -8,20 +8,26 @@ const codes = {
 };
 const why = s => s.reason || (codes[s.code] ? `${codes[s.code]} (code ${s.code})` : s.code ? `code ${s.code}` : '');
 
-// watch asks the checkout again and again, and says so if it stops answering.
+// watch asks the checkout again and again, and says so if it stops answering. It
+// waits while nobody is looking at the page.
 function watch(path, show) {
   const light = document.getElementById('light');
+  let timer;
   const again = async () => {
+    clearTimeout(timer);
+    if (document.hidden) return;
     try {
-      const reply = await fetch(path);
+      const reply = await fetch(path, { signal: AbortSignal.timeout(10000) });
       if (!reply.ok) throw new Error(reply.status);
       show(await reply.json());
     } catch {
       light.textContent = 'The till program has stopped';
       light.className = 'off';
     }
-    setTimeout(again, 1000);
+    clearTimeout(timer);
+    timer = setTimeout(again, 1000);
   };
+  document.addEventListener('visibilitychange', again);
   again();
 }
 

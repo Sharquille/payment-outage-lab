@@ -15,9 +15,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -155,8 +157,8 @@ type lab struct {
 	names         []string // of the parts in this drill
 	parts         map[string]*part
 	stopRecording func()
-	// noPackets says why nothing is being recorded.
-	noPackets string
+	noPackets     string      // why nothing is being recorded
+	cutShort      atomic.Bool // the recording has ended before the drill
 }
 
 func (l *lab) path(name ...string) string { return filepath.Join(append([]string{l.dir}, name...)...) }
@@ -260,21 +262,20 @@ func (l *lab) start(name string) error {
 	for key, value := range conf {
 		args = append(args, "-"+key+"="+value)
 	}
-	log, err := os.OpenFile(l.path("logs", name+".log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
+	if err := l.place.send(l); err != nil {
 		return err
 	}
-	defer log.Close()
-	if err := l.place.send(l); err != nil {
+	log, err := openLog(l.path("logs", name+".log"))
+	if err != nil {
 		return err
 	}
 	p := &part{cmd: l.place.command(l, name, args), done: make(chan struct{}), loaded: conf}
 	p.cmd.Stdout, p.cmd.Stderr = log, log
 	if err := p.cmd.Start(); err != nil {
-		return err
+		return errors.Join(err, log.file.Close())
 	}
 	l.parts[name] = p
-	go func() { p.cmd.Wait(); close(p.done) }()
+	go func() { p.cmd.Wait(); log.file.Close(); close(p.done) }()
 	select {
 	case <-p.done:
 		return fmt.Errorf("the %s stopped straight away. The reason is at the end of logs/%s.log", strings.ToLower(program.title), name)
@@ -290,6 +291,9 @@ func (l *lab) stop(name string) {
 	}
 	l.place.signal(name, p, syscall.SIGTERM)
 	l.place.signal(name, p, syscall.SIGCONT) // a frozen program only stops once it is woken
+	if runtime.GOOS == "darwin" {
+		l.place.signal(name, p, syscall.SIGTERM) // a Mac can lose the first one if the program was frozen
+	}
 	select {
 	case <-p.done:
 	case <-time.After(3 * time.Second):
@@ -313,9 +317,7 @@ func (l *lab) loseNextReply() error {
 }
 
 func (l *lab) stopAll() {
-	for _, name := range l.names {
-		l.stop(name)
-	}
+	everywhere(l.names, func(name string) error { l.stop(name); return nil })
 	if l.stopRecording != nil {
 		l.stopRecording()
 		l.stopRecording = nil
@@ -324,19 +326,37 @@ func (l *lab) stopAll() {
 
 // record saves the packets between the parts, from before they start.
 func (l *lab) record() {
-	l.noPackets = ""
-	stop, err := l.place.record(l)
+	l.noPackets, l.stopRecording = "", nil
+	l.cutShort.Store(false)
+	var stopping atomic.Bool
+	stop, err := l.place.record(l, func() {
+		if !stopping.Load() {
+			l.cutShort.Store(true)
+		}
+	})
 	if err != nil {
 		l.noPackets = err.Error()
+		return
 	}
-	l.stopRecording = stop
+	l.stopRecording = func() { stopping.Store(true); stop() }
+}
+
+// notRecording says why packets aren't being saved, or nothing if they are.
+func (l *lab) notRecording() string {
+	if l.noPackets == "" && l.cutShort.Load() {
+		return "a recorder has stopped, because its file is full or its machine is off. You can still open what it saved. For a new recording, start again from the list."
+	}
+	return l.noPackets
 }
 
 // recording returns the packets so far. With keys, the checkout's HTTPS is
 // unlocked for whoever opens the file. A machine's name asks for what that
 // machine saw; without one, each connection is in the recording once.
 func (l *lab) recording(ctx context.Context, machine string, keys bool) (file string, err error) {
-	if l.stopRecording == nil {
+	if machine != "" && !slices.Contains(l.place.views(l), machine) { // it becomes part of a file's name
+		return "", errors.New("nothing is recorded there")
+	}
+	if l.noPackets != "" {
 		return "", errors.New("packets aren't being recorded: " + l.noPackets)
 	}
 	packets, err := l.place.packets(ctx, l, machine)
@@ -350,6 +370,7 @@ func (l *lab) recording(ctx context.Context, machine string, keys bool) (file st
 		return "", errors.New("there are no keys yet, because the checkout hasn't finished an encrypted connection")
 	}
 	file = l.path("packets-unlocked.pcapng")
+	os.Remove(file) // somebody may still be downloading the last one
 	if out, err := exec.CommandContext(ctx, wiresharkTool("editcap"), "--inject-secrets", "tls,"+l.path("tls-keys.txt"), packets, file).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("unlocking needs editcap, which comes with Wireshark: %w: %s", err, out)
 	}

@@ -6,3 +6,6 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 AllowTcpForwarding local
 MaxSessions 40
+# Drops a desk that has gone without saying so.
+ClientAliveInterval 15
+ClientAliveCountMax 3

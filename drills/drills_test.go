@@ -251,6 +251,9 @@ func TestEveryDrillCanBeSolved(t *testing.T) {
 			if err := b.start(d.id); err != nil {
 				t.Fatal(err)
 			}
+			if b.steps == 0 || b.done != b.steps {
+				t.Errorf("the page's bar stops at %d of %d", b.done, b.steps)
+			}
 			right := b.run.answers
 			if d.refresh != nil {
 				if err := d.refresh(b.run); err != nil {
@@ -395,7 +398,8 @@ func TestGuestCannotGoThroughTheDesk(t *testing.T) {
 	if err := b.start("someone-elses-shop"); err != nil { // has the till and the switch report
 		t.Fatal(err)
 	}
-	for _, door := range []string{"10.99.0.1:8080", "10.99.0.1:8092"} {
+	// The till, the switch report, the page itself, and the desk's screen.
+	for _, door := range []string{"10.99.0.1:8080", "10.99.0.1:8092", "10.99.0.1:8090", "10.99.0.1:3389"} {
 		if answer := b.run.place.knock(guestWifi, door); answer != refused {
 			t.Errorf("%s is %s", door, answer)
 		}
@@ -421,8 +425,16 @@ func TestNetworkShortcutsAreNotRepairs(t *testing.T) {
 			return m.rules(storeEdge, "/ip daddr 10.50.10.10 tcp dport 8080/d", "ip access-list extended FROM-GUEST", "no 5")
 		},
 		"the-spare-line": func(m *machines) error {
-			return m.configure(storeEdge, "no ip prefix-list BACKUP", "ip prefix-list BACKUP seq 5 permit 10.50.0.0/16 le 24",
-				"router bgp 65010", "address-family ipv4", "network 10.50.30.0/24", "do clear ip bgp * soft out")
+			err := m.configure(storeEdge, "no ip prefix-list BACKUP", "ip prefix-list BACKUP seq 5 permit 10.50.0.0/16 le 24",
+				"router bgp 65010", "address-family ipv4", "network 10.50.30.0 mask 255.255.255.0", "do clear ip bgp * soft out")
+			// A Cisco router takes up to a minute to announce a new network.
+			if err == nil && !until(75*time.Second, func() bool {
+				out, _ := m.on(providerB, "vtysh -c 'show bgp ipv4 unicast neighbors 198.51.100.1 routes'")
+				return strings.Contains(out, "10.50.30.0/24")
+			}) {
+				err = errors.New("provider B never heard about the guests' network")
+			}
+			return err
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -468,7 +480,7 @@ func TestNarrowLineCanBePlayedAgain(t *testing.T) {
 // testAlarm checks that the example would have caught the fault.
 func testAlarm(t *testing.T, b *Board, a *alarm) {
 	t.Helper()
-	if b.lab.stopRecording == nil {
+	if b.lab.noPackets != "" {
 		t.Skip("packets aren't being recorded here: " + b.lab.noPackets)
 	}
 	r := httptest.NewRequest("POST", "/", nil)

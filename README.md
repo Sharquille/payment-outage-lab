@@ -1,95 +1,281 @@
 # Payment outage lab
 
-A payment network that breaks on purpose, so you can learn to find out why. It is a shop, two internet providers, two routers, a payment company, a switch and two banks, each on its own machine. It runs in EVE-NG with real Cisco routers, or in Docker with Linux ones.
+A payment network that breaks on purpose, so you can learn to find out why. It is a shop, two internet providers, two routers, a payment company, a switch and two banks, each on its own machine. It runs in Docker with Linux routers, or in EVE-NG with real Cisco ones.
 
-Most labs teach networks, or security, or payments. Here one fault crosses all three. A wrong line in a router is also a red light on a till, a queue of customers, and money that somebody loses. Every network case asks you what broke, who couldn't pay, and who carries the loss.
+Most labs teach networks, or security, or payments. Here one fault crosses all three. A wrong line in a router is also a red light on a till, a queue of customers, and money that somebody loses. You get the complaint, find the cause, repair it, and explain it to the person who complained.
 
-Six lessons explain how a card payment works. Then 22 cases ask you to find a fault with logs, packets and router commands, repair it, and explain it to the person who complained. You don't need to know payments or security to start.
-
-Everything here is made up. The card numbers are published test numbers, the money isn't real, and nothing connects to a live payment system.
+You don't need to know payments or security to start. Everything here is made up: the card numbers are published test numbers, the money isn't real, and nothing connects to a live payment system.
 
 [![A case begins: a complaint arrives, the till's light is red, one card pays offline, another can't pay, and the evidence is in the logs, settings and packets](docs/videos/case.gif)](docs/videos/case.mp4)
 
-A case begins, on the same screen you get in EVE-NG. This preview is sped up. The [full video](docs/videos/case.mp4) takes about a minute, has captions instead of sound, and doesn't give the answer away.
+A case begins. This preview is sped up. The [full video](docs/videos/case.mp4) takes about a minute, has captions instead of sound, and doesn't give the answer away.
 
-**New here? Read the [user manual](docs/user-manual.pdf).** It takes you from an empty computer to your first solved case. This page is the short version, plus how the lab is built.
+**This page gets the lab running.** Choose a row in the table below and follow only that set-up. After that, the [user manual](docs/user-manual.pdf) shows you how to use the lab.
 
-## Where it runs
+- [Choose where to run it](#choose-where-to-run-it)
+- [Set it up](#set-it-up)
+- [Do your first lesson](#do-your-first-lesson)
+- [Stop it, start it again, or remove it](#stop-it-start-it-again-or-remove-it)
+- [If it doesn't start](#if-it-doesnt-start)
+- [What is in the lab](#what-is-in-the-lab)
+- [Read more](#read-more)
 
-| | What you get | What you need |
+## Choose where to run it
+
+| Set-up | What you get | What you need |
 |---|---|---|
-| **EVE-NG Pro** | Everything: 6 lessons and 22 cases, on 12 machines with a map | EVE-NG Pro, 11 GB of free memory, your own Cisco image, and Go on your computer. See [the network lab](network/README.md) |
-| **EVE-NG Pro, small** | The 6 lessons and 16 of the cases, on one machine | EVE-NG Pro, 2 GB of free memory, and [Go](https://go.dev/dl/) on your computer to make the lab file |
-| **Docker, full** | Everything, with Linux routers instead of Cisco ones, in your own browser | Docker 28 or later, 1 GB of free memory and about 3 GB of disk. Tested on Linux only, see [what that means](network/README.md#in-docker-without-eve-ng) |
-| **Docker, small** | The same as small, in your own browser | Docker 28 or later |
-| **Your computer** | The same as small, without Docker | A Mac or Linux, [Go](https://go.dev/dl/) 1.27.5 or later, [Wireshark](https://www.wireshark.org), `tcpdump` and `jq`. A recent Mac already has the last two |
+| [**Docker, full**](#docker-full) | Everything: 6 lessons and 22 cases, on 12 machines. You use it in your own browser | Docker 28 or later, and [Wireshark](https://www.wireshark.org) |
+| [**Docker, small**](#docker-small) | 6 lessons and 16 cases, on one machine | Docker 28 or later, and Wireshark |
+| [**EVE-NG, full**](#eve-ng-full) | Everything, on 12 machines with a map and real Cisco routers | EVE-NG Pro, your own Cisco image, and [Go](https://go.dev/dl/) on your computer |
+| [**EVE-NG, small**](#eve-ng-small) | 6 lessons and 16 cases, on one machine | EVE-NG Pro, and Go on your computer |
+| [**Your computer**](#your-computer) | 6 lessons and 16 cases, without Docker | A Mac or Linux, Go 1.27.5 or later, Wireshark, `tcpdump` and `jq`. A recent Mac already has the last two |
 
-It is the same lab everywhere. The six network cases need the routers, so only the two full ones have them.
+It is the same lab everywhere. The other six cases need the routers, so only the two full set-ups have them.
 
-In EVE-NG, start all the machines and click `desk`. Its screen has the lab's page, Wireshark and a terminal, so there is nothing to install.
+**Not sure?** If you have EVE-NG Pro and a Cisco image, choose EVE-NG, full. If you don't, choose Docker, full.
 
-To use the lab in EVE-NG from your own browser instead, from the project folder:
+### How big a computer you need
 
-```sh
-scripts/eve.sh <server>
-```
+| Set-up | Processors | Free memory | Memory it really uses | Free disk | Ready in |
+|---|---|---|---|---|---|
+| Docker, full | 2 | 1 GB | About 200 MB | 3 GB to build it, 1.4 GB afterwards | 5 seconds |
+| Docker, small | 1 | 1 GB | About 20 MB | 3 GB to build it, 1.2 GB afterwards | 1 second |
+| EVE-NG, full | 4 | 11 GB | About 9 GB, of which 8 GB is the two Cisco routers | 4 GB to build it, 2.5 GB afterwards | 2 minutes |
+| EVE-NG, small | 2 | 2 GB | About 600 MB | 3 GB to build it, 1.2 GB afterwards | Under half a minute |
+| Your computer | 1 | 1 GB | About 100 MB | 500 MB, besides Go and Wireshark | 1 second |
 
-`<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. [Work from your computer](network/README.md#work-from-your-computer) shows how to set that up.
+The spare memory is for the moment you check an alarm, when Wireshark reads the whole recording. With EVE-NG, these numbers are for the server. The processors for EVE-NG are advice, because it has only been tested on a server with 16. Wireshark and the browser on your own computer come on top.
 
-**No EVE-NG?** Docker runs the same twelve machines. From the project folder:
+Every machine in Docker and EVE-NG has a memory limit, so a mistake in one can't use up the whole computer. A case writes a few megabytes while you work on it, and never takes more than about 1 GB of disk, however long you leave it open. Keep that much free besides the numbers above. If nobody uses it for 8 hours, it stops by itself. [What it uses](docs/how-it-is-built.md#what-it-uses) has the numbers for each machine, and every limit.
 
-```sh
-scripts/docker.sh start
-```
+## Set it up
 
-The first start builds the machines, which takes a few minutes and needs the internet. Then open `http://127.0.0.1:8090`. The script also prints how to open a terminal on the desk, and `stop` in place of `start` stops the lab and keeps your record. [The network lab in Docker](network/README.md#in-docker-without-eve-ng) says what is different.
-
-For the small lab in Docker, which is one machine:
-
-```sh
-docker build --target desk -t payment-lab-desk:0.6.4 .
-docker run --rm --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.4
-```
-
-Then open `http://127.0.0.1:8090`. Download the packets from the page to read them in Wireshark. `--rm` throws your progress away when you stop the lab, so download your case file first. For a terminal inside the lab, where you change its settings:
+Get the project first. Download it with the green Code button on this page, or type:
 
 ```sh
-docker exec -it -u desk payment-lab sh
+git clone https://github.com/Sharquille/payment-outage-lab.git
+cd payment-outage-lab
 ```
 
-On your own computer, from the project folder:
+Every command below is for the project's folder, unless it says otherwise. To get there later, type `cd` and a space, drag the folder into the terminal, and press Enter.
+
+### Docker, full
+
+1. Install [Wireshark](https://www.wireshark.org) on your own computer. You read the network packets with it.
+2. Start the lab. The first time, it builds the machines, which takes a few minutes and needs the internet:
+
+   ```sh
+   scripts/docker.sh start
+   ```
+
+3. Open `http://127.0.0.1:8090` in your browser.
+4. Open a second terminal window for the desk, where you read logs and change settings:
+
+   ```sh
+   docker exec -it -u desk payment-lab-desk sh
+   ```
+
+**It works when** the page says "0 of 28 solved". Now [do your first lesson](#do-your-first-lesson).
+
+Some of the machines get more rights than Docker normally gives. Run the lab on a computer for practice, not on a server that does real work. It has been tested with Docker 29 on Linux. It should also work with Docker Desktop on a Mac, or on Windows inside WSL, but nobody has tried that yet.
+
+### Docker, small
+
+1. Install [Wireshark](https://www.wireshark.org) on your own computer.
+2. Build the lab. You do this once, and it needs the internet:
+
+   ```sh
+   docker build --target desk -t payment-lab-desk:0.6.4 .
+   ```
+
+3. Start it:
+
+   ```sh
+   docker run --rm --init --memory 1g --cpus 1 --log-opt max-size=1m --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.4
+   ```
+
+4. Open `http://127.0.0.1:8090` in your browser.
+5. Open a second terminal window for a terminal inside the lab:
+
+   ```sh
+   docker exec -it -u desk payment-lab sh
+   ```
+
+**It works when** the page says "0 of 22 solved". Now [do your first lesson](#do-your-first-lesson).
+
+### EVE-NG, full
+
+If your computer can't reach the server with `ssh eve-ng` yet, [give your server a name](#give-your-eve-ng-server-a-name) first.
+
+1. Put your own Cisco CSR1000v image, version 17.03.05, on the server at exactly this place. The project has no Cisco software in it:
+
+   ```text
+   /opt/unetlab/addons/qemu/csr1000vng-universalk9.17.03.05-serial/virtioa.qcow2
+   ```
+
+2. On the server, let EVE-NG use it:
+
+   ```sh
+   sudo /opt/unetlab/wrappers/unl_wrapper -a fixpermissions
+   ```
+
+3. On your computer, go to the folder above the project and copy the project to the server:
+
+   ```sh
+   scp -r payment-outage-lab eve-ng:
+   ```
+
+4. On the server, build the machines. This takes a few minutes and needs the internet:
+
+   ```sh
+   cd payment-outage-lab
+   for app in bank gateway pos switch settings guest isp desk; do
+     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.4" .
+   done
+   ```
+
+5. On your computer, in the project's folder, make the lab file:
+
+   ```sh
+   go run ./cmd/labfile
+   ```
+
+6. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-6-4.zip` from the project's folder.
+7. Open the lab. In the menu on the left, choose More actions, then Start all nodes.
+8. Click `desk` on the map. Its screen has the lab's page, Wireshark and a terminal, so there is nothing else to install.
+
+**It works when** the page says "0 of 28 solved". It waits for the two routers first, which takes about two minutes. Now [do your first lesson](#do-your-first-lesson).
+
+[![Steps 7 and 8: More actions, Start all nodes, a click on desk, and the lab's page when the routers are ready](docs/videos/setup.gif)](docs/videos/setup.mp4)
+
+Steps 7 and 8, sped up. The [full video](docs/videos/setup.mp4) takes less than a minute, with the wait for the routers cut out.
+
+Keep the zip file to yourself, because it holds the keys to the lab's machines. Each time you run `labfile`, it makes new keys. Cisco no longer updates this router software, so keep it inside the lab.
+
+### EVE-NG, small
+
+This is one machine, and it needs no Cisco image. If your computer can't reach the server with `ssh eve-ng` yet, [give your server a name](#give-your-eve-ng-server-a-name) first.
+
+1. On your computer, go to the folder above the project and copy the project to the server:
+
+   ```sh
+   scp -r payment-outage-lab eve-ng:
+   ```
+
+2. On the server, build the machine. This takes a few minutes and needs the internet:
+
+   ```sh
+   cd payment-outage-lab
+   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.6.4 .
+   ```
+
+3. On your computer, in the project's folder, make the lab file:
+
+   ```sh
+   go run ./cmd/labfile
+   ```
+
+4. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-6-4.zip` from the project's folder.
+5. Open the lab, start `desk`, and click it.
+
+**It works when** the page says "0 of 22 solved". Now [do your first lesson](#do-your-first-lesson).
+
+### Your computer
+
+1. Install [Go](https://go.dev/dl/) and [Wireshark](https://www.wireshark.org).
+2. Allow the lab to record packets. You do this once:
+   - On a Mac, run **Install ChmodBPF**, which comes in the Wireshark download.
+   - On Linux, install `tcpdump`, `tshark` and `jq`, then type `sudo setcap cap_net_raw+ep "$(command -v tcpdump)"`.
+3. Start the lab. The first start takes a minute:
+
+   ```sh
+   scripts/drills.sh
+   ```
+
+**It works when** your browser opens a page that says "0 of 22 solved". Now [do your first lesson](#do-your-first-lesson).
+
+### EVE-NG in your own browser
+
+You can leave the machines in EVE-NG and use the lab from your own computer. This is optional, and works with both EVE-NG set-ups:
 
 ```sh
-scripts/drills.sh
+scripts/eve.sh eve-ng
 ```
 
-A page opens in your browser. Recording packets needs permission. On a Mac, the ChmodBPF installer that comes with Wireshark gives you that. On Linux, run `sudo setcap cap_net_raw+ep "$(command -v tcpdump)"` once. Without it the lab still runs, but there are no packets to read.
+The page opens in your browser. Leave the terminal window open while you work, and press Ctrl-C when you're done. The lab in EVE-NG keeps running. Everything travels inside your `ssh` connection, so it also works over a VPN such as Tailscale, and nobody else on your network can open the pages. The page's Wireshark button uses the Wireshark on your computer, so install that too.
 
-## Lessons and cases
+### Give your EVE-NG server a name
 
-**New to card payments?** Start with the six lessons. Nothing is broken in them. You read a little, do something on the running system, and answer from what you see:
+You do this once. Afterwards `ssh eve-ng` reaches the server without a password, and the lab's scripts can too. The next steps are for your own computer.
 
-1. One sale, from tap to yes
-2. Read a card message
-3. Where the PIN goes
-4. No answer isn't no
-5. Follow the money
-6. What a thief wants
+1. If you have no key yet, make one. Press Enter at each question:
+
+   ```sh
+   ssh-keygen
+   ```
+
+2. Open the file `~/.ssh/config` and add this, with your server's address and your user name in it:
+
+   ```text
+   Host eve-ng
+     HostName 192.0.2.10
+     User your-name
+   ```
+
+3. Copy your key to the server. It asks for your password one last time:
+
+   ```sh
+   ssh-copy-id eve-ng
+   ```
+
+4. Check it. This should print nothing and ask for nothing:
+
+   ```sh
+   ssh eve-ng true
+   ```
+
+## Do your first lesson
+
+In the list on the left of the page, click **One sale, from tap to yes**. Nothing is broken in it, so you can't do anything wrong.
 
 [![Lesson 1: a sale at the till, the same sale in the logs, in Wireshark and in the switch report, and then the answers](docs/videos/lesson.gif)](docs/videos/lesson.mp4)
 
-Lesson 1 from start to finish, sped up. The [full video](docs/videos/lesson.mp4) shows it at normal speed, with the waiting cut out.
+Lesson 1 from start to finish, sped up. The [full video](docs/videos/lesson.mp4) shows it at normal speed, with the waiting cut out. The [user manual](docs/user-manual.pdf) has the same lesson step by step, under "Your first lesson".
 
-**Ready for a case?** Pick one, and it breaks the running system. You get a complaint in the words of a store manager, a customer or an auditor. Then you:
+If lesson 1 works, your set-up is finished.
 
-1. Decide how urgent it is, before you start digging.
-2. Look for evidence on the till, in the reports, in the logs and in the packets. One button opens the packets in Wireshark.
-3. Repair it by changing the real settings files, or the real settings of a Cisco router.
-4. Press Check. It asks what you found, and makes test sales to see if your repair works. A shortcut that leaves the system unsafe doesn't count.
-5. In six of the cases, write an alarm that would catch it next time. It is a Wireshark filter, and the lab tests it on your own recording: how many bad sales did it catch, and how often did it raise a false alarm?
-6. Write the update you would send to the person who complained, and compare it with an example.
+## Stop it, start it again, or remove it
 
-Each case has four or five hints, from a gentle push to the full answer. "Surprise me" picks a case and hides its name, because real problems don't come with a title.
+| Set-up | Stop | Start again | Remove |
+|---|---|---|---|
+| Docker, full | `scripts/docker.sh stop` | `scripts/docker.sh start` | `scripts/docker.sh remove` |
+| Docker, small | Ctrl-C in its terminal | Step 3 again | It removes itself when you stop it |
+| EVE-NG | More actions, then Stop all nodes | More actions, then Start all nodes | Delete the lab in EVE-NG's file list |
+| Your computer | Ctrl-C in its terminal | `scripts/drills.sh` | Delete the project's folder |
+
+Removing the lab also removes your record of what you solved. So does stopping the small Docker lab. To keep it, press "Your record" on the page first, and download your case file.
+
+## If it doesn't start
+
+| What you see | What to do |
+|---|---|
+| "port 8080 is already in use", or 8090 or 8092. Docker says "address already in use" | Another copy of the lab is running on this computer, or another program uses that port. Find its window and stop it |
+| Docker says "permission denied" | On Linux, type `sudo` and a space in front of the command |
+| Docker says "Cannot connect to the Docker daemon" | Docker isn't running. On a Mac or Windows, open Docker Desktop and wait until it says it is running |
+| "There is an older lab here" | You started another version before. Download your case file from it if you want to keep it, then type `scripts/docker.sh remove` |
+| "can't reach eve-ng with ssh" | Type `ssh eve-ng true`. If that fails too, check that the server is on, and your VPN if you use one. If it asks for a password, [give your server a name](#give-your-eve-ng-server-a-name) again |
+| "the lab isn't running" | In EVE-NG, open the lab and start all the machines |
+| "more than one lab with a desk is running" | Stop the machines of the other lab in EVE-NG. An older version counts too |
+| "Waiting for the machines" for more than five minutes | The bar shows how many machines are ready. In EVE-NG, 9 or 10 of 11 means that a router isn't answering: stop both on the map and start them again. The map can show one as running when it is off. In Docker, type `scripts/docker.sh stop`, then `start` |
+| "The start has failed, so the machines are stopped again" | The line above it says which machine it was, and why. Nothing is left running, so you can type `scripts/docker.sh start` again |
+| A router doesn't start in EVE-NG | The Cisco image is missing, or in the wrong place. See step 1 of [EVE-NG, full](#eve-ng-full) |
+| "Packets aren't being recorded" | Your computer doesn't allow it yet. See step 2 of [Your computer](#your-computer), then start the lesson or case again |
+
+If the lab runs but something in it puzzles you, look in the manual under "When something doesn't work".
+
+## What is in the lab
+
+The six lessons explain how a card payment works. Nothing is broken in them. Then each case breaks the running system, and you get a complaint in the words of a store manager, a customer or an auditor. You find the evidence in logs, packets and router commands, change the real settings, and press Check. A shortcut that leaves the system unsafe doesn't count. Every case has four or five hints.
 
 | Track | Cases | What you practise |
 |---|---|---|
@@ -101,212 +287,23 @@ Each case has four or five hints, from a gentle push to the full answer. "Surpri
 | The network (full lab) | 6 | Firewall rules, a backup line that must take over, routes, packet size, guest Wi-Fi, a false route. Each with its price for the shop |
 | On shift | 1 | Six security alerts in one queue: which are real, which are harmless, and why |
 
-The answers are in the `drills` folder, so don't read its code first.
+You read the evidence with tools you will meet at work: Wireshark, `openssl`, `grep` and plain log files. The answers are in the `drills` folder, so don't read its code first.
 
-## What you take away
-
-"Your record" on the page lists what you have shown you can do. You can download it as a case file, with each complaint, its cause, and the update, change record and alarm you wrote. It is a practice record, not a certificate, and it gives away the answers.
-
-Each solved case also shows where it fits in the lists that security teams use:
+**What you take away.** You can download a case file with each complaint, its cause, and the update, change record and alarm you wrote. It is a practice record, not a certificate. Each solved case also shows where it fits in the lists that security teams use:
 
 - Attacks: [MITRE ATT&CK](https://attack.mitre.org) and the [MITRE Fight Fraud Framework](https://ctid.mitre.org/fightfraud)
 - Card security rules: [PCI DSS](https://www.pcisecuritystandards.org/document_library/) 4.0.1, by requirement number
 - Jobs: the [NICE Framework](https://niccs.cisa.gov/tools/nice-framework) work roles
 
-These links are this project's own reading. None of those organisations made or approved the lab.
+These links are this project's own reading. None of those organisations made or approved the lab, and it isn't certified against any payment standard.
 
-The evidence is read with tools you will meet at work: Wireshark, `openssl`, `grep` and plain log files.
+## Read more
 
-## The till on its own
-
-This runs only the checkout, the payment company and the bank, on your computer:
-
-```sh
-scripts/till.sh
-```
-
-A card machine opens in your browser, with three test cards. Every PIN is 1234. Press Enter in the terminal to cut the line to the payment company, and again to mend it.
-
-1. Sell something. It is approved.
-2. Cut the line and wait for the light to turn red.
-3. Sell something under $50 with the everyday card. It is saved.
-4. Mend the line. The report shows the saved sale being paid a few seconds later.
-
-The report is the checkout's own record of its last 500 sales, and each sale opens to show its steps. Every start is a fresh one, so three wrong PINs only block a card until you stop the script.
-
-### Without a browser
-
-```sh
-scripts/demo.sh
-```
-
-It takes a few seconds and shows:
-
-| Situation | Result |
+| If you want to | Read |
 |---|---|
-| Right PIN | Approved |
-| Wrong PIN | Declined. Code 55 if the bank checked it; if the card did, the sale never leaves the checkout |
-| Card with no money | Declined, code 51 |
-| Line down, small sale | Saved on the disk, then sent when the line returns |
-| Line down, sale over $50 | Refused |
-| Line down, card whose PIN only the bank can check | Refused |
-| Checkout killed in the middle of a sale | Cancelled after the restart, and the money is returned |
-
-## Look at the packets
-
-To record while you use the till or the demo, run this in a second terminal and press Ctrl-C when you're done. It saves the recording in `captures` and opens it in Wireshark:
-
-```sh
-scripts/packets.sh
-```
-
-It can also record a machine in EVE-NG and save the file on your computer. See [the network lab](network/README.md#record-packets-from-your-computer).
-
-Wireshark doesn't know this lab's card messages, so `packets/card-messages.lua` teaches it. The scripts load it for you. These filters are a good start:
-
-| Filter | Shows |
-|---|---|
-| `card` | Every card message |
-| `card.sale == "<sale ID>"` | One sale, from start to end |
-| `card.code != "00"` | Answers that weren't "approved" |
-| `card.amount == "$20.00"` | Sales of one amount |
-| `tcp.flags.reset == 1` | Connections that were refused or cut off |
-| `tls.handshake` | Encrypted connections being set up |
-
-The drills can also open a recording with the checkout's keys, which lets Wireshark read the encrypted part. That only works because the practice till writes its keys to a file. A real till must never do that.
-
-## How it works
-
-```mermaid
-flowchart LR
-  pos["Checkout"] -->|"HTTPS, port 8443"| gateway["Payment company"]
-  gateway -->|"ISO 8583, port 5001"| bank["Bank"]
-```
-
-ISO 8583 is the message format card systems use.
-
-Some drills add more parts:
-
-```mermaid
-flowchart LR
-  pos["Checkout"] -->|"HTTPS"| gateway["Payment company"]
-  pos -.->|"signed settings, port 8445"| settings["Settings server"]
-  gateway -->|"port 5010"| switch["Switch"]
-  shop["Harbour Bank's shop"] --> switch
-  switch -->|"port 5001"| bank["Our bank"]
-  switch -->|"port 5003"| harbour["Harbour Bank"]
-```
-
-The switch reads the first digits of a card, sends the sale to the bank that issued it, and keeps a report with every response code and auth number.
-
-| Kind of sale | Whose shop | Whose card |
-|---|---|---|
-| on-us | Ours | Ours |
-| them-on-us | Ours | Another bank's |
-| us-on-them | Another bank's | Ours |
-
-In the cases about terminal settings, the till fetches its limits from the settings server. The settings are signed when they are made, so the till can tell if anyone changed them later. Everywhere else, the limits come from the checkout's own settings file.
-
-- **No answer doesn't mean "no".** The bank may already have taken the money. The checkout saves a cancel, and keeps sending it until the bank confirms.
-- **A crash is treated the same way.** Every sale is on the disk before it is sent. After a restart, a sale with no answer is cancelled.
-- **Repeats are safe.** Every sale has its own ID. The payment company, the switch and the bank all recognise it, so sending a sale twice charges once.
-- **A cancel can overtake its sale.** The bank remembers the cancel and refuses the sale if it turns up later.
-- **The payment company and bank share one open line.** When it is quiet, the payment company asks "are you there?". No answer means the line is dead, so the next sale is told at once instead of waiting.
-- **One ID follows the sale everywhere.** `scripts/trace.sh <sale ID>` shows any sale's journey as a table.
-
-Each sale carries the fields that real terminals send: the shop, the kind of shop, how the card was read, and what the chip signed. A cancel names the message it undoes. The switch gives every message its own trace number, as real ones do, so the sale ID is the safe thing to search for. [The manual](docs/user-manual.pdf) lists every field with its trade name, and Wireshark shows them in plain words.
-
-The line to the bank uses Moov's [iso8583](https://github.com/moov-io/iso8583) and [iso8583-connection](https://github.com/moov-io/iso8583-connection), open-source Go libraries for card messages. In version 0.9.4 of iso8583-connection, a line that fails at the same moment as a sale times out can hang and never be reported as closed. `gateway/bankline.go` avoids this with its own time limit and its own reconnecting, and `gateway/bankline_test.go` forces the two to meet 100 times.
-
-### Rules and records
-
-The page links each case to the PCI DSS 4.0.1 rules it touches. After a repair it asks for a change record: why, what, effect on security, approval, test, and the way back to a safe state. No log or report holds a PIN or a full card number, and `tests` checks that. Recordings of the unencrypted bank line do show test card numbers, because finding them is part of a case.
-
-### PINs
-
-There are two kinds of card. All the test cards use PIN 1234.
-
-| Card | Who checks the PIN | What the bank receives |
-|---|---|---|
-| `approve`, `decline` | The card's own chip | "The PIN was right", signed by the card |
-| `bankpin` | The bank | The PIN, locked |
-
-The PIN pad locks each PIN with a key it never uses again (AES DUKPT). The payment company opens it and locks it again with a key it shares with the bank. Three wrong tries block the card.
-
-### Selling with no internet
-
-The card can approve a small sale itself. The checkout seals the sale so only the payment company can read it, saves it, and sends it when the line returns. PINs are never saved.
-
-| Limit | Amount | Set by |
-|---|---|---|
-| One sale | $50 | Checkout, `-offline-sale-limit` |
-| All sales waiting to be sent | $200 | Checkout, `-offline-total-limit` |
-| Offline sales in a row on one card | 5 sales or $100 | Card |
-
-The bank can still say no when a saved sale arrives, for example if the account is empty. The customer has already left, so the store loses that money. The limits keep the loss small, and `pos list` shows each one as "not paid".
-
-### Checkout commands
-
-| Command | What it does |
-|---|---|
-| `pos pay` | Takes one payment |
-| `pos shop` | Keeps taking payments |
-| `pos till` | Opens the practice till and the report as web pages |
-| `pos cancel -id <sale ID>` | Cancels a sale |
-| `pos send` | Sends saved sales and cancels now |
-| `pos list` | Shows sales that aren't finished |
-
-`pay` and `shop` also send anything waiting as soon as the bank answers a sale. `till` checks the line every 2 seconds, and sends anything waiting when it is up.
-
-## What's in the repo
-
-| Folder | What it holds |
-|---|---|
-| `pos` | The SDK a shop app calls to take a payment |
-| `till` | The practice till and the report |
-| `gateway` | The payment company |
-| `cardswitch` | The switch and its report |
-| `bank` | The pretend bank |
-| `cardmsg` | The ISO 8583 messages between the payment company, the switch and the banks |
-| `chip` | The pretend chip card |
-| `pinlock` | Locks PINs at the checkout, re-locks them at the payment company, opens them at the bank |
-| `safefile` | Saves files so a crash can't leave half of one |
-| `webguard` | Keeps other websites away from the till and the switch report |
-| `drills` | The lessons, the drills and their page. It holds the answers |
-| `packets` | The card message decoder for Wireshark, and the recorder for EVE-NG |
-| `cmd` | The programs you run, plus `labcert` (makes the certificate, keys and test cards) and `labfile` (writes the EVE-NG labs, and the machines' files for Docker) |
-| `tests` | Sales run through all three parts over real connections |
-| `network` | [The network lab](network/README.md): router settings, addresses, test results and recordings |
-| `desk` | The support desk's screen in EVE-NG |
-| `docs` | [The user manual](docs/user-manual.pdf), its source and its pictures, and the two videos |
-
-Run the tests with `go test -race ./...`.
-
-## Limits
-
-- The bank keeps its records in memory, so a restart clears them, and balances go back to the start. After a restart, the payment company still knows which sale IDs were used, but not what the bank answered.
-- Unless you switch them on, the payment company doesn't check which store is calling, and its link to the bank isn't encrypted. `gateway -store-ca` and `gateway -bank-ca` do that, and the security drills use them.
-- The switch keeps its report in memory, and it only shows what the banks would owe each other. It doesn't settle anything. Its report page has no sign-in. On your computer only you can open it, and in EVE-NG only the desk's own network can.
-- The way auth numbers, routes and settings are made here is simpler than in a real card network.
-- Real payment companies keep PIN keys inside a sealed hardware box (an HSM), and real PIN pads and cards protect their own keys. Here they are ordinary files made by `labcert`.
-- The practice till stands in for a real PIN pad. The PIN goes from the browser to the checkout unlocked, and in EVE-NG that is over the desk's own network. The till has no sign-in either.
-- The card's signature and offline limits are simplified. A real card also checks that an approval came from its bank.
-- `labcert` replaces every key. Sales saved before that can't be sent afterwards. The till counts them as lost, so they don't stop it from selling offline, and it keeps trying in case the old key comes back.
-- A real server has no shell and no packet recorder. The machines here have both, so that you can look around.
-- Nobody has measured yet how much people learn from it.
-- This is a learning project. It isn't certified against PCI DSS or any other payment standard.
-
-## Progress
-
-1. **Payment path:** done.
-2. **Network:** done. It runs on EVE-NG with two Cisco routers, a firewall and two internet lines.
-3. **PINs and offline sales:** done. PINs are checked by the bank or by the card, and small sales carry on while the internet is down.
-4. **Break it and record it:** done. Each part was broken in turn, and the store and the bank agreed on the money every time. See the [results and recordings](network/README.md#test-results).
-5. **Practice till and report:** done.
-6. **Lessons, cases, packets, terminal settings and a switch:** done.
-7. **Everything in EVE-NG, with six network cases:** done.
-8. **The EVE-NG lab in your own browser, and a user manual:** done.
-9. **The full network in Docker, with Linux routers:** done.
+| Use the lab, and understand how a payment works | [The user manual](docs/user-manual.pdf) |
+| See the network: addresses, firewall rules, Cisco and Linux routers, test results | [The network lab](network/README.md) |
+| See how it is built, run one part on its own, or know its limits | [How it is built](docs/how-it-is-built.md) |
 
 ## Licence
 

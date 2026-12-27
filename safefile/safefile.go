@@ -3,6 +3,8 @@ package safefile
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -34,12 +36,62 @@ func Write(path string, v any) error {
 	return syncDir(dir)
 }
 
+// Append adds v to a file that already exists, on a line of its own. The data is
+// on the disk when it returns, and a failure leaves nothing of v behind.
+func Append(path string, v any) error {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	before, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if _, err = f.Write(append([]byte("\n"), data...)); err == nil {
+		err = f.Sync()
+	}
+	if err != nil {
+		return errors.Join(err, f.Truncate(before.Size()))
+	}
+	return nil
+}
+
 // Remove deletes path, and is sure of it when it returns.
 func Remove(path string) error {
 	if err := os.Remove(path); err != nil {
 		return err
 	}
 	return syncDir(filepath.Dir(path))
+}
+
+// maxFolder is how much the files in one folder may take together.
+const maxFolder = 1 << 30
+
+// Folder makes a folder for large files, and refuses if it already holds too
+// much. The files are the user's, so only the user deletes them.
+func Folder(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	var size int64
+	for _, f := range files {
+		if info, err := f.Info(); err == nil {
+			size += info.Size()
+		}
+	}
+	if size > maxFolder {
+		return fmt.Errorf("the folder %s holds more than 1 GB. Delete the files you don't need, then try again", filepath.Base(dir))
+	}
+	return nil
 }
 
 // Lock keeps other programs out until the file it returns is closed. The system

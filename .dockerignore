@@ -9,3 +9,6 @@ drill-lab
 drill-progress.json
 old-progress.json
 drills.test
+docs
+**/*.qcow2
+**/*.bin
