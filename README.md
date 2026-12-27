@@ -251,9 +251,23 @@ If lesson 1 works, your set-up is finished.
 | Docker, full | `scripts/docker.sh stop` | `scripts/docker.sh start` | `scripts/docker.sh remove` |
 | Docker, small | Ctrl-C in its terminal | Step 3 again | It removes itself when you stop it |
 | EVE-NG | More actions, then Stop all nodes | More actions, then Start all nodes | Delete the lab in EVE-NG's file list |
-| Your computer | Ctrl-C in its terminal | `scripts/drills.sh` | Delete the project's folder |
+| Your computer | Ctrl-C in its terminal | `scripts/drills.sh` | Clean up, then delete the project's folder |
 
 Removing the lab also removes your record of what you solved. So does stopping the small Docker lab. To keep it, press "Your record" on the page first, and download your case file.
+
+### Clean up what is left
+
+After that, Docker still has the lab's images, about 1.4 GB, and the project's folder has the programs that were built. From the project's folder, type:
+
+```sh
+scripts/clean.sh
+```
+
+It shows what can go and what stays, with the size of each. It deletes nothing until you type `yes`. Your record, your saved recordings and your EVE-NG lab files stay. To delete those as well, and the Docker lab, type `scripts/clean.sh --everything`.
+
+For an EVE-NG server, type `scripts/clean.sh <server>`. It keeps every image that a lab on the server still needs, so delete the lab in EVE-NG first.
+
+Three images come from others: `golang`, `alpine` and `frr`. Your own projects may use them too, so the script shows them and leaves them alone.
 
 ## If it doesn't start
 

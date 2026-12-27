@@ -12,7 +12,7 @@ import (
 // Nothing here may grow for ever, however long a drill stays open. With the
 // copies that Wireshark needs, one drill takes about 1 GB of disk at the very most.
 const (
-	maxLog       = 4 << 20   // one part's log
+	maxLog       = 16 << 20  // one part's log, or eight hours of the busiest drill
 	maxRecording = 200 << 20 // all the recorders of one drill together
 )
 

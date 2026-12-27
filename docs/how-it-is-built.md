@@ -199,15 +199,17 @@ While you work, a case writes a few megabytes at most. A case that you leave ope
 | What grows | Where it stops |
 |---|---|
 | The recordings of one case | At 200 MB for all of them together, or at 500,000 packets for one recorder. The page tells you |
-| The log of each program | At 4 MB. It keeps its first lines and the newest ones, and says that it left some out |
+| The log of each program | At 16 MB. It keeps its first lines and the newest ones, and says that it left some out |
 | The checkout's keys for Wireshark | At 16 MB |
-| The sales that the payment company, the switch and each bank remember | At 10,000. A full one refuses new sales. It doesn't forget old ones, because then the same sale could be charged twice |
-| The payment company's file of used sale IDs | It is written again, short, after 10,000 new lines |
+| The sales that each company remembers | At 30,000 for the payment company, and at 10,000 for the switch and each bank. A full one refuses new sales and says why in its log. It doesn't forget old ones, because then the same sale could be charged twice |
+| The payment company's file of used sale IDs | It is written again, short, after 30,000 new lines |
 | Your saved recordings, in `captures` | The Wireshark button and `scripts/packets.sh` refuse once the folder holds more than 1 GB. Only you delete them |
 | A recording with `scripts/packets.sh` | At 200 MB. On the EVE-NG server it also ends after 12 hours |
 | What the machines in EVE-NG say to Docker's log | At 1 MB for each payment machine and for the desk's own logs. `scripts/docker.sh` has a limit of 2 MB for every machine |
 
 Together with the copies that Wireshark needs, one case never takes more than about 1 GB of disk. Between cases, the lab writes nothing.
+
+These limits are there for a lab that is forgotten, not for you. In the busiest case, thieves make 5,000 sales an hour. They would need about six hours at that speed to reach the first limit. After one hour they slow down to two a minute, until you press Check. With its list full, the payment company used 34 MB of its 64 MB.
 
 ### When you stop using it
 
@@ -216,6 +218,7 @@ Together with the copies that Wireshark needs, one case never takes more than ab
 - **After a crash, nothing keeps running either.** The next case empties the folder.
 - **A page in a hidden tab** stops asking for news, and catches up when you come back.
 - **The thieves** in the security cases slow down after an hour.
+- **`scripts/clean.sh` removes the rest**: the images in Docker, also older ones without a name, and the built programs. It shows the list first, and deletes nothing until you type `yes`.
 
 If a machine stops answering, the lab gives up on it within about 40 seconds and says so. It works again as soon as the machine is back.
 

@@ -86,7 +86,7 @@ type robber struct {
 	terminal, target      string
 	tried, accepted, hits atomic.Int64
 	stop                  func()
-	hurry                 chan bool // gives it another hour at full speed
+	hurry                 chan bool // gives it ten more minutes at full speed
 }
 
 // robberHour is how long it keeps its speed. After that it tries twice a minute,
@@ -106,7 +106,7 @@ func startRobber(r *run) *robber {
 	who := newVisitor(r, internet)
 	go func() {
 		defer close(stopped)
-		began := time.Now()
+		fast := time.Now().Add(robberHour)
 		for n := 1; ctx.Err() == nil; n++ {
 			card := madeUpCard()
 			if n%6 == 0 {
@@ -121,13 +121,15 @@ func startRobber(r *run) *robber {
 			}
 			b.tried.Add(1)
 			pause := 700 * time.Millisecond
-			if b.hits.Load() > 0 && time.Since(began) > robberHour {
+			if b.hits.Load() > 0 && time.Now().After(fast) {
 				pause = 30 * time.Second
 			}
 			select {
 			case <-ctx.Done():
 			case <-b.hurry:
-				began = time.Now()
+				if more := time.Now().Add(10 * time.Minute); more.After(fast) {
+					fast = more
+				}
 			case <-time.After(pause):
 			}
 		}

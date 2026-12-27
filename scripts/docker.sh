@@ -145,7 +145,7 @@ remove)
 	cables=$(all network ls)
 	[ -z "$boxes" ] || docker rm -f $boxes >/dev/null
 	[ -z "$cables" ] || docker network rm $cables >/dev/null
-	echo "Removed the lab's machines, networks and record. The images are still there."
+	echo "Removed the lab's machines, networks and record. The images are still there: scripts/clean.sh deletes them."
 	;;
 *)
 	echo "use: scripts/docker.sh start, stop or remove" >&2

@@ -57,7 +57,8 @@ type sale struct {
 
 // maxSales is how many sales the payment company remembers. It never forgets one,
 // because the same sale could then be charged again. It refuses new ones instead.
-const maxSales = 10_000
+// The thieves of one drill make 5,000 an hour, and all of these take 14 MB.
+const maxSales = 30_000
 
 // Keys are the payment company's secrets.
 type Keys struct {

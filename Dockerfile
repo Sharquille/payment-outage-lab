@@ -8,6 +8,8 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/...
+# scripts/clean.sh finds older builds by this mark, when they have lost their name.
+LABEL made-by=payment-outage-lab
 
 # A real server would do without a shell and a packet recorder. Here people have
 # to be able to look around, so every machine has them.
@@ -18,6 +20,7 @@ COPY network/sshd_config /etc/ssh/sshd_config
 COPY network/machine.sh /machine.sh
 # EVE-NG only starts programs given by their full path.
 CMD ["/bin/sh", "/machine.sh"]
+LABEL made-by=payment-outage-lab
 
 FROM machine AS bank
 COPY --from=build /out/bank /app
@@ -43,6 +46,7 @@ FROM quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06
 RUN apk add --no-cache openssh-server tcpdump && \
 	sed -i 's/^\(bgpd\|bfdd\)=no/\1=yes/' /etc/frr/daemons && touch /etc/frr/vtysh.conf
 COPY network/sshd_config /etc/ssh/sshd_config
+LABEL made-by=payment-outage-lab
 
 # The two routers of scripts/docker.sh, for a lab without Cisco's software.
 FROM isp AS router
@@ -66,3 +70,4 @@ COPY packets/card-messages.lua packets/
 COPY network/ /network/
 COPY --from=build /out/ bin/
 CMD ["/bin/sh", "/desk.sh"]
+LABEL made-by=payment-outage-lab

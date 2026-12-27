@@ -58,7 +58,7 @@ Docker's networks play the part of the switches and cables. Only the desk can be
 
 This has been tested with Docker 29 on Linux. It should also work with Docker Desktop on a Mac, or on Windows inside WSL, but nobody has tried that yet. The case "Back, but slow" needs a part of Linux called `sch_netem`, which some of those systems leave out.
 
-`scripts/docker.sh stop` stops the lab and keeps your record. `scripts/docker.sh remove` deletes the machines, and your record with them.
+`scripts/docker.sh stop` stops the lab and keeps your record. `scripts/docker.sh remove` deletes the machines, and your record with them. The images stay until you [clean up](../README.md#clean-up-what-is-left).
 
 ## Work at the desk
 
