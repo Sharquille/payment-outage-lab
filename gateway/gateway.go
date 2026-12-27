@@ -7,16 +7,23 @@ import (
 	"crypto/hpke"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 
 	"payment-outage-lab/cardmsg"
 	"payment-outage-lab/pinlock"
 	"payment-outage-lab/pos"
+	"payment-outage-lab/safefile"
 )
 
 const maxAmount = 999_999_999_999 // twelve digits, the size of field 4
@@ -54,7 +61,7 @@ type Keys struct {
 }
 
 // Fingerprints tell two cards apart, even if their last four digits are the same,
-// without keeping their numbers. The key is a new one at every start.
+// without keeping their numbers. Nobody can make one without the key.
 type Fingerprints []byte
 
 func NewFingerprints() Fingerprints {
@@ -66,7 +73,13 @@ func NewFingerprints() Fingerprints {
 func (key Fingerprints) Of(card string) string {
 	mac := hmac.New(sha256.New, key)
 	mac.Write([]byte(card))
-	return string(mac.Sum(nil))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// used is what the payment company still knows about a sale after a restart.
+type used struct {
+	Card   string `json:"card"` // its fingerprint
+	Amount int64  `json:"amount"`
 }
 
 // Gateway serves the checkout API.
@@ -84,6 +97,9 @@ type Gateway struct {
 	cards Fingerprints
 	mu    sync.Mutex
 	sales map[saleKey]*sale
+	file  string // where used sale IDs are kept, if anywhere
+	lock  *os.File
+	used  map[string]used
 }
 
 func New(keys Keys, bank *BankLine, log *slog.Logger) (*Gateway, error) {
@@ -91,7 +107,50 @@ func New(keys Keys, bank *BankLine, log *slog.Logger) (*Gateway, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Gateway{keys: keys, open: open, bank: bank, log: log, cards: NewFingerprints(), sales: map[saleKey]*sale{}}, nil
+	// The same key after a restart, or the fingerprints on the disk are useless.
+	cards := Fingerprints(Fingerprints(keys.Open).Of("card fingerprints"))
+	return &Gateway{keys: keys, open: open, bank: bank, log: log, cards: cards, sales: map[saleKey]*sale{}}, nil
+}
+
+// Remember keeps the sale IDs that were used in a file, and reads the ones from
+// before a restart. Without it, two banks could each be charged for one ID.
+func (g *Gateway) Remember(file string) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+	// A second payment company would write over what this one knows.
+	lock, err := safefile.Lock(file + ".lock")
+	if err != nil {
+		return fmt.Errorf("another payment company is using %s: %w", file, err)
+	}
+	g.file, g.lock, g.used = file, lock, map[string]used{}
+	if err := safefile.Read(file, &g.used); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s: %w", file, err)
+	}
+	for key, u := range g.used {
+		terminal, id, _ := strings.Cut(key, " ")
+		// Nobody knows any more whether the bank answered.
+		g.sales[saleKey{terminal, id}] = &sale{card: u.Card, amount: u.Amount, maybeCharged: true}
+	}
+	return nil
+}
+
+// Close lets another payment company use the file.
+func (g *Gateway) Close() error { return g.lock.Close() }
+
+// save writes down that a sale ID is used, or that it isn't if s has no amount.
+func (g *Gateway) save(terminal, id string, s *sale) error {
+	if g.file == "" {
+		return nil
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if key := terminal + " " + id; s.amount == 0 {
+		delete(g.used, key)
+	} else {
+		g.used[key] = used{s.card, s.amount}
+	}
+	return safefile.Write(g.file, g.used)
 }
 
 func (g *Gateway) Handler() http.Handler {
@@ -135,7 +194,7 @@ func (g *Gateway) takeSavedSale(w http.ResponseWriter, r *http.Request) {
 	req, err := saved.Open(g.open)
 	if err != nil {
 		g.log.Warn("saved sale can't be opened", "terminal", forLog(saved.Terminal), "error", err.Error())
-		http.Error(w, "this saved sale can't be opened", http.StatusBadRequest)
+		http.Error(w, "this saved sale can't be opened", http.StatusUnprocessableEntity)
 		return
 	}
 	if g.knows(w, r, req.Terminal) {
@@ -202,7 +261,15 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 		writeJSON(w, http.StatusOK, s.result)
 		return
 	}
-	s.amount, s.card = req.Amount, card
+	if s.amount == 0 {
+		s.amount, s.card = req.Amount, card
+		if err := g.save(req.Terminal, req.ID, s); err != nil {
+			s.amount, s.card = 0, ""
+			log.Error("sale not sent, because its ID can't be saved", "error", err.Error())
+			writeJSON(w, http.StatusOK, pos.Result{Status: pos.Offline, Code: cardmsg.BankUnavailable})
+			return
+		}
+	}
 
 	log.Info("sale sent to bank", "cents", req.Amount, "card", "..."+req.Card[len(req.Card)-4:], "saved", kind == cardmsg.SavedSale)
 	m := cardmsg.Message{
@@ -220,6 +287,10 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 	switch {
 	case errors.Is(err, ErrNotSent) && !s.maybeCharged:
 		// Not stored: the same sale may be tried again once the bank is back.
+		s.amount, s.card = 0, ""
+		if err := g.save(req.Terminal, req.ID, s); err != nil {
+			log.Error("sale ID can't be cleared", "error", err.Error())
+		}
 		log.Warn("bank unavailable", "error", err.Error())
 		writeJSON(w, http.StatusOK, pos.Result{Status: pos.Offline, Code: cardmsg.BankUnavailable})
 	case err != nil:
@@ -229,6 +300,9 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 	case reply.Code == cardmsg.Duplicate && kind == cardmsg.Sale:
 		// The bank remembers a sale from before the gateway restarted.
 		s.amount, s.card = 0, ""
+		if err := g.save(req.Terminal, req.ID, s); err != nil {
+			log.Error("sale ID can't be cleared", "error", err.Error())
+		}
 		reused()
 	default:
 		s.result = pos.Result{Status: pos.Declined, Code: reply.Code}

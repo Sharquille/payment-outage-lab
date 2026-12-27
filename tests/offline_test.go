@@ -164,6 +164,99 @@ func TestSavedSaleTheBankTurnsDownIsKeptAsNotPaid(t *testing.T) {
 	l.wantDone(t)
 }
 
+// New keys at the payment company must not stop a store from selling offline for
+// good. If the old key comes back, the sale is still there.
+func TestSavedSaleThatCannotBeOpenedDoesNotBlockTheStore(t *testing.T) {
+	t.Parallel()
+	l := start(t) // 60.00 may wait
+	l.gateway.Close()
+	id := pos.NewSaleID()
+	wantStatus(t, l.pay(t, id, goodCard, 50_00), pos.Saved)
+
+	oldKey := l.keys.Open
+	other, err := pos.SealingKey.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.keys.Open, err = other.Bytes(); err != nil {
+		t.Fatal(err)
+	}
+	l.restartGateway(t)
+	l.wantDone(t)
+	l.wantWaiting(t, id+" "+pos.Stuck)
+	if waiting := l.checkout.Store.WaitingCents(); waiting != 0 {
+		t.Errorf("%d cents still use up the limit", waiting)
+	}
+
+	l.gateway.Close()
+	next := pos.NewSaleID()
+	wantStatus(t, l.pay(t, next, goodCard, 40_00), pos.Saved)
+	l.keys.Open = oldKey
+	l.restartGateway(t)
+	l.restartCheckout(t)
+	l.wantDone(t, id+" approved", next+" approved")
+	l.wantBalance(t, opening-90_00)
+}
+
+// The payment company saw this sale with its new key, but never sent it. When the
+// old key comes back, its record from then must not get in the way.
+func TestSaleThatWasNeverSentIsNotAUsedID(t *testing.T) {
+	t.Parallel()
+	l := start(t)
+	oldKey := l.keys.Open
+	other, err := pos.SealingKey.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.keys.Open, err = other.Bytes(); err != nil {
+		t.Fatal(err)
+	}
+	l.used = filepath.Join(t.TempDir(), "used-sales.json")
+	l.restartGateway(t)
+	l.stopBank()
+	id := pos.NewSaleID()
+	wantStatus(t, l.pay(t, id, goodCard, 20_00), pos.Saved)
+
+	l.startBank(t, l.bankAddr)
+	l.wantDone(t)
+	l.wantWaiting(t, id+" "+pos.Stuck)
+	l.keys.Open = oldKey
+	l.restartGateway(t)
+	l.wantDone(t, id+" approved")
+	l.wantBalance(t, opening-20_00)
+}
+
+// A customer's refund must go out, even if the record of an older sale can't be
+// written.
+func TestFullDiskAtTheStoreDoesNotHoldUpARefund(t *testing.T) {
+	t.Parallel()
+	l := start(t)
+	l.gateway.Close()
+	saved, refund := pos.NewSaleID(), pos.NewSaleID()
+	wantStatus(t, l.pay(t, saved, goodCard, 20_00), pos.Saved)
+	if r, err := l.checkout.Cancel(t.Context(), refund); err != nil || r.Status != pos.Unknown {
+		t.Fatal(r, err)
+	}
+	other, err := pos.SealingKey.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.keys.Open, err = other.Bytes(); err != nil {
+		t.Fatal(err)
+	}
+	l.restartGateway(t)
+	folder := filepath.Join(l.dir, "STORE001")
+	if err := os.Chmod(folder, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(folder, 0o700) })
+	l.expect(t, "cancel confirmed", func() {
+		if _, err := l.checkout.SendSaved(t.Context()); err == nil {
+			t.Error("nobody heard that the disk is full")
+		}
+	})
+}
+
 // The disk is copied while the bank is being asked, which is what a power cut
 // at that moment would leave behind.
 func TestCrashDuringASaleIsCancelledAfterRestart(t *testing.T) {

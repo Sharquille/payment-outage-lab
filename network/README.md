@@ -58,7 +58,7 @@ The rest takes four steps:
 
    ```sh
    for app in bank gateway pos switch settings guest isp desk; do
-     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.3" .
+     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.4" .
    done
    ```
 
@@ -68,13 +68,13 @@ The rest takes four steps:
    go run ./cmd/labfile
    ```
 
-3. In EVE-NG's file manager, import `eve/payment-lab-0-6-3.zip`, open the lab and start all the machines.
+3. In EVE-NG's file manager, import `eve/payment-lab-0-6-4.zip`, open the lab and start all the machines.
 
 4. Click `desk`. Its screen opens on the lab's page, which waits for the two routers. They need a few minutes to start.
 
 The lab file holds the keys to its machines, so git ignores it. Don't share it. Every run of `labfile` makes new keys.
 
-`eve/payment-lab-small-0-6-3.zip` is the lab on one machine, with no routers and no network cases. It needs no Cisco image.
+`eve/payment-lab-small-0-6-4.zip` is the lab on one machine, with no routers and no network cases. It needs no Cisco image.
 
 ## In Docker, without EVE-NG
 
@@ -229,7 +229,15 @@ Building it, and a last review of everything, found faults that the EVE-NG lab h
 - Two cards with the same last four digits counted as one card, if they also had the same sale ID.
 - Wireshark showed only the first of two card messages in one packet.
 
-The fixes were tested on the Docker lab. They haven't been run on the Cisco routers yet.
+Version 0.6.4 closes what that review left open:
+
+- "After the tidy-up" now reads the firewall's rules too. Before, it tried only a few doors, and missed an extra one such as port 9443.
+- The Linux `pay-edge` threw away its own "this packet is too big" messages, so a sender behind a narrower line waited for ever. With the payment company's cable set to 1400 bytes, 0 of 6000 bytes arrived before, and all 6000 now. The Cisco router still keeps these messages to itself (`no ip unreachables`). Every cable behind it carries 1500, so nothing is lost there unless you change one.
+- In the case file, an update or a change record from a second try now stands under its own complaint, with the right amounts.
+- The payment company writes down which sale IDs were used, with a keyed fingerprint of the card and no card number. One ID can't charge two banks any more, even if the payment company and the switch both restart.
+- A saved sale that the payment company can't open no longer uses up the store's offline limit.
+
+All 28 were solved again on the Docker lab with 0.6.4, and the 22 of the small lab. Neither version's fixes have been run on the Cisco routers yet.
 
 ### Versions 0.4.0 and 0.5.0
 

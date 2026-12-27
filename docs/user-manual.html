@@ -64,7 +64,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <h1>Payment outage lab</h1>
   <p class="lead">User manual. Learn how a card payment works, then find out why it stopped working.</p>
   <img src="images/case.png" alt="The lab's page during a case">
-  <p class="foot">Version 0.6.3, December 2026<br>All cards, banks and money in this lab are made up.</p>
+  <p class="foot">Version 0.6.4, December 2026<br>All cards, banks and money in this lab are made up.</p>
 </section>
 
 <section id="contents">
@@ -212,9 +212,9 @@ cd payment-outage-lab</code></pre>
   <h3>Docker, small</h3>
   <ol>
     <li>In the project's folder, build the lab. This happens once and needs the internet:
-    <pre><code>docker build --target desk -t payment-lab-desk:0.6.3 .</code></pre></li>
+    <pre><code>docker build --target desk -t payment-lab-desk:0.6.4 .</code></pre></li>
     <li>Start it:
-    <pre><code>docker run --rm --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.3</code></pre></li>
+    <pre><code>docker run --rm --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.4</code></pre></li>
     <li>Open <code>http://127.0.0.1:8090</code> in your browser.</li>
     <li>For a terminal inside the lab, open a second terminal window and type:
     <pre><code>docker exec -it -u desk payment-lab sh</code></pre></li>
@@ -222,7 +222,7 @@ cd payment-outage-lab</code></pre>
   <p>Press Ctrl-C to stop. Docker then throws your progress away, so download your case file first.</p>
 
   <h3>EVE-NG, small</h3>
-  <p>Follow the steps for the full lab, but skip step 1, and import <code>payment-lab-small-0-6-3.zip</code> in step 5.</p>
+  <p>Follow the steps for the full lab, but skip step 1, and import <code>payment-lab-small-0-6-4.zip</code> in step 5.</p>
 
   <h3 id="full" style="break-before: page">EVE-NG, full</h3>
   <p>These steps use <code>eve-ng</code> as the name of your server in <code>ssh</code>. If you haven't set up a name like that, do <a href="#sshname">that part</a> first.</p>
@@ -236,11 +236,11 @@ cd payment-outage-lab</code></pre>
     <li>On the server, build the machines. This takes a few minutes and needs the internet:
     <pre><code>cd payment-outage-lab
 for app in bank gateway pos switch settings guest isp desk; do
-  docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.3" .
+  docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.4" .
 done</code></pre></li>
     <li>On your computer, in the project's folder, make the lab files:
     <pre><code>go run ./cmd/labfile</code></pre></li>
-    <li>In EVE-NG's file list, press Import and choose <code>eve/payment-lab-0-6-3.zip</code> from the project's folder.</li>
+    <li>In EVE-NG's file list, press Import and choose <code>eve/payment-lab-0-6-4.zip</code> from the project's folder.</li>
     <li>Open the lab. In the menu on the left, choose More actions, then Start all nodes.</li>
   </ol>
   <div class="note"><p><b>Keep the zip files to yourself.</b> They hold the keys to the lab's machines. Each time you run <code>labfile</code>, it makes new keys.</p></div>

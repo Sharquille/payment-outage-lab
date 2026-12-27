@@ -88,6 +88,9 @@ cert = certs/gateway.pem
 key = certs/gateway-key.pem
 keys = certs/gateway.json
 
+# Remembers which sale IDs were used, also after a restart.
+used = data/used-sales.json
+
 # Encrypts the line to the bank, and checks the bank's certificate.
 # bank-ca = certs/ca.pem
 

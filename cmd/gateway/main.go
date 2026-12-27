@@ -26,6 +26,7 @@ func main() {
 	keysFile := flag.String("keys", "certs/gateway.json", "PIN keys and the key that opens saved sales")
 	bankCA := flag.String("bank-ca", "", "encrypt the line to the bank, and check its certificate with this file")
 	storeCA := flag.String("store-ca", "", "only accept checkouts with a certificate signed by this file")
+	used := flag.String("used", "", "remember used sale IDs in this file, also after a restart")
 	acquirer := flag.String("acquirer", "", "this payment company's number, if it uses a switch")
 	flag.Parse()
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("part", "gateway")
@@ -71,6 +72,11 @@ func main() {
 	company, err := gateway.New(keys, line, log)
 	if err != nil {
 		fail(err)
+	}
+	if *used != "" {
+		if err := company.Remember(*used); err != nil {
+			fail(err)
+		}
 	}
 	company.Acquirer = *acquirer
 	company.CheckStores = *storeCA != ""

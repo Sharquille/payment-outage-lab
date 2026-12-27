@@ -1,6 +1,7 @@
 package drills
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"net/http"
@@ -47,11 +48,18 @@ func (b *Board) caseFile(w http.ResponseWriter, _ *http.Request) {
 			fmt.Fprintf(&cases, "**How urgent I called it:** %s. The lab's own answer: %s.\n\n", done.Urgency, g.Urgent)
 		}
 		fmt.Fprintf(&cases, "**What it was:** %s\n\n", d.learned.Cause)
-		if done.Update != "" {
-			fmt.Fprintf(&cases, "**The update I wrote:**\n\n%s\n\n", quote(done.Update))
-		}
-		if done.Change != "" {
-			fmt.Fprintf(&cases, "**My change record:**\n\n%s\n\n", quote(done.Change))
+		shown := done.Complaint
+		for _, note := range []struct{ title, text, on string }{
+			{"The update I wrote", done.Update, done.UpdateOn}, {"My change record", done.Change, done.ChangeOn},
+		} {
+			if note.text == "" {
+				continue
+			}
+			if on := cmp.Or(note.on, done.Complaint); on != shown {
+				fmt.Fprintf(&cases, "**The complaint that this is about:** %s\n\n", on)
+				shown = on
+			}
+			fmt.Fprintf(&cases, "**%s:**\n\n%s\n\n", note.title, quote(note.text))
 		}
 		if done.Alarm != "" {
 			fmt.Fprintf(&cases, "**The alarm I wrote:**\n\n    %s\n\n", done.Alarm)

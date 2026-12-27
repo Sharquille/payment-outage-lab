@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"syscall"
 )
 
 // Write replaces path with v in one step, so a reader finds the old file or
@@ -39,6 +40,20 @@ func Remove(path string) error {
 		return err
 	}
 	return syncDir(filepath.Dir(path))
+}
+
+// Lock keeps other programs out until the file it returns is closed. The system
+// does the same if the program is killed.
+func Lock(path string) (*os.File, error) {
+	lock, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		lock.Close()
+		return nil, err
+	}
+	return lock, nil
 }
 
 // Read loads a JSON file into v.

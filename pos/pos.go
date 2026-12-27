@@ -73,6 +73,8 @@ var (
 	// errRejected means the gateway refused the request itself. Trying again
 	// would not help.
 	errRejected = errors.New("gateway rejected the request")
+	// errCantOpen means the gateway doesn't have the key to a saved sale.
+	errCantOpen = errors.New("gateway can't open the saved sale")
 
 	saleIDFormat = regexp.MustCompile(`^[A-Z0-9]{12}$`)
 )
@@ -270,29 +272,32 @@ func (c *Client) Online(ctx context.Context) bool {
 
 // SendSaved sends every waiting sale and cancel once, oldest first, and returns
 // the ones that are finished. Call it when the line is known to be up. It stops
-// early if the line goes down, but not if only one of the banks is away.
+// early if the line goes down, but not if only one of the banks is away, or if
+// the disk is full.
 func (c *Client) SendSaved(ctx context.Context) ([]Settled, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	var done []Settled
+	var failed error
 	for _, e := range c.Store.List() {
 		var result Result
 		var err error
 		switch e.State {
 		case NotPaid:
 			continue
-		case ToSend:
+		case ToSend, Stuck:
 			result, err = c.sendSale(ctx, e)
 		default:
 			result, err = c.sendCancel(ctx, e)
 		}
-		if err != nil {
-			return done, err
+		if err != nil { // only its record; the next one may be a refund
+			failed = errors.Join(failed, err)
+			continue
 		}
 		switch result.Status {
 		case Offline:
 			if !c.Online(ctx) {
-				return done, nil
+				return done, failed
 			}
 			continue
 		case Unknown:
@@ -300,7 +305,7 @@ func (c *Client) SendSaved(ctx context.Context) ([]Settled, error) {
 		}
 		done = append(done, Settled{e, result})
 	}
-	return done, nil
+	return done, failed
 }
 
 func (c *Client) sendSale(ctx context.Context, e Entry) (Result, error) {
@@ -310,6 +315,13 @@ func (c *Client) sendSale(ctx context.Context, e Entry) (Result, error) {
 	case err != nil && !sent, err == nil && result.Status == Offline:
 		log.Warn("saved sale still waiting, no line to the bank")
 		return Result{Status: Offline}, nil
+	case errors.Is(err, errCantOpen):
+		log.Error("saved sale can't be opened by the payment company")
+		if e.State == Stuck {
+			return Result{Status: Unknown}, nil
+		}
+		e.State = Stuck
+		return Result{Status: Unknown}, c.Store.put(e)
 	case err != nil:
 		// The bank charges each sale ID once, so sending it again is safe.
 		log.Warn("saved sale still waiting", "error", err.Error())
@@ -351,6 +363,8 @@ func (c *Client) post(ctx context.Context, path string, body any) (result Result
 		return result, true, err
 	}
 	switch {
+	case resp.StatusCode == http.StatusUnprocessableEntity:
+		return result, true, errCantOpen
 	case resp.StatusCode >= 400 && resp.StatusCode < 500:
 		return result, true, fmt.Errorf("%w: %s", errRejected, strings.TrimSpace(string(reply)))
 	case resp.StatusCode != http.StatusOK:

@@ -33,7 +33,7 @@ start_gateway() {
 	starts=$((starts + 1))
 	gateway_log=logs/gateway-$starts.log
 	bin/gateway -addr 127.0.0.1:8443 -cert "$tmp/certs/gateway.pem" -key "$tmp/certs/gateway-key.pem" \
-		-keys "$tmp/certs/gateway.json" >"$gateway_log" &
+		-keys "$tmp/certs/gateway.json" -used "$tmp/used-sales.json" >"$gateway_log" &
 	gateway=$!
 	wait_for "$gateway_log" "bank line up"
 }

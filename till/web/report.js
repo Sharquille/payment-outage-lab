@@ -3,8 +3,9 @@
   const names = {
     approved: 'Paid', declined: 'Declined', cancelled: 'Cancelled', offline: 'Refused', asked: 'In progress',
     'to send': 'Waiting to be sent', 'to cancel': 'Waiting to be cancelled', 'not paid': 'Not paid',
+    stuck: "Can't be sent",
   };
-  const looks = { approved: 'good', 'to send': 'wait', 'to cancel': 'wait', asked: 'wait', 'not paid': 'bad' };
+  const looks = { approved: 'good', 'to send': 'wait', 'to cancel': 'wait', asked: 'wait', 'not paid': 'bad', stuck: 'bad' };
   const steps = {
     asked: () => 'Asked for approval',
     'to send': () => 'No line. The card approved it, and the sale was saved on this till',
@@ -14,6 +15,7 @@
     offline: s => `No line, and refused: ${why(s)}`,
     cancelled: () => 'Cancelled. If the bank had taken the money, it gave it back',
     'not paid': s => `The bank refused the saved sale: ${why(s)}. The store lost this money`,
+    stuck: () => "The payment company can't open the saved sale, because its key has changed. Counted as lost, and still tried again",
   };
   const time = at => new Date(at).toLocaleTimeString([], { hour12: false });
   const open = new Set();
@@ -45,7 +47,7 @@
     return box;
   }
 
-  const total = (sales, state) => money(sales.filter(s => s.state === state).reduce((sum, s) => sum + s.cents, 0));
+  const total = (sales, ...states) => money(sales.filter(s => states.includes(s.state)).reduce((sum, s) => sum + s.cents, 0));
 
   watch('api/sales', sales => {
     const now = JSON.stringify(sales);
@@ -53,7 +55,7 @@
     shown = now;
     document.getElementById('paid').textContent = total(sales, 'approved');
     document.getElementById('waiting').textContent = total(sales, 'to send');
-    document.getElementById('lost').textContent = total(sales, 'not paid');
+    document.getElementById('lost').textContent = total(sales, 'not paid', 'stuck');
     document.getElementById('empty').hidden = sales.length > 0;
     document.getElementById('list').replaceChildren(...sales.map(row));
   });

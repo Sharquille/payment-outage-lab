@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -313,6 +314,63 @@ func TestSpareLineLosesOnlyTheAnswer(t *testing.T) {
 	}
 }
 
+func TestExtraDoorsInTheFirewallAreFound(t *testing.T) {
+	for rules, want := range map[string]string{
+		// Good repairs, as the routers print them. The first is from a real CSR1000v.
+		"\r\n\r\nExtended IP access list CHECKOUT-TO-GATEWAY\r\n    10 permit tcp any host 10.70.1.10 eq 8443 (76 matches)\r\n    20 permit tcp any host 10.70.1.20 range 8444 8445": "",
+		"    10 permit tcp host 203.0.113.1 host 10.70.1.10 eq 8443 log\n    20 deny ip any any\n":                                                                                   "",
+		"\t\tip daddr 10.70.1.10 tcp dport 8443 counter packets 6 bytes 360 accept\n\t\tip daddr 10.70.1.20 tcp dport 8444-8445 accept\n":                                            "",
+		"\t\ttcp dport 8443 ip saddr 203.0.113.1 ip daddr 10.70.1.10 accept\n\t\ttcp dport 9443 drop\n":                                                                              "",
+		"\t\tct direction reply ct state established accept\n\t\tct state related accept\n\t\tiifname \"eth2\" oifname \"eth3\" jump GATEWAY-TO-BANK\n":                              "",
+		"    10 permit tcp any host 10.70.1.10 eq 8443 log-input (4 matches)\r\n":                                                                                                    "",
+		"table ip lab {\n\tchain FORWARD {\n\t\ttype filter hook forward priority filter; policy drop;\n\t\tct state related accept\n\t}\n" +
+			"\tchain ROUTES {\n\t\ttcp dport 179 counter packets 9 bytes 540 accept\n\t}\n}\n": "",
+		// Too much.
+		"    30 permit udp any host 10.70.1.10 eq 8443\r\n":                                 "30 permit udp any host 10.70.1.10 eq 8443",
+		"\tchain MORE {\n\t\ttcp dport 9443 accept\n\t}\n":                                  "tcp dport 9443 accept",
+		"\tchain FORWARD {\n\t\ttype filter hook forward priority filter; policy accept;\n": "type filter hook forward priority filter; policy accept;",
+		"    10 permit tcp any host 10.70.1.10 eq 8443 9443\n":                              "10 permit tcp any host 10.70.1.10 eq 8443 9443",
+		"    30 permit tcp any host 10.70.1.10 eq 9443 (3 matches)\n":                       "30 permit tcp any host 10.70.1.10 eq 9443 (3 matches)",
+		"    30 permit tcp any host 10.70.1.10\n":                                           "30 permit tcp any host 10.70.1.10",
+		"    30 permit ip any any\n":                                                        "30 permit ip any any",
+		"\t\tip daddr 10.70.1.10 tcp dport { 8443, 9443 } counter accept\n":                 "ip daddr 10.70.1.10 tcp dport { 8443, 9443 } counter accept",
+		"\t\tip daddr 10.70.1.10 accept\n":                                                  "ip daddr 10.70.1.10 accept",
+		"\t\ttcp dport 8443 accept\n":                                                       "tcp dport 8443 accept",
+		"\t\tct state new accept\n":                                                         "ct state new accept",
+	} {
+		if got := extraDoor(rules); got != want {
+			t.Errorf("%q: got %q", rules, got)
+		}
+	}
+}
+
+// Without this message the sender keeps sending packets that are too big, and
+// never hears why they don't arrive.
+func TestThePaymentCompanysRouterSaysThatAPacketIsTooBig(t *testing.T) {
+	b := newBoard(t)
+	if m, ok := b.lab.place.(*machines); !ok || !m.docker {
+		t.Skip("needs the Linux router")
+	}
+	if err := b.start("the-guest-list"); err != nil { // leaves this router alone
+		t.Fatal(err)
+	}
+	m := b.run.machines()
+	if _, err := m.on("root@"+payEdge, "ip link set eth2 mtu 1400"); err != nil {
+		t.Fatal(err)
+	}
+	defer m.on("root@"+payEdge, "ip link set eth2 mtu 1500")
+	// A sender remembers the smaller size for ten minutes, but not over a new route.
+	if _, err := m.on(internet, "ip route replace 10.70.1.10/32 via 198.51.100.6 dev eth1"); err != nil {
+		t.Fatal(err)
+	}
+	defer m.on(internet, "ip route del 10.70.1.10/32")
+	heard, _ := m.on(internet, "timeout 8 tcpdump -i any -c 1 -nn 'icmp[0] == 3 and icmp[1] == 4' 2>/dev/null & sleep 1; "+
+		"head -c 6000 /dev/zero | timeout 4 nc -w 3 10.70.1.10 8443 >/dev/null 2>&1; wait")
+	if !strings.Contains(heard, "need to frag (mtu 1400)") {
+		t.Errorf("the sender heard %q", heard)
+	}
+}
+
 func TestALeftoverRuleIsOneThatLetsPacketsThrough(t *testing.T) {
 	for rules, want := range map[string]bool{
 		"    5 permit tcp host 10.50.10.10 eq 8080 any established (12 matches)\n":                                    true,
@@ -350,10 +408,14 @@ func TestNetworkShortcutsAreNotRepairs(t *testing.T) {
 	if !onDesk {
 		t.Skip("needs the routers")
 	}
-	for id, shortcut := range map[string]func(*machines) error{
+	for name, shortcut := range map[string]func(*machines) error{
 		"after-the-tidy-up": func(m *machines) error {
 			return m.rules(payEdge, "s/dport 8343/dport 8400-8500/", "ip access-list extended CHECKOUT-TO-GATEWAY",
 				"no permit tcp any host 10.70.1.10 eq 8343", "permit tcp any host 10.70.1.10 range 8400 8500")
+		},
+		"after-the-tidy-up, one far away": func(m *machines) error {
+			return m.rules(payEdge, "s/dport 8343/dport { 8443, 9443 }/", "ip access-list extended CHECKOUT-TO-GATEWAY",
+				"no permit tcp any host 10.70.1.10 eq 8343", "permit tcp any host 10.70.1.10 eq 8443", "permit tcp any host 10.70.1.10 eq 9443")
 		},
 		"the-guest-list": func(m *machines) error {
 			return m.rules(storeEdge, "/ip daddr 10.50.10.10 tcp dport 8080/d", "ip access-list extended FROM-GUEST", "no 5")
@@ -363,8 +425,9 @@ func TestNetworkShortcutsAreNotRepairs(t *testing.T) {
 				"router bgp 65010", "address-family ipv4", "network 10.50.30.0/24", "do clear ip bgp * soft out")
 		},
 	} {
-		t.Run(id, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
 			b := newBoard(t)
+			id, _, _ := strings.Cut(name, ",")
 			if err := b.start(id); err != nil {
 				t.Fatal(err)
 			}
@@ -492,7 +555,7 @@ func TestMysteryAndCaseFile(t *testing.T) {
 	if s := state(); !strings.Contains(s, `"id":"mystery"`) || strings.Contains(s, "where-is-my-money") {
 		t.Errorf("the name shows: %s", s)
 	}
-	if err := b.keep(func(*record) {}); err == nil {
+	if err := b.keep(func(*record, string) {}); err == nil {
 		t.Error("kept notes on a drill that isn't solved")
 	}
 	if b.call("Never") == nil || b.call(callWeek) != nil || b.call(callNow) != nil || b.urgency != callWeek {
@@ -510,16 +573,30 @@ func TestMysteryAndCaseFile(t *testing.T) {
 	if s := state(); !strings.Contains(s, "where-is-my-money") {
 		t.Errorf("still a mystery after it was solved: %s", s)
 	}
-	if err := b.keep(func(done *record) { done.Update = "Your money is back.\nSorry." }); err != nil {
-		t.Fatal(err)
+	note := func(path, text string) {
+		t.Helper()
+		r := httptest.NewRequest("POST", "http://127.0.0.1"+path, strings.NewReader(url.Values{"text": {text}}.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Host = "127.0.0.1:8090"
+		w := httptest.NewRecorder()
+		b.Handler().ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatal(path, w.Code, w.Body)
+		}
 	}
-	if err := b.keep(func(done *record) { done.Change = "Why: a test" }); err != nil {
-		t.Fatal(err)
+	note("/api/update", "Your money is back.\nSorry.")
+	first := b.run.fill(b.drill.complaint)
+	b.run.amount += 100 // as if it was played again, with a new amount
+	note("/api/change", "Why: a test")
+	second := b.run.fill(b.drill.complaint)
+	if first == second {
+		t.Fatal("this complaint should name the amount")
 	}
 	b.past["one-sale"] = record{Solved: time.Now(), Update: "It is a question."}
 	w := httptest.NewRecorder()
 	b.caseFile(w, nil)
-	for _, want := range []string{"**In my own words:**\n\n> It is a question.", "**My change record:**\n\n> Why: a test", "> Your money is back.\n> Sorry.", "I called it:** This week. The lab's own answer: Today", dollars(b.run.amount), "PCI DSS 10.2.1"} {
+	for _, want := range []string{"**In my own words:**\n\n> It is a question.", "**Complaint:** " + first, "**The complaint that this is about:** " + second + "\n\n**My change record:**\n\n> Why: a test",
+		"**The update I wrote:**\n\n> Your money is back.\n> Sorry.", "I called it:** This week. The lab's own answer: Today", "PCI DSS 10.2.1"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("the case file lacks %q", want)
 		}

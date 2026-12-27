@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -138,6 +140,37 @@ func TestOneSaleIDCannotChargeTwoBanks(t *testing.T) {
 	}
 	if ours, theirs := l.bank.Ledger.Balance(goodCard), harbour.Ledger.Balance(bankCard); ours != opening-10_00 || theirs != opening {
 		t.Errorf("balances %d and %d, want only the first bank charged", ours, theirs)
+	}
+}
+
+// The payment company and the switch both restart. Only the file of used sale IDs
+// still knows that the first bank has had this one.
+func TestOneSaleIDCannotChargeTwoBanksAfterEverythingRestarts(t *testing.T) {
+	l := start(t)
+	ourBank := l.bankAddr
+	l.used = filepath.Join(t.TempDir(), "data", "used-sales.json")
+	harbour, _ := l.throughSwitch(t)
+	id := pos.NewSaleID()
+	first := l.pay(t, id, goodCard, 10_00)
+	wantStatus(t, first, pos.Approved)
+
+	l.newSwitch(t, ourBank, harbour) // and a new payment company
+	if r, err := l.checkout.Pay(t.Context(), id, l.insert(t, bankCard), pin, 10_00); err == nil {
+		t.Errorf("the second card got %+v", r)
+	}
+	if ours, theirs := l.bank.Ledger.Balance(goodCard), harbour.Ledger.Balance(bankCard); ours != opening-10_00 || theirs != opening {
+		t.Errorf("balances %d and %d, want only the first bank charged", ours, theirs)
+	}
+	if again := l.pay(t, id, goodCard, 10_00); again != first {
+		t.Errorf("the first card's repeat = %+v, want %+v", again, first)
+	}
+	l.wantBalance(t, opening-10_00)
+	text, err := os.ReadFile(l.used)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(text), id) || strings.Contains(string(text), goodCard) || strings.Contains(string(text), goodCard[12:]+`"`) {
+		t.Errorf("the file should have the sale ID and no card number: %s", text)
 	}
 }
 

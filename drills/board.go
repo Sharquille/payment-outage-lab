@@ -54,6 +54,10 @@ type record struct {
 	Update    string `json:"update,omitempty"` // what the learner wrote to the person who complained
 	Change    string `json:"change,omitempty"` // the learner's record of the repair
 	Alarm     string `json:"alarm,omitempty"`  // a filter that caught everything
+
+	// The amounts in a complaint are new every time, so each text keeps its own.
+	UpdateOn string `json:"update_on,omitempty"`
+	ChangeOn string `json:"change_on,omitempty"`
 }
 
 // New prepares a board. It works in root/drill-lab, which every drill empties.
@@ -249,17 +253,16 @@ func (b *Board) call(level string) error {
 
 const maxUpdate = 2000
 
-// keep adds to the record of the drill that was just solved.
-func (b *Board) keep(change func(*record)) error {
+// keep adds to the record of the drill that was just solved. It passes on the
+// complaint, as it was this time.
+func (b *Board) keep(change func(done *record, complaint string)) error {
 	b.view.Lock()
 	defer b.view.Unlock()
 	if b.drill == nil || !b.solved {
 		return errors.New("solve the drill first")
 	}
 	done := b.past[b.drill.id]
-	change(&done)
-	// The amounts are new every time, and the text is about these.
-	done.Complaint = b.run.fill(b.drill.complaint)
+	change(&done, b.run.fill(b.drill.complaint))
 	return b.remember(done)
 }
 
@@ -272,7 +275,7 @@ func (b *Board) tryAlarm(r *http.Request, filter string) (s score, err error) {
 		if s, err = b.run.try(r.Context(), goals[b.drill.id].Alarm, filter); err != nil || !s.perfect() {
 			return err
 		}
-		return b.keep(func(done *record) { done.Alarm = strings.TrimSpace(filter) })
+		return b.keep(func(done *record, _ string) { done.Alarm = strings.TrimSpace(filter) })
 	})
 	return s, err
 }

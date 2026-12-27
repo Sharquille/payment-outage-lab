@@ -43,13 +43,15 @@ table ip lab {
 		iifname { "eth0", "eth1" } ip saddr . ip daddr { 203.0.113.5 . 203.0.113.6, 198.51.100.5 . 198.51.100.6 } jump ROUTES
 		counter drop
 	}
-	# The router itself only talks to the providers about routes.
+	# The router itself only talks to the providers about routes. It may also tell
+	# a sender that its packet is too big, or that packet is lost in silence.
 	chain FROM-ROUTER {
 		type filter hook output priority filter; policy accept;
 		oifname { "eth0", "eth1" } jump TO-PROVIDER
 	}
 	chain TO-PROVIDER {
 		ip saddr . ip daddr { 203.0.113.6 . 203.0.113.5, 198.51.100.6 . 198.51.100.5 } jump ROUTES
+		icmp code frag-needed counter accept
 		counter drop
 	}
 	chain ROUTES {

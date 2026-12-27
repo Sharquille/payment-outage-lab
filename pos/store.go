@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"payment-outage-lab/safefile"
@@ -21,6 +20,10 @@ const (
 	ToCancel = "to cancel" // must be cancelled
 	ToSend   = "to send"   // approved by the card, not yet sent to the bank
 	NotPaid  = "not paid"  // the bank turned down a saved sale: the store lost this money
+	// Stuck is a saved sale that the payment company can't open, because its key
+	// has changed. It counts as lost, and is still sent again in case the key
+	// comes back.
+	Stuck = "stuck"
 )
 
 // historySize is how many finished sales a checkout remembers.
@@ -68,12 +71,8 @@ func OpenStore(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	lock, err := safefile.Lock(filepath.Join(dir, "lock"))
 	if err != nil {
-		return nil, err
-	}
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		lock.Close()
 		return nil, fmt.Errorf("another checkout is using %s: %w", dir, err)
 	}
 	s := &Store{dir: dir, lock: lock, keep: historySize, entries: map[string]Entry{}}

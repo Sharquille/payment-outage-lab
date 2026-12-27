@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -50,6 +51,8 @@ type lab struct {
 	checkout *pos.Client
 	cards    map[string]chip.Card
 	dir      string
+	used     string // the payment company's file of used sale IDs, if it has one
+	release  func() error
 	logs     *lockedBuffer
 }
 
@@ -213,13 +216,23 @@ func (l *lab) startGateway(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if l.used != "" {
+		if l.release != nil {
+			l.release()
+		}
+		if err := g.Remember(l.used); err != nil {
+			t.Fatal(err)
+		}
+		l.release = g.Close
+	}
 	g.Acquirer = "400001" // only a switch looks at it
 	l.gateway = httptest.NewTLSServer(g.Handler())
 	l.gateway.Client().Timeout = 2 * time.Second
 	t.Cleanup(l.gateway.Close)
 }
 
-// restartGateway brings the payment company back with an empty memory.
+// restartGateway brings the payment company back. It only knows what is in its
+// file of used sale IDs.
 func (l *lab) restartGateway(t *testing.T) {
 	t.Helper()
 	l.gateway.Close()
@@ -354,6 +367,42 @@ func TestReusedIDWithAnotherCardIsRejected(t *testing.T) {
 	l.wantBalance(t, opening-2000)
 }
 
+// A sale whose ID can't be written down isn't sent, so the store may still sell
+// offline.
+func TestFullDiskAtThePaymentCompanyChargesNobody(t *testing.T) {
+	t.Parallel()
+	l := start(t)
+	l.used = filepath.Join(t.TempDir(), "data", "used-sales.json")
+	l.restartGateway(t)
+	if err := os.RemoveAll(filepath.Dir(l.used)); err != nil {
+		t.Fatal(err)
+	}
+	id := pos.NewSaleID()
+	wantStatus(t, l.pay(t, id, goodCard, 20_00), pos.Saved)
+	l.wantBalance(t, opening)
+	if err := os.Mkdir(filepath.Dir(l.used), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	l.wantDone(t, id+" approved")
+	l.wantBalance(t, opening-20_00)
+}
+
+func TestOnePaymentCompanyPerFile(t *testing.T) {
+	t.Parallel()
+	l := start(t)
+	l.used = filepath.Join(t.TempDir(), "used-sales.json")
+	l.restartGateway(t)
+	line := gateway.OpenBankLine(l.bankAddr, timing, l.logger("other gateway"))
+	t.Cleanup(line.Close)
+	other, err := gateway.New(l.keys, line, l.logger("other gateway"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other.Remember(l.used) == nil {
+		t.Error("two payment companies use the same file")
+	}
+}
+
 func TestCardNumberInTheWrongPlaceStaysOutOfLogs(t *testing.T) {
 	t.Parallel()
 	l := start(t)
@@ -363,7 +412,7 @@ func TestCardNumberInTheWrongPlaceStaysOutOfLogs(t *testing.T) {
 		t.Fatal(err)
 	}
 	resp.Body.Close()
-	if logs := l.logs.String(); resp.StatusCode != http.StatusBadRequest || !strings.Contains(logs, "can't be opened") || strings.Contains(logs, goodCard) {
+	if logs := l.logs.String(); resp.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(logs, "can't be opened") || strings.Contains(logs, goodCard) {
 		t.Errorf("answer %s, and the logs say:\n%s", resp.Status, logs)
 	}
 }

@@ -47,18 +47,18 @@ func (b *Board) Handler() http.Handler {
 	mux.HandleFunc("POST /api/urgent", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, b.call(r.FormValue("level")))
 	})
-	write := func(into func(*record, string)) http.HandlerFunc {
+	write := func(into func(done *record, text, complaint string)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			text := strings.TrimSpace(r.FormValue("text"))
 			if len(text) > maxUpdate {
 				reply(w, nil, fmt.Errorf("keep it under %d characters", maxUpdate))
 				return
 			}
-			reply(w, nil, b.keep(func(done *record) { into(done, text) }))
+			reply(w, nil, b.keep(func(done *record, complaint string) { into(done, text, complaint) }))
 		}
 	}
-	mux.HandleFunc("POST /api/update", write(func(done *record, text string) { done.Update = text }))
-	mux.HandleFunc("POST /api/change", write(func(done *record, text string) { done.Change = text }))
+	mux.HandleFunc("POST /api/update", write(func(done *record, text, complaint string) { done.Update, done.UpdateOn = text, complaint }))
+	mux.HandleFunc("POST /api/change", write(func(done *record, text, complaint string) { done.Change, done.ChangeOn = text, complaint }))
 	mux.HandleFunc("POST /api/alarm", func(w http.ResponseWriter, r *http.Request) {
 		s, err := b.tryAlarm(r, r.FormValue("filter"))
 		reply(w, s, err)

@@ -47,8 +47,8 @@ The first start builds the machines, which takes a few minutes and needs the int
 For the small lab in Docker, which is one machine:
 
 ```sh
-docker build --target desk -t payment-lab-desk:0.6.3 .
-docker run --rm --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.3
+docker build --target desk -t payment-lab-desk:0.6.4 .
+docker run --rm --name payment-lab -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.4
 ```
 
 Then open `http://127.0.0.1:8090`. Download the packets from the page to read them in Wireshark. `--rm` throws your progress away when you stop the lab, so download your case file first. For a terminal inside the lab, where you change its settings:
@@ -284,15 +284,14 @@ Run the tests with `go test -race ./...`.
 
 ## Limits
 
-- The bank and payment company keep their records in memory, so a restart clears them. If the bank restarts, balances go back to the start.
+- The bank keeps its records in memory, so a restart clears them, and balances go back to the start. After a restart, the payment company still knows which sale IDs were used, but not what the bank answered.
 - Unless you switch them on, the payment company doesn't check which store is calling, and its link to the bank isn't encrypted. `gateway -store-ca` and `gateway -bank-ca` do that, and the security drills use them.
-- One sale ID can't charge two cards, as long as the payment company or the switch remembers it. If both restart, only the bank that had the first sale does.
 - The switch keeps its report in memory, and it only shows what the banks would owe each other. It doesn't settle anything. Its report page has no sign-in. On your computer only you can open it, and in EVE-NG only the desk's own network can.
 - The way auth numbers, routes and settings are made here is simpler than in a real card network.
 - Real payment companies keep PIN keys inside a sealed hardware box (an HSM), and real PIN pads and cards protect their own keys. Here they are ordinary files made by `labcert`.
 - The practice till stands in for a real PIN pad. The PIN goes from the browser to the checkout unlocked, and in EVE-NG that is over the desk's own network. The till has no sign-in either.
 - The card's signature and offline limits are simplified. A real card also checks that an approval came from its bank.
-- `labcert` replaces every key. Sales saved before that can't be sent afterwards. They stay on the waiting list and count towards its limit.
+- `labcert` replaces every key. Sales saved before that can't be sent afterwards. The till counts them as lost, so they don't stop it from selling offline, and it keeps trying in case the old key comes back.
 - A real server has no shell and no packet recorder. The machines here have both, so that you can look around.
 - Nobody has measured yet how much people learn from it.
 - This is a learning project. It isn't certified against PCI DSS or any other payment standard.

@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -54,12 +56,52 @@ var linuxHints = map[string]map[int]string{
 // guestRuleLeft reports whether the shop's router still lets the till's page
 // answer somebody on another network.
 func (m *machines) guestRuleLeft() (bool, error) {
-	router, command := storeEdge, "show ip access-lists FROM-CHECKOUT"
-	if m.docker {
-		router, command = "root@"+storeEdge, "nft list chain ip lab FROM-CHECKOUT"
-	}
-	rules, err := m.on(router, command)
+	rules, err := m.firewall(storeEdge, "FROM-CHECKOUT", "chain ip lab FROM-CHECKOUT")
 	return allowsPage(rules), err
+}
+
+// firewall reads a router's rules: one access list from Cisco, or a part of the
+// nftables rules from Linux.
+func (m *machines) firewall(router, cisco, linux string) (string, error) {
+	if m.docker {
+		return m.on("root@"+router, "nft list "+linux)
+	}
+	return m.on(router, "show ip access-lists "+cisco)
+}
+
+// letsThrough finds a rule that accepts packets.
+var letsThrough = regexp.MustCompile(`\bpermit\b|\baccept\b`)
+
+// These chains on pay-edge don't decide who reaches the payment company.
+var otherChains = []string{"GATEWAY-TO-BANK", "TO-ROUTER", "FROM-ROUTER", "TO-PROVIDER", "ROUTES"}
+
+// The doors that the payment company opens for shops, as Cisco and Linux write
+// them. Answers to an allowed connection may pass too.
+var rightDoors = []*regexp.Regexp{
+	regexp.MustCompile(`permit tcp .*host 10\.70\.1\.10 eq 8443 (log |log-input )?(\(|$)`),
+	regexp.MustCompile(`permit tcp .*host 10\.70\.1\.20 (range 8444 8445|eq 844[45]) (log |log-input )?(\(|$)`),
+	regexp.MustCompile(`ip daddr 10\.70\.1\.10 (.* )?tcp dport 8443 |tcp dport 8443 (.* )?ip daddr 10\.70\.1\.10 `),
+	regexp.MustCompile(`ip daddr 10\.70\.1\.20 (.* )?tcp dport (8444-8445|844[45]|\{ 8444, 8445 \}) `),
+	regexp.MustCompile(`ct state (established|related|established,related) `),
+}
+
+// extraDoor returns the first rule that lets in more than the shops need.
+func extraDoor(rules string) string {
+	chain := ""
+	for line := range strings.Lines(rules) {
+		line = strings.TrimSpace(line) + " "
+		if name, ok := strings.CutPrefix(line, "chain "); ok {
+			chain, _, _ = strings.Cut(name, " ")
+			continue
+		}
+		if !letsThrough.MatchString(line) || slices.Contains(otherChains, chain) {
+			continue
+		}
+		if !slices.ContainsFunc(rightDoors, func(door *regexp.Regexp) bool { return door.MatchString(line) }) {
+			return strings.TrimSpace(line)
+		}
+	}
+	return ""
 }
 
 // allowsPage looks for the till's port in a line that lets packets through. A
@@ -156,10 +198,20 @@ var networkCases = []drill{
 				}
 				return nil
 			})
-			f.OK = err == nil
-			if !f.OK {
+			if err != nil {
 				f.Detail = "The shop is back, but now strangers on the internet can reach more than the payment port."
+				return f
 			}
+			rules, err := r.machines().firewall(payEdge, "CHECKOUT-TO-GATEWAY", "table ip lab")
+			if err != nil {
+				f.Detail = err.Error()
+				return f
+			}
+			if rule := extraDoor(rules); rule != "" {
+				f.Detail = "The shop is back, but this rule seems to let in more than the shops need: " + rule
+				return f
+			}
+			f.OK = true
 			return f
 		},
 	},
