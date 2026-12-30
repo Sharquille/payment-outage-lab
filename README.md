@@ -51,14 +51,16 @@ Every machine in Docker and EVE-NG has a memory limit, so a mistake in one can't
 
 ## Set it up
 
-Get the project first. Download it with the green Code button on this page, or type:
+Get the project first, in one of these two ways:
 
-```sh
-git clone https://github.com/Sharquille/payment-outage-lab.git
-cd payment-outage-lab
-```
+- **Download it.** Press the green Code button at the top of this page, then Download ZIP. Open the ZIP, and rename the folder that comes out of it from `payment-outage-lab-main` to `payment-outage-lab`. The steps below use that name.
+- **Use Git.** Open a terminal and type:
 
-Every command below is for the project's folder, unless it says otherwise. To get there later, type `cd` and a space, drag the folder into the terminal, and press Enter.
+  ```sh
+  git clone https://github.com/Sharquille/payment-outage-lab.git
+  ```
+
+Every command below is for a terminal in the project's folder, unless it says otherwise. To get there, open a terminal, type `cd` and a space, drag the folder into the terminal, and press Enter.
 
 ### Docker, full
 
@@ -186,7 +188,7 @@ This is one machine, and it needs no Cisco image. If your computer can't reach t
 1. Install [Go](https://go.dev/dl/) and [Wireshark](https://www.wireshark.org).
 2. Allow the lab to record packets. You do this once:
    - On a Mac, run **Install ChmodBPF**, which comes in the Wireshark download.
-   - On Linux, install `tcpdump`, `tshark` and `jq`, then type `sudo setcap cap_net_raw+ep "$(command -v tcpdump)"`.
+   - On Linux, install `tcpdump`, `tshark` and `jq`, then type `sudo setcap cap_net_raw+ep "$(command -v tcpdump)"`. From then on, everyone who uses this computer can record its network traffic, also outside the lab. If you share the computer, choose Docker instead. You can [undo it](#undo-the-linux-permission) at any time.
 3. Start the lab. The first start takes a minute:
 
    ```sh
@@ -270,6 +272,16 @@ For an EVE-NG server, type `scripts/clean.sh <server>`. It keeps every image tha
 
 Three images come from others: `golang`, `alpine` and `frr`. Your own projects may use them too, so the script shows them and leaves them alone.
 
+### Undo the Linux permission
+
+This is only for Linux without Docker. It takes back the permission to record packets that you gave `tcpdump` in step 2 of [Your computer](#your-computer). In a terminal, type:
+
+```sh
+sudo setcap -r "$(command -v tcpdump)"
+```
+
+To check it, type `getcap "$(command -v tcpdump)"`. It prints nothing when the permission is gone.
+
 ## If it doesn't start
 
 | What you see | What to do |
@@ -319,6 +331,7 @@ These links are this project's own reading. None of those organisations made or 
 | Use the lab, and understand how a payment works | [The user manual](docs/user-manual.pdf) |
 | See the network: addresses, firewall rules, Cisco and Linux routers, test results | [The network lab](network/README.md) |
 | See how it is built, run one part on its own, or know its limits | [How it is built](docs/how-it-is-built.md) |
+| Report a security problem | [Report a security problem](SECURITY.md) |
 
 ## Credits
 

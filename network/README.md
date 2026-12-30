@@ -54,7 +54,7 @@ Docker runs the same machines, cables and addresses, and all 29 lessons and case
 
 The page shows the right commands and hints for the routers you have. Cisco is what many job adverts ask for. FRR and nftables are what many cloud and data centre networks run, so neither is second best.
 
-Docker's networks play the part of the switches and cables. Only the desk can be reached from outside them, and only from your own computer, on ports 8090, 8080 and 8092. The desk is also the only machine with a way out to the internet, and the lab doesn't use it. The routers and providers get more rights than a normal container (`SYS_ADMIN`), because FRR doesn't start without them, and the script changes two network settings from a short-lived privileged container. Run it on a computer you use for practice, not on a server that does real work.
+Docker's networks play the part of the switches and cables. Only the desk can be reached from outside them, and only from your own computer, on ports 8090, 8080 and 8092. The desk is also the only machine with a way out to the internet, and the lab doesn't use it. The routers and providers get more rights than a normal container (`SYS_ADMIN`), because FRR doesn't start without them. The other machines can only change their own network (`NET_ADMIN`). Run it on a computer you use for practice, not on a server that does real work.
 
 This has been tested with Docker 29 on Linux. It should also work with Docker Desktop on a Mac, or on Windows inside WSL, but nobody has tried that yet. The case "Back, but slow" needs a part of Linux called `sch_netem`, which some of those systems leave out.
 
