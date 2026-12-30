@@ -173,13 +173,13 @@ The drills can also open a recording with the checkout's keys, which lets Wiresh
 | `tests` | Sales run through all three parts over real connections |
 | `network` | [The network lab](../network/README.md): router settings, addresses, test results and recordings |
 | `desk` | The support desk's screen in EVE-NG |
-| `docs` | [The user manual](user-manual.pdf), its source and its pictures, this page, and the videos |
+| `docs` | [The user manual](user-manual.pdf), its source and its pictures, the set-up pages, this page, and the videos |
 
 Run the tests with `go test -race ./...`.
 
 ## What it uses
 
-The [project page](../README.md#how-big-a-computer-you-need) says how big a computer each set-up needs. These are the numbers behind it, from 27 December 2026. "Most" is the highest while all 28 lessons and cases were solved.
+[Help with the set-up](help.md#how-big-a-computer-you-need) says how big a computer each set-up needs. These are the numbers behind it, from 27 December 2026. "Most" is the highest while all 28 lessons and cases were solved.
 
 | Machine | Between cases | Most | Limit |
 |---|---|---|---|

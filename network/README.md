@@ -58,7 +58,7 @@ Docker's networks play the part of the switches and cables. Only the desk can be
 
 This has been tested with Docker 29 on Linux. It should also work with Docker Desktop on a Mac, or on Windows inside WSL, but nobody has tried that yet. The case "Back, but slow" needs a part of Linux called `sch_netem`, which some of those systems leave out.
 
-`scripts/docker.sh stop` stops the lab and keeps your record. `scripts/docker.sh remove` deletes the machines, and your record with them. The images stay until you [clean up](../README.md#clean-up-what-is-left).
+`scripts/docker.sh stop` stops the lab and keeps your record. `scripts/docker.sh remove` deletes the machines, and your record with them. The images stay until you [clean up](../docs/help.md#remove-the-lab).
 
 ## Work at the desk
 
@@ -85,7 +85,7 @@ You can leave the machines in EVE-NG and use the lab in your own browser. From t
 scripts/eve.sh <server>
 ```
 
-`<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. If you leave it out, it is `eve-ng`. The project page shows how to [give your server a name](../README.md#give-your-eve-ng-server-a-name).
+`<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. If you leave it out, it is `eve-ng`. Here is how to [give your server a name](../docs/eve-ng.md#give-your-server-a-name).
 
 The page, the till and the switch report open at `127.0.0.1`, and only for your computer. To change settings and reach the routers, press Terminal on the page. The window opens on your Mac, and what you type goes to `desk`. On Linux, the page shows the command for it.
 
