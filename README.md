@@ -41,8 +41,9 @@ Not sure which one to choose? Use Docker.
 | Where you run it | What you get |
 |---|---|
 | **Docker**, with the steps below | All 6 lessons and 23 cases |
-| [**EVE-NG Pro**](docs/eve-ng.md) | The same, with a map and real Cisco routers. You need your own Cisco image |
 | [**The small lab**](docs/small-lab.md), with or without Docker | 6 lessons and 17 cases on one machine, without the routers |
+
+**A small limitation of Docker:** its two routers run Linux, not Cisco's own software, and there is no map to click on. If you have EVE-NG Pro and your own Cisco image, [you can have both](docs/eve-ng.md). You don't need them to do the lab: every lesson, case and check is there in Docker too, and the page gives you the commands for the routers you have.
 
 ### With Docker
 

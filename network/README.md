@@ -1,6 +1,6 @@
 # The network lab
 
-Twelve machines, in EVE-NG Pro or in [Docker](#in-docker-without-eve-ng): a shop, two internet providers, a payment company behind a firewall, a switch, two banks, and your desk.
+Twelve machines: a shop, two internet providers, a payment company behind a firewall, a switch, two banks, and your desk. They run in Docker. If you have EVE-NG Pro, you can also have [Cisco's own routers and a live map](#docker-or-eve-ng).
 
 ```mermaid
 flowchart LR
@@ -38,21 +38,22 @@ flowchart LR
 
 ## Set it up
 
-The [project page](../README.md#set-it-up) has the steps, for EVE-NG and for Docker. This page explains the network itself, and how the two differ.
+The [project page](../README.md#set-it-up) has the steps for Docker, and [another page](../docs/eve-ng.md) has those for EVE-NG. This page explains the network itself, and how the two differ.
 
-## In Docker, without EVE-NG
+## Docker or EVE-NG
 
-Docker runs the same machines, cables and addresses, and all 29 lessons and cases. The two routers are the difference:
+Docker runs the same machines, cables and addresses, and all 29 lessons and cases. The routers and the map are the difference:
 
 | | EVE-NG | Docker |
 |---|---|---|
 | The routers | Cisco CSR1000v, from your own image | Linux |
 | Routes | Cisco's commands | [FRR](https://frrouting.org), which takes nearly the same commands: `ssh store-edge` |
 | Firewall rules | Access lists and a zone firewall | nftables, the firewall inside Linux: `ssh root@store-edge` |
+| The map | Live: click a machine to type on it, or watch one cable | The drawing on this page. `ssh` takes you to each machine, and the page has the recordings |
 | Ready after | About two minutes | About ten seconds |
 | Your screen | The desk's own, with Wireshark on it | Your own browser, and Wireshark on your own computer. Download the packets from the page, then type `scripts/wireshark.sh` |
 
-The page shows the right commands and hints for the routers you have. Cisco is what many job adverts ask for. FRR and nftables are what many cloud and data centre networks run, so neither is second best.
+The page shows the right commands and hints for the routers you have. Cisco is what many job adverts ask for. FRR and nftables are what many cloud and data centre networks run, so neither is second best. Without EVE-NG you miss Cisco's own commands and the live map, but no lesson and no case.
 
 Docker's networks play the part of the switches and cables. Only the desk can be reached from outside them, and only from your own computer, on ports 8090, 8080 and 8092. The desk is also the only machine with a way out to the internet, and the lab doesn't use it. The routers and providers get more rights than a normal container (`SYS_ADMIN`), because FRR doesn't start without them. The other machines can only change their own network (`NET_ADMIN`). Run it on a computer you use for practice, not on a server that does real work.
 

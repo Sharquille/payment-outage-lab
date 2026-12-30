@@ -5,8 +5,6 @@ The small lab runs on one machine. It has all 6 lessons and 17 of the 23 cases. 
 - [With Docker](#with-docker), on any computer that runs Docker
 - [Without Docker](#without-docker), on a Mac or Linux
 
-You can also run the small lab [in EVE-NG](eve-ng.md#the-small-lab).
-
 First get the project. On the [project page](../README.md), press the green **Code** button, then **Download ZIP**, and open the ZIP. Then open a terminal, type `cd` and a space, drag the project's folder into the terminal, and press Enter. All commands below are for that folder.
 
 ## With Docker
