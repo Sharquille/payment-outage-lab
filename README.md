@@ -12,7 +12,9 @@ You can start without knowing any of the three. Everything is made up: the cards
 
 *The start of a case, sped up. The [full video](docs/videos/case.mp4) takes about a minute, and it doesn't give the answer away.*
 
-Want to try it right away? [Set it up](#set-it-up), then [do your first lesson](#do-your-first-lesson).
+Just looking? You can tap a test card and cut the line on [the lab's website](https://payments.lexlabs.org), without installing anything.
+
+Want to run the lab itself? [Set it up](#set-it-up), then [do your first lesson](#do-your-first-lesson).
 
 ## What you'll do
 
