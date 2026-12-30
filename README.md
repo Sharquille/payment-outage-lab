@@ -19,6 +19,7 @@ A case begins. This preview is sped up. The [full video](docs/videos/case.mp4) t
 - [If it doesn't start](#if-it-doesnt-start)
 - [What is in the lab](#what-is-in-the-lab)
 - [Read more](#read-more)
+- [Credits](#credits)
 
 ## Choose where to run it
 
@@ -318,6 +319,14 @@ These links are this project's own reading. None of those organisations made or 
 | Use the lab, and understand how a payment works | [The user manual](docs/user-manual.pdf) |
 | See the network: addresses, firewall rules, Cisco and Linux routers, test results | [The network lab](network/README.md) |
 | See how it is built, run one part on its own, or know its limits | [How it is built](docs/how-it-is-built.md) |
+
+## Credits
+
+Built by Sharquille Andrew, with these AI models:
+
+- Claude Opus 5.6 (Anthropic)
+- GPT-6.2 Sol, GPT-6.3 Astra and GPT-5.6 Luna (OpenAI)
+- Kimi K3 (Moonshot AI) and DeepSeek V4.1 Flash (DeepSeek), through OpenCode
 
 ## Licence
 
