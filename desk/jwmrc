@@ -28,25 +28,25 @@
 		<Font>DejaVu Sans-10:bold</Font>
 		<Width>4</Width>
 		<Height>24</Height>
-		<Foreground>#374151</Foreground>
-		<Background>#E5E7EB</Background>
-		<Outline>#9CA3AF</Outline>
-		<Active><Foreground>#FFFFFF</Foreground><Background>#1F4E79</Background><Outline>#163A5A</Outline></Active>
+		<Foreground>#2C2721</Foreground>
+		<Background>#F1EBDF</Background>
+		<Outline>#958B7D</Outline>
+		<Active><Foreground>#FFFFFF</Foreground><Background>#4A5A3E</Background><Outline>#39472F</Outline></Active>
 	</WindowStyle>
 	<TrayStyle>
 		<Font>DejaVu Sans-10</Font>
-		<Foreground>#111827</Foreground>
-		<Background>#E5E7EB</Background>
-		<Outline>#9CA3AF</Outline>
-		<Active><Foreground>#FFFFFF</Foreground><Background>#1F4E79</Background></Active>
+		<Foreground>#2C2721</Foreground>
+		<Background>#F1EBDF</Background>
+		<Outline>#958B7D</Outline>
+		<Active><Foreground>#FFFFFF</Foreground><Background>#4A5A3E</Background></Active>
 	</TrayStyle>
 	<MenuStyle>
 		<Font>DejaVu Sans-10</Font>
-		<Foreground>#111827</Foreground>
+		<Foreground>#2C2721</Foreground>
 		<Background>#FFFFFF</Background>
-		<Active><Foreground>#FFFFFF</Foreground><Background>#1F4E79</Background></Active>
+		<Active><Foreground>#FFFFFF</Foreground><Background>#4A5A3E</Background></Active>
 	</MenuStyle>
-	<Desktops width="1" height="1"><Background type="solid">#33526E</Background></Desktops>
+	<Desktops width="1" height="1"><Background type="solid">#5F7052</Background></Desktops>
 	<FocusModel>click</FocusModel>
 	<MoveMode>opaque</MoveMode>
 	<ResizeMode>opaque</ResizeMode>

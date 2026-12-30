@@ -6,14 +6,17 @@
 <meta charset="utf-8">
 <title>Payment outage lab: user manual</title>
 <style>
-:root { --ground: #f6c445; --pale: #fdf0c8; --ink: #1d1b16; --soft: #5d594e; --line: #d8d5cc; --good: #0b6b3a; --bad: #b3261e; --link: #0b4fb3; }
-@page { size: Letter; margin: 19mm 19mm 20mm; @bottom-left { content: "Payment outage lab: user manual"; font: 8.5pt "Avenir Next", "Segoe UI", sans-serif; color: #5d594e; } @bottom-right { content: counter(page); font: 8.5pt "Avenir Next", "Segoe UI", sans-serif; color: #5d594e; } }
+@font-face { font-family: Newsreader; font-weight: 200 800; src: url(../look/files/newsreader.woff2) format("woff2"); }
+@font-face { font-family: Karla; font-weight: 200 800; src: url(../look/files/karla.woff2) format("woff2"); }
+:root { --sage: #5f7052; --pale: #edf0e6; --ink: #2c2721; --strong: #1f1b16; --soft: #6f675c; --line: #e0d8c9; --good: #4a5a3e; --bad: #8f3b30; --link: #4a5a3e; }
+@page { size: Letter; margin: 19mm 19mm 20mm; @bottom-left { content: "Payment outage lab: user manual"; font: 8.5pt Karla, "Segoe UI", sans-serif; color: #6f675c; } @bottom-right { content: counter(page); font: 8.5pt Karla, "Segoe UI", sans-serif; color: #6f675c; } }
 @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
 * { box-sizing: border-box; }
-body { margin: 0; color: var(--ink); font: 10.5pt/1.52 "Avenir Next", "Segoe UI", "Liberation Sans", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; color: var(--ink); font: 10.4pt/1.49 Karla, "Segoe UI", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 @media screen { body { max-width: 178mm; margin: 0 auto; padding: 0 16px; } }
-h1, h2, h3 { line-height: 1.2; break-after: avoid; }
-h2 { font-size: 20pt; margin: 0 0 9pt; padding-top: 3pt; border-top: 5pt solid var(--ground); }
+h1, h2, h3 { line-height: 1.2; break-after: avoid; color: var(--strong); }
+h1, h2 { font-family: Newsreader, Georgia, serif; font-weight: 500; letter-spacing: -.015em; }
+h2 { font-size: 22pt; margin: 0 0 9pt; padding-top: 5pt; border-top: 2pt solid var(--sage); }
 h3 { font-size: 13pt; margin: 17pt 0 5pt; }
 section { break-before: page; }
 section.flow { break-before: auto; margin-top: 24pt; }
@@ -24,8 +27,8 @@ p { margin: 0 0 7pt; orphans: 3; widows: 3; }
 ul, ol { margin: 0 0 8pt; padding-left: 17pt; }
 li { margin-bottom: 4pt; break-inside: avoid; }
 a { color: var(--link); text-decoration: none; }
-code { font: 9pt/1.45 ui-monospace, Menlo, Consolas, monospace; background: #f1efe8; padding: 1pt 3.5pt; border-radius: 3pt; overflow-wrap: anywhere; }
-pre { margin: 5pt 0 9pt; padding: 8pt 11pt; background: #f1efe8; border-radius: 6pt; font: 9pt/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+code { font: 9pt/1.45 ui-monospace, Menlo, Consolas, monospace; background: #f1ebdf; padding: 1pt 3.5pt; border-radius: 3pt; overflow-wrap: anywhere; }
+pre { margin: 5pt 0 9pt; padding: 8pt 11pt; background: #f1ebdf; border-radius: 6pt; font: 9pt/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
 .whole { white-space: nowrap; }
 pre code { padding: 0; background: none; font: inherit; }
 table { width: 100%; border-collapse: collapse; margin: 5pt 0 11pt; font-size: 9.7pt; line-height: 1.42; }
@@ -47,25 +50,27 @@ figcaption { font-size: 9pt; color: var(--soft); margin-top: 5pt; }
 .fields code, .fields td:first-child { white-space: nowrap; }
 .snug td { padding-top: 2.6pt; padding-bottom: 2.6pt; }
 .snug .two figure { margin: 0; }
-.box { display: inline-block; width: 9pt; height: 9pt; border: 1.2pt solid #8b877a; border-radius: 2pt; vertical-align: -1pt; }
-.cover { page: cover; break-before: auto; height: 279.3mm; background: var(--ground); padding: 34mm 24mm 22mm; display: flex; flex-direction: column; }
-.cover h1 { font-size: 43pt; line-height: 1.05; margin: 0 0 12pt; letter-spacing: -.5pt; }
+.box { display: inline-block; width: 9pt; height: 9pt; border: 1.2pt solid #958b7d; border-radius: 2pt; vertical-align: -1pt; }
+.cover { page: cover; break-before: auto; height: 279.3mm; background: #faf7f1; padding: 30mm 24mm 22mm; display: flex; flex-direction: column; }
+.cover .mark { width: 21mm; margin: 0 0 9mm -3.5mm; }
+.cover h1 { font-size: 46pt; line-height: 1.05; margin: 0 0 12pt; }
 .cover .lead { font-size: 16pt; line-height: 1.4; max-width: 128mm; }
-.cover img { width: 100%; border-radius: 9pt; margin-top: 13mm; }
+.cover img:not(.mark) { width: 100%; border: .8pt solid var(--line); border-radius: 9pt; margin-top: 12mm; }
 .cover .foot { margin-top: auto; font-size: 10.5pt; }
 .toc { list-style: none; padding: 0; margin: 0 0 14pt; font-size: 11.5pt; }
 .toc li { margin: 0; border-bottom: .6pt solid var(--line); }
 .toc a { color: var(--ink); display: flex; justify-content: space-between; padding: 5.2pt 0; }
-svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink); }
+svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
 </style>
 </head>
 <body>
 
 <section class="cover">
+  <img class="mark" src="../look/files/mark.svg" alt="">
   <h1>Payment outage lab</h1>
   <p class="lead">User manual. Learn how a card payment works, then find out why it stopped working.</p>
   <img src="images/case.png" alt="The lab's page during a case">
-  <p class="foot">Version 0.6.5, December 2026<br>All cards, banks and money in this lab are made up.</p>
+  <p class="foot">Version 0.6.6, December 2026<br>All cards, banks and money in this lab are made up.</p>
 </section>
 
 <section id="contents">
@@ -125,15 +130,15 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <figure>
     <svg viewBox="0 0 700 196" role="img" aria-label="A sale goes from the checkout to the payment company, the switch and the card's bank. The answer comes back the same way.">
       <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1d1b16"/></marker></defs>
-      <g fill="#fdf0c8" stroke="#1d1b16" stroke-width="1.2">
+      <g fill="#edf0e6" stroke="#1f1b16" stroke-width="1.2">
         <rect x="2" y="52" width="132" height="74" rx="9"/><rect x="190" y="52" width="132" height="74" rx="9"/><rect x="378" y="52" width="132" height="74" rx="9"/><rect x="566" y="52" width="132" height="74" rx="9"/>
       </g>
       <g font-size="14" font-weight="600" text-anchor="middle"><text x="68" y="84">Checkout</text><text x="256" y="84">Payment company</text><text x="444" y="84">Switch</text><text x="632" y="84">The card's bank</text></g>
-      <g font-size="11" text-anchor="middle" fill="#5d594e"><text x="68" y="104">asks for the money</text><text x="256" y="104">carries the question</text><text x="444" y="104">finds the right bank</text><text x="632" y="104">says yes or no</text></g>
-      <g stroke="#1d1b16" stroke-width="1.6" fill="none"><path d="M136 78h50" marker-end="url(#a)"/><path d="M324 78h50" marker-end="url(#a)"/><path d="M512 78h50" marker-end="url(#a)"/><path d="M562 102h-50" marker-end="url(#a)"/><path d="M374 102h-50" marker-end="url(#a)"/><path d="M186 102h-50" marker-end="url(#a)"/></g>
+      <g font-size="11" text-anchor="middle" fill="#6f675c"><text x="68" y="104">asks for the money</text><text x="256" y="104">carries the question</text><text x="444" y="104">finds the right bank</text><text x="632" y="104">says yes or no</text></g>
+      <g stroke="#1f1b16" stroke-width="1.6" fill="none"><path d="M136 78h50" marker-end="url(#a)"/><path d="M324 78h50" marker-end="url(#a)"/><path d="M512 78h50" marker-end="url(#a)"/><path d="M562 102h-50" marker-end="url(#a)"/><path d="M374 102h-50" marker-end="url(#a)"/><path d="M186 102h-50" marker-end="url(#a)"/></g>
       <text x="350" y="28" font-size="12.5" text-anchor="middle">The question: card, amount, sale ID</text>
       <text x="350" y="160" font-size="12.5" text-anchor="middle">The answer: a response code, and an auth number if it is yes</text>
-      <text x="350" y="184" font-size="11" text-anchor="middle" fill="#5d594e">Most cases have no switch. There, the payment company talks to the bank directly.</text>
+      <text x="350" y="184" font-size="11" text-anchor="middle" fill="#6f675c">Most cases have no switch. There, the payment company talks to the bank directly.</text>
     </svg>
   </figure>
   <h3>Five ideas that explain most cases</h3>
@@ -179,7 +184,7 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
   <h2>A tour of the page</h2>
   <p>Everything starts from one page, called Payment drills. Its green button always leads to what comes next, or back to what you were doing. If you would rather choose, click any lesson or case in the list on the left. A green dot marks the ones you have solved.</p>
   <p>Inside a lesson or case, your path is on the left and your tools are on the right. In a narrow window, the tools are below the path.</p>
-  <figure style="width: 76%"><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case. The complaint is in the yellow box, with the three steps below it. One step is open at a time.</figcaption></figure>
+  <figure style="width: 76%"><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case. The complaint is at the top, with the three steps below it. One step is open at a time.</figcaption></figure>
   <p>In the steps and hints, every command has a label that says where you type it. Click a command to copy it, without its label.</p>
   <table>
     <thead><tr><th style="width:25%">Label</th><th>Where you type it</th></tr></thead>
@@ -346,13 +351,13 @@ svg text { font-family: "Avenir Next", "Segoe UI", sans-serif; fill: var(--ink);
       </g>
       <g font-size="21" font-weight="600"><text x="32" y="54">The shop</text><text x="386" y="54">The internet</text><text x="604" y="54">The payment company</text><text x="962" y="54">The banks and switch</text><text x="386" y="514">Your desk</text></g>
       <g stroke="#334155" stroke-width="2.4" fill="none"><path d="M95 130 275 250M95 370 275 250M275 250 465 130M275 250 465 370M465 130 755 250M465 370 755 250M755 250V130M660 130H860M755 250H1010M1010 250 1130 130M1010 250H1130M1010 250 1130 370"/></g>
-      <g fill="#fff" stroke="#1d1b16" stroke-width="2">
-        <rect x="32" y="102" width="126" height="56" rx="9"/><rect x="32" y="342" width="126" height="56" rx="9"/><rect x="212" y="222" width="126" height="56" rx="9" fill="#f6c445"/><rect x="402" y="102" width="126" height="56" rx="9"/><rect x="402" y="342" width="126" height="56" rx="9"/><rect x="692" y="222" width="126" height="56" rx="9" fill="#f6c445"/><rect x="592" y="102" width="156" height="56" rx="9"/><rect x="768" y="102" width="154" height="56" rx="9"/><rect x="1062" y="102" width="136" height="56" rx="9"/><rect x="1062" y="222" width="136" height="56" rx="9"/><rect x="1062" y="342" width="136" height="56" rx="9"/><rect x="402" y="534" width="126" height="56" rx="9"/>
+      <g fill="#fff" stroke="#1f1b16" stroke-width="2">
+        <rect x="32" y="102" width="126" height="56" rx="9"/><rect x="32" y="342" width="126" height="56" rx="9"/><rect x="212" y="222" width="126" height="56" rx="9" fill="#cfd8c2"/><rect x="402" y="102" width="126" height="56" rx="9"/><rect x="402" y="342" width="126" height="56" rx="9"/><rect x="692" y="222" width="126" height="56" rx="9" fill="#cfd8c2"/><rect x="592" y="102" width="156" height="56" rx="9"/><rect x="768" y="102" width="154" height="56" rx="9"/><rect x="1062" y="102" width="136" height="56" rx="9"/><rect x="1062" y="222" width="136" height="56" rx="9"/><rect x="1062" y="342" width="136" height="56" rx="9"/><rect x="402" y="534" width="126" height="56" rx="9"/>
       </g>
       <g font-size="17" text-anchor="middle"><text x="95" y="136">checkout</text><text x="95" y="376">guest-wifi</text><text x="275" y="256">store-edge</text><text x="465" y="136">provider-a</text><text x="465" y="376">provider-b</text><text x="755" y="256">pay-edge</text><text x="670" y="136">payment-company</text><text x="845" y="136">settings-server</text><text x="1130" y="136">bank</text><text x="1130" y="256">switch</text><text x="1130" y="376">harbour-bank</text><text x="465" y="568">desk</text></g>
-      <g font-size="15" fill="#5d594e"><text x="465" y="180" text-anchor="middle">main line</text><text x="465" y="420" text-anchor="middle">backup line</text><text x="548" y="558">Start here. It reaches every machine over its own</text><text x="548" y="580">cables, so breaking the shop can't lock you out.</text></g>
+      <g font-size="15" fill="#6f675c"><text x="465" y="180" text-anchor="middle">main line</text><text x="465" y="420" text-anchor="middle">backup line</text><text x="548" y="558">Start here. It reaches every machine over its own</text><text x="548" y="580">cables, so breaking the shop can't lock you out.</text></g>
     </svg>
-    <figcaption>The two yellow boxes are the routers. The other machines are small Linux systems.</figcaption>
+    <figcaption>The two green boxes are the routers. The other machines are small Linux systems.</figcaption>
   </figure>
   <p><code>store-edge</code> stands in the shop, and <code>pay-edge</code> in front of the payment company. In EVE-NG they run Cisco's own software. In Docker they are Linux, with FRR for the routes and nftables for the firewall, as in many cloud networks.</p>
   <h3>Get on a router</h3>

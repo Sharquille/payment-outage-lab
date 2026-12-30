@@ -159,6 +159,7 @@ The drills can also open a recording with the checkout's keys, which lets Wiresh
 | `till` | The practice till, the report, and the web shop's payment page |
 | `gateway` | The payment company |
 | `cardswitch` | The switch and its report |
+| `look` | The typefaces, colours and mark that the lab's own pages share |
 | `bank` | The pretend bank |
 | `cardmsg` | The ISO 8583 messages between the payment company, the switch and the banks |
 | `chip` | The pretend chip card |

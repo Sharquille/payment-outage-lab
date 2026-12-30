@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"payment-outage-lab/chip"
+	"payment-outage-lab/look"
 	"payment-outage-lab/pos"
 	"payment-outage-lab/webguard"
 )
@@ -64,6 +65,7 @@ func (t *Till) Handler() http.Handler {
 		panic(err) // the folder is built in
 	}
 	mux.Handle("GET /", http.FileServerFS(pages))
+	look.Add(mux)
 	mux.HandleFunc("GET /api/status", t.status)
 	mux.HandleFunc("GET /api/sales", t.sales)
 	mux.HandleFunc("POST /api/sales", t.pay)

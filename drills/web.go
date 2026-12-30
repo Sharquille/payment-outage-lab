@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"payment-outage-lab/look"
 )
 
 // Handler serves the board's page. Only listen on this computer: the page
@@ -22,6 +24,7 @@ func (b *Board) Handler() http.Handler {
 		panic(err) // the folder is built in
 	}
 	mux.Handle("GET /", http.FileServerFS(pages))
+	look.Add(mux)
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, _ *http.Request) { reply(w, b.state(), nil) })
 	mux.HandleFunc("POST /api/start", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, b.start(r.FormValue("id")))

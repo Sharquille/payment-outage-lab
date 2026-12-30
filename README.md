@@ -85,13 +85,13 @@ Some of the machines get more rights than Docker normally gives. Run the lab on 
 2. Build the lab. You do this once, and it needs the internet:
 
    ```sh
-   docker build --target desk -t payment-lab-desk:0.6.5 .
+   docker build --target desk -t payment-lab-desk:0.6.6 .
    ```
 
 3. Start it:
 
    ```sh
-   docker run --rm --init --memory 1g --cpus 1 --log-opt max-size=1m --name payment-lab --hostname desk -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.5
+   docker run --rm --init --memory 1g --cpus 1 --log-opt max-size=1m --name payment-lab --hostname desk -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.6
    ```
 
 4. Open `http://127.0.0.1:8090` in your browser.
@@ -130,7 +130,7 @@ If your computer can't reach the server with `ssh eve-ng` yet, [give your server
    ```sh
    cd payment-outage-lab
    for app in bank gateway pos switch settings guest isp desk; do
-     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.5" .
+     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.6" .
    done
    ```
 
@@ -140,7 +140,7 @@ If your computer can't reach the server with `ssh eve-ng` yet, [give your server
    go run ./cmd/labfile
    ```
 
-6. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-6-5.zip` from the project's folder.
+6. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-6-6.zip` from the project's folder.
 7. Open the lab. In the menu on the left, choose More actions, then Start all nodes.
 8. Click `desk` on the map. Its screen has the lab's page, Wireshark and a terminal, so there is nothing else to install.
 
@@ -166,7 +166,7 @@ This is one machine, and it needs no Cisco image. If your computer can't reach t
 
    ```sh
    cd payment-outage-lab
-   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.6.5 .
+   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.6.6 .
    ```
 
 3. On your computer, in the project's folder, make the lab file:
@@ -175,7 +175,7 @@ This is one machine, and it needs no Cisco image. If your computer can't reach t
    go run ./cmd/labfile
    ```
 
-4. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-6-5.zip` from the project's folder.
+4. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-6-6.zip` from the project's folder.
 5. Open the lab, start `desk`, and click it.
 
 **It works when** the page says "0 of 23 solved". Now [do your first lesson](#do-your-first-lesson).
@@ -295,7 +295,7 @@ The six lessons explain how a card payment works. Nothing is broken in them. The
 |---|---|---|
 | Networks and servers | 3 | Finding which part is at fault, reading TCP, proving that it is or isn't the network |
 | Payments | 3 | Response codes, PIN keys, cancels, offline losses |
-| Security | 3 | Finding exposed card data, spotting fraud, encryption, certificates |
+| Security | 4 | Finding exposed card data, spotting fraud, encryption, certificates |
 | Terminal settings | 3 | "Connection refused" that fixes itself, signatures, bad advice |
 | The switch | 3 | Routing by card number, on-us and us-on-them, auth numbers, settlement, who sent a response code |
 | The network (full lab) | 6 | Firewall rules, a backup line that must take over, routes, packet size, guest Wi-Fi, a false route. Each with its price for the shop |
@@ -321,4 +321,4 @@ These links are this project's own reading. None of those organisations made or 
 
 ## Licence
 
-Copyright 2026 Sharquille Andrew. You may use, change and share this project under the [Apache License 2.0](LICENSE). It comes with no guarantee. The Cisco router software isn't part of it.
+Copyright 2026 Sharquille Andrew. You may use, change and share this project under the [Apache License 2.0](LICENSE). It comes with no guarantee. The Cisco router software isn't part of it. The typefaces, Newsreader and Karla, have [a licence of their own](look/files/OFL.txt).

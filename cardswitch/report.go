@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"payment-outage-lab/cardmsg"
+	"payment-outage-lab/look"
 	"payment-outage-lab/webguard"
 )
 
@@ -68,6 +69,7 @@ func (s *Switch) Report() http.Handler {
 		panic(err) // the folder is built in
 	}
 	mux.Handle("GET /", http.FileServerFS(pages))
+	look.Add(mux)
 	mux.HandleFunc("GET /api/journal", func(w http.ResponseWriter, _ *http.Request) {
 		journal := s.entries()
 		banks := map[string]bool{}

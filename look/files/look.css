@@ -1,0 +1,18 @@
+/* What the lab's own pages share. The colours, typefaces and mark are LexLabs'. */
+@font-face { font-family: Newsreader; font-weight: 200 800; font-display: block; src: url(newsreader.woff2) format("woff2"); }
+@font-face { font-family: Karla; font-weight: 200 800; font-display: block; src: url(karla.woff2) format("woff2"); }
+:root {
+  color-scheme: light;
+  --paper: #faf7f1; --card: #fffefb; --ink: #2c2721; --strong: #1f1b16; --soft: #6f675c; --line: #e8e1d4; --edge: #958b7d;
+  --key: #f1ebdf; --press: #e4dccb; --sage: #5f7052; --wash: #edf0e6; --good: #4a5a3e; --bad: #8f3b30; --wait: #7d5316;
+  --sans: Karla, "Segoe UI", "Liberation Sans", system-ui, sans-serif; --serif: Newsreader, Georgia, serif;
+}
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); }
+h1, h2 { color: var(--strong); font-family: var(--serif); font-weight: 500; letter-spacing: -.015em; }
+a { color: var(--good); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--sage); outline-offset: 2px; }
+header { display: flex; align-items: center; gap: 8px 24px; padding: 14px 28px; border-bottom: 1px solid var(--line); }
+h1 { display: flex; align-items: center; gap: 10px; font-size: 26px; line-height: 1.1; white-space: nowrap; }
+h1::before { content: ""; width: 34px; height: 34px; background: url(mark.svg); }
