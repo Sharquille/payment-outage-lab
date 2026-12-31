@@ -407,7 +407,7 @@ type outcome struct {
 	pos.Result
 }
 
-// sell makes one sale at the till, the way a cashier would.
+// sell makes one sale at the card terminal, the way a cashier would.
 func (l *lab) sell(card string, cents int64) (o outcome, err error) {
 	return l.sellWithPIN(card, "1234", cents)
 }
@@ -424,12 +424,12 @@ func (l *lab) sellWithPIN(card, pin string, cents int64) (o outcome, err error) 
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return o, fmt.Errorf("the till answered %s", resp.Status)
+		return o, fmt.Errorf("the card terminal answered %s", resp.Status)
 	}
 	return o, json.NewDecoder(resp.Body).Decode(&o)
 }
 
-// ask reads one of the till's lists.
+// ask reads one of the card terminal's lists.
 func (l *lab) ask(path string, into any) error {
 	client := http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Get(l.till(path))
@@ -485,7 +485,7 @@ func (l *lab) free() error {
 	for service, port := range l.ports.services() {
 		listener, err := net.Listen("tcp", l.at(service))
 		if err != nil {
-			return fmt.Errorf("port %d is already in use. Is scripts/till.sh, or another copy of the drills, still running?", port)
+			return fmt.Errorf("port %d is already in use. Is scripts/card-terminal.sh, or another copy of the drills, still running?", port)
 		}
 		listener.Close()
 	}

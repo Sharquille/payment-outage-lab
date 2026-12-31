@@ -24,18 +24,18 @@ const lessonTrack = "Start here: how a card pays"
 var lessons = []drill{
 	{
 		id: "one-sale", title: "One sale, from tap to yes", track: lessonTrack, level: "Lesson 1", lesson: true, noSales: true, needs: withSwitch,
-		complaint: "You tap a card and the till says Approved. In that second, four companies talked to each other. Make a sale and follow it through all of them.",
+		complaint: "You tap a card and the card terminal says Approved. In that second, four companies talked to each other. Make a sale and follow it through all of them.",
 		questions: []question{
 			{
 				Title:   "Meet the players",
-				Read:    "A card payment is a question: can this card pay this much? The shop asks it at the checkout. The payment company carries it for the shop. The switch reads the card number and finds the right bank. The bank that issued the card knows the customer's money.",
-				More:    "Each of them is a real program, and they are all running now. You see them on the right, under Logs and settings.",
+				Read:    "A card payment is a question: can this card pay this much? The shop asks it with its card terminal. (In this lab, the computer behind the terminal is called the checkout.) The payment company carries it for the shop. The switch, which is the card network's computer, reads the card number and finds the right bank. The bank that issued the card knows the customer's money.",
+				More:    "Each of them is a real program, and they are all running now.",
 				Ask:     "Who decides if the card may pay?",
 				Choices: []string{"The checkout", "The payment company", "The switch", "The card's bank"},
 			},
 			{
 				Title: "Make a sale",
-				Read:  "Now be the shop, and sell something. The till is the shop's card machine.",
+				Read:  "Now be the shop, and sell something. The card terminal is the shop's card machine.",
 				Do: []string{
 					"[[till]]",
 					"Type an amount from $10.00 to $49.99. For $12.50, press 1, 2, 5, 0.",
@@ -49,7 +49,7 @@ var lessons = []drill{
 				Read:  "Every program keeps a log: one line for each thing it did. They all write down the same sale ID, so you can follow one sale through every company.",
 				Do: []string{
 					"[[terminal]]",
-					"Click `../scripts/trace.sh <sale ID> logs/*.log` to copy it. Paste it in the terminal, and press Enter.",
+					"Click `../scripts/trace.sh <sale ID> logs/*.log` to copy it. Paste it in the command line, and press Enter.",
 					"Look at the PART column. It says which program wrote each line. The payment company's program is called gateway.",
 				},
 				Ask: "How many different programs wrote about your sale?",
@@ -66,7 +66,7 @@ var lessons = []drill{
 		},
 		hints: []string{
 			"The checkout, the payment company and the switch only pass the question on. Who can see how much money the customer has?",
-			"The sale ID is 12 letters and digits, at the bottom of the opened sale in the till's report. Use the newest one.",
+			"The sale ID is 12 letters and digits, at the bottom of the opened sale in the sales report. Use the newest one.",
 			"Count the different names under PART. The auth number has 6 digits, in the switch report's own column.",
 		},
 		learned: learned{
@@ -127,7 +127,7 @@ var lessons = []drill{
 			},
 			{
 				Title: "Open one",
-				Read:  "Every piece of information in a message has a numbered field: 2 is the card number, 4 the amount, 37 the sale ID, 41 the terminal. The auth number is field 38.",
+				Read:  "Every piece of information in a message has a numbered field: 2 is the card number, 4 the amount, 37 the sale ID, 41 the card terminal. The auth number is field 38.",
 				Do: []string{
 					"Type `card.amount == \"{amount}\"` in Wireshark. You see the question and its answer.",
 					"Click the answer.",
@@ -137,7 +137,7 @@ var lessons = []drill{
 			},
 			{
 				Title: "Where, and how",
-				Read:  "The question says more than the answer. Field 22 is how the card was read. It starts with 05 for a chip, 07 for contactless, 90 for the stripe, and 01 if somebody typed the number in. The last digit says whether the till can take a PIN.",
+				Read:  "The question says more than the answer. Field 22 is how the card was read. It starts with 05 for a chip, 07 for contactless, 90 for the stripe, and 01 if somebody typed the number in. The last digit says whether the card terminal can take a PIN.",
 				More:  "Fields 42 and 43 are the shop, 18 is the kind of shop, and 55 holds what the chip said, with the amount that the card signed.",
 				Do: []string{
 					"Click the question, 0200, and open Card message.",
@@ -286,7 +286,7 @@ var lessons = []drill{
 			},
 			{
 				Title: "Selling with no line",
-				Read:  "Then the line was down for a few seconds, and the till sold something anyway. The card's chip approved a small sale by itself. The till locked the sale, saved it on its disk, and sent it when the line came back. Saved sales have their own type, 0220.",
+				Read:  "Then the line was down for a few seconds, and the card terminal sold something anyway. The card's chip approved a small sale by itself. The card terminal locked the sale, saved it on its disk, and sent it when the line came back. Saved sales have their own type, 0220.",
 				Do: []string{
 					"[[packets]]",
 					"Type `card.type == \"0220\"`",
@@ -295,15 +295,15 @@ var lessons = []drill{
 			},
 			{
 				Title:   "Who carries the risk?",
-				Read:    "The bank only sees a saved sale later, and it can still say no, for example because the account is empty. By then the customer has left with the goods. That is why the till has limits: $50 for one sale, and $200 for all that are waiting.",
+				Read:    "The bank only sees a saved sale later, and it can still say no, for example because the account is empty. By then the customer has left with the goods. That is why the card terminal has limits: $50 for one sale, and $200 for all that are waiting.",
 				Ask:     "Who loses the money if the bank says no to a saved sale?",
 				Choices: []string{"The shop", "The card's bank", "The customer"},
 			},
 		},
 		hints: []string{
-			"In the till's report, click the {amount} sale to see its steps in order.",
+			"In the sales report, click the {amount} sale to see its steps in order.",
 			"In the bank's log, look for the number after \"refunded\". A 0 means there was nothing to give back.",
-			"In Wireshark, the Info column shows the amount of the 0220. The till's report shows the same sale, with the step \"the sale was saved on this till\".",
+			"In Wireshark, the Info column shows the amount of the 0220. The sales report shows the same sale, with the step \"the sale was saved on this card terminal\".",
 		},
 		learned: learned{
 			Cause:   "No answer means \"I don't know\". The safe way out is to cancel, and to keep trying until the bank confirms. Small sales can go on without a line, because the shop has decided how much it is willing to lose.",
@@ -337,7 +337,7 @@ var lessons = []drill{
 	},
 	{
 		id: "follow-the-money", title: "Follow the money", track: lessonTrack, level: "Lesson 5", lesson: true, noSales: true, needs: withSwitch,
-		complaint: "The till says Approved, but no money has moved yet. See how it really gets from one bank to another.",
+		complaint: "The card terminal says Approved, but no money has moved yet. See how it really gets from one bank to another.",
 		questions: []question{
 			{
 				Title:   "Approved is a promise",
@@ -475,11 +475,11 @@ var lessons = []drill{
 }
 
 // outage stops the payment company while something happens, and waits until
-// the till has sent what it saved.
+// the card terminal has sent what it saved.
 func (r *run) outage(during func() error) error {
 	r.stop(companyPart)
 	if !until(8*time.Second, func() bool { return !r.online() }) {
-		return fmt.Errorf("the till didn't notice the outage")
+		return fmt.Errorf("the card terminal didn't notice the outage")
 	}
 	if err := during(); err != nil {
 		return err

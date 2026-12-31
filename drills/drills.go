@@ -28,7 +28,6 @@ type drill struct {
 	lesson       bool     // nothing is broken
 	counted      bool     // a check says how many answers are right, not which
 	network      bool     // needs the routers, so it is only offered in EVE-NG
-	webShop      bool     // has a page for customers at home
 	learned      learned
 
 	breakIt func(*run) error   // before the programs start
@@ -102,12 +101,12 @@ func (r *run) normalDay(n int) error {
 	return nil
 }
 
-var all = slices.Concat(lessons, networkDrills, webDrills, settingsDrills, switchDrills, networkCases, shiftDrills)
+var all = slices.Concat(lessons, declineCases, networkDrills, webDrills, settingsDrills, switchDrills, networkCases, shiftDrills)
 
 var networkDrills = []drill{
 	{
 		id: "all-cards-offline", title: "No card reaches the bank", track: "Networks and servers", level: "Easy",
-		complaint: "Last night someone changed the payment company's settings. Since then no card reaches the bank. The till only saves small sales, and its light is red.",
+		complaint: "We just opened, and no card gets through to the bank. The card terminal has a red light and only takes small amounts. Your people changed some settings last night. Is it that?",
 		hints: []string{
 			"Work along the path: checkout, payment company, bank. All three programs say they are running, so look at the lines between them.",
 			"Read what the payment company says about its bank line: `tail logs/payment-company.log`",
@@ -119,7 +118,7 @@ var networkDrills = []drill{
 			Cause:   "The payment company was calling the bank on the wrong port. The computer answered every SYN with a reset: \"nothing is listening here\".",
 			Work:    "\"Connection refused\" usually means that you reached the computer, but no program is listening there. \"Timed out\" usually means that something on the way dropped you. A firewall can cause either one, so check before you blame anyone. Telling them apart in the first minute decides who you call. After any change, test a real sale before going home.",
 			Study:   "CCNA: TCP three-way handshake, ports. Security+: change management.",
-			Tell:    "Cards were not reaching the bank since last night because of a wrong setting on our side. It is fixed, and a test sale went through at the till. Sales the till saved overnight have been sent, so please check your report for any marked \"not paid\".",
+			Tell:    "Cards were not reaching the bank since last night because of a wrong setting on our side. It is fixed, and a test sale went through at the card terminal. Sales the card terminal saved overnight have been sent, so please check your report for any marked \"not paid\".",
 			Explain: "What is the difference between \"connection refused\" and \"timed out\", and what would you check for each?",
 		},
 		breakIt: func(r *run) error {
@@ -129,11 +128,11 @@ var networkDrills = []drill{
 	},
 	{
 		id: "bank-running-no-answer", title: "\"It's not us\"", track: "Networks and servers", level: "Medium",
-		complaint: "Cards worked all morning, then stopped. The bank's team says: \"Our server is up, the program is running and the port is open. It's not us.\" Is it them?",
+		complaint: "Cards worked all morning, and then every answer stopped. I called the bank. They say: \"Our server is up, the program is running and the port is open. It's not us.\" Can you find out if that's true?",
 		hints: []string{
 			"Test their claim yourself. Does the port open? `{on-payment-company}nc -vz {bank-host} {bank}`",
 			"An open port only proves that the computer answers. Use the filter `card` in Wireshark, and look for a question that never gets its answer.",
-			"0800 means \"are you there?\" and 0810 means \"yes\". The computer confirms receiving each 0800 (ACK), but who should send the 0810?",
+			"0800 means \"are you there?\" and 0810 means \"yes\". The computer confirms receiving each 0800 (ACK), but who should send the 0810? Compare the last lines that both sides wrote, `tail -3 logs/payment-company.log` and `tail -3 logs/bank.log`, and look at the clock.",
 			"Look at the program's state: `{bank-state}`. A T in the second column means frozen.",
 			"Restart the bank. In a real job, save the evidence first: once it restarts, the frozen program is gone.",
 		},
@@ -153,10 +152,10 @@ var networkDrills = []drill{
 	},
 	{
 		id: "nothing-changed", title: "Nobody changed anything", track: "Networks and servers", level: "Medium",
-		complaint: "Every sale is refused or saved since midnight. Nobody changed anything. The bank says its line is quiet but healthy.",
+		complaint: "Since midnight, every card is refused or only saved for later. We haven't touched anything, and the bank says that its side is quiet but healthy. I have customers walking out!",
 		hints: []string{
 			"The bank line is healthy, so look at the step before it. Make a small sale, then read the checkout's own words: `tail logs/checkout.log`",
-			"In Wireshark, use the filter `tcp.port == 8443`. The connection opens, a few packets pass, and then one side hangs up. Open the recording with keys to read the alert.",
+			"In Wireshark, use the filter `tcp.port == 8443`. The connection opens, a few packets pass, and then one side hangs up. Open the recording with the checkout's keys to read the alert.",
 			"Find the cert line in settings/payment-company.conf, and look inside that file: `openssl x509 -in certs/gateway-a.pem -noout -text`. Read the lines Not After and Subject Alternative Name. Do the same for the other gateway files in certs.",
 			"There are three certificates. One is out of date and one is for another address. Check both the dates and the names before choosing.",
 			"Put the right file on the cert line of settings/payment-company.conf, and restart the payment company.",
@@ -165,7 +164,7 @@ var networkDrills = []drill{
 			Cause:   "The payment company's certificate ran out at midnight. The checkout did the right thing by refusing to send card data to it.",
 			Work:    "Expired certificates cause famous outages because nothing changed, except the date. Teams keep a list of certificates with alerts at 30 and 7 days. Never \"fix\" it by turning off the certificate check: then anyone could pose as the payment company.",
 			Study:   "Security+: certificates, public key infrastructure. CCNA: HTTPS and TLS.",
-			Tell:    "The payment company's security certificate ran out at midnight, so your till correctly refused to send card data. We installed the new one and test sales work. We are adding a reminder so this can't catch us again.",
+			Tell:    "The payment company's security certificate ran out at midnight, so your card terminal correctly refused to send card data. We installed the new one and test sales work. We are adding a reminder so this can't catch us again.",
 			Explain: "Why is it dangerous to switch off certificate checking to get the shop selling again?",
 		},
 		breakIt: func(r *run) error {
@@ -182,7 +181,7 @@ var networkDrills = []drill{
 	},
 	{
 		id: "one-kind-of-card", title: "Only some cards fail", track: "Payments", level: "Medium",
-		complaint: "Some customers are told \"security check failed\". Others pay with no trouble. The bank renewed its settings this week.",
+		complaint: "Some customers get \"security check failed\" and others pay with no trouble. It's been like this since the bank renewed its settings this week. I can't see what those people have in common.",
 		hints: []string{
 			"Find the pattern first. Sell something with each of the three test cards. Which one fails, and what is different about it?",
 			"Only the bank can check that card's PIN, so its PIN travels to the bank, locked. In Wireshark, use the filter `card.pin` and then look at the answer's response code.",
@@ -225,13 +224,13 @@ var networkDrills = []drill{
 	},
 	{
 		id: "where-is-my-money", title: "Where is my money?", track: "Payments", level: "Medium",
-		complaint: "A customer shows you their bank app: {amount} taken by our store. They say the till showed \"Cancelled\", so they left without their goods. They want to know if we kept the money. Nothing is broken now. Prove what happened.",
+		complaint: "Look at my bank app: {amount}, taken by your store. But your machine said \"Cancelled\", so I left without my groceries. Did you keep my money?",
 		questions: ask(
 			"What is the sale's ID?",
 			"Which message gave the customer the money back? Give its 4-digit type.",
 		),
 		hints: []string{
-			"Find the sale in the till's report by its amount. Open it to see its steps, and note the 12-character sale ID.",
+			"Find the sale in the sales report by its amount. Open it to see its steps, and note the 12-character sale ID.",
 			"Follow that ID through every log, in time order. `../scripts/trace.sh <sale ID> logs/*.log`",
 			"Now find it in Wireshark: `card.sale == \"<sale ID>\"`. Did the bank ever answer the sale? See what the payment company sent next.",
 			"The first digits tell you what a message does: 02 is a sale, 04 takes one back, 08 checks the line. The question asks for the message that was sent, not the bank's answer to it.",
@@ -240,8 +239,8 @@ var networkDrills = []drill{
 			Cause:   "The bank took the money, but its answer was lost on the way. The checkout didn't guess: it saved a cancel (0420) and kept sending it until the bank confirmed with 0430 and gave the money back.",
 			Work:    "This is one of the most common payment complaints. No answer means \"I don't know\", never \"no\". Support finds the sale ID, looks for the reversal, and tells the customer when the money will show. If there is no reversal, that is a real loss to put right.",
 			Study:   "Payments: ISO 8583 message types, reversals. Security+: logs as evidence.",
-			Tell:    "Your bank took the payment, but its answer never reached our till, so our system cancelled the sale four seconds later. Your bank confirmed the refund. It may take a few days to show, and here is the sale ID to quote if it doesn't.",
-			Explain: "A customer was charged but the till showed no answer. Walk through how you find out who has the money.",
+			Tell:    "Your bank took the payment, but its answer never reached our card terminal, so our system cancelled the sale four seconds later. Your bank confirmed the refund. It may take a few days to show, and here is the sale ID to quote if it doesn't.",
+			Explain: "A customer was charged but the card terminal showed no answer. Walk through how you find out who has the money.",
 		},
 		happen: func(r *run) error {
 			if err := r.normalDay(3); err != nil {
@@ -264,13 +263,13 @@ var networkDrills = []drill{
 	},
 	{
 		id: "books-do-not-match", title: "The books don't match", track: "Payments", level: "Hard",
-		complaint: "The internet was down for a while yesterday. The store counted every saved sale as money, but the bank paid less. Our rule is that no offline sale may be over $50. Find the money, and stop it happening again.",
+		complaint: "The internet was down for a while yesterday, so the card terminal saved its sales for later. I counted all of them as money, but the bank paid us less. And our rule is that no offline sale may be over $50! Where is the rest, and how do we stop this?",
 		questions: ask(
 			"What is the ID of the sale the store lost?",
 			"Which response code did the bank give it?",
 		),
 		hints: []string{
-			"The till's report shows how each sale ended. Look for one that was handed over but never paid.",
+			"The sales report shows how each sale ended. Look for one that was handed over but never paid.",
 			"In Wireshark, saved sales have their own type: `card.type == \"0220\"`. Find the 0230 answer that isn't approved: `card.type == \"0230\" && card.code != \"00\"`",
 			"That gives you both answers. Now the rule: how could a sale over $50 go through offline at all? Which part decides that?",
 			"The checkout decides, before the bank ever hears of the sale. Read settings/checkout.conf.",
@@ -317,7 +316,7 @@ var networkDrills = []drill{
 	},
 	{
 		id: "cards-in-plain-sight", title: "The auditor's visit", track: "Security", level: "Medium",
-		complaint: "An auditor says: \"Anyone who can plug into the network between your payment company and the bank can read your customers' card numbers.\" Prove whether it's true, then stop it. One sale today was for {amount}.",
+		complaint: "I believe that anyone who can plug into the network between your payment company and the bank can read your customers' card numbers. Show me that I'm wrong, or close it. Take today's sale of {amount} as the test.",
 		questions: ask(
 			"What is the full card number of the {amount} sale?",
 		),
@@ -358,7 +357,7 @@ var networkDrills = []drill{
 	},
 	{
 		id: "strange-sales", title: "One dollar at a time", track: "Security", level: "Hard",
-		complaint: "The bank is angry: it keeps getting $1.00 sales from us for cards that don't exist, one after another. Our store, STORE001, isn't making them. Find out who is, what they have learned, and shut them out.",
+		complaint: "We keep getting $1.00 sales from you for cards that don't exist, one after another. Your store, STORE001, isn't making them. Find out who is and what they have learned, and shut them out. Please hurry.",
 		questions: ask(
 			"Which terminal ID do the strange sales use?",
 			"One card got a different answer from the rest, so the thieves now know it is real. What are its last four digits?",
@@ -406,7 +405,7 @@ var networkDrills = []drill{
 	},
 	{
 		id: "everything-works", title: "Everything works", track: "Security", level: "Hard",
-		complaint: "Nothing is down and every sale works. But the bank's fraud team says that cards used at our store are being sold online. Find where they leak out, and stop it.",
+		complaint: "I know that all your sales work. That's what worries me. Cards that were used at your store are being sold online. They leak somewhere between the shop and us. Find the place, and close it.",
 		questions: ask(
 			"Which port is the thief listening on?",
 		),
@@ -520,8 +519,8 @@ func (r *run) fill(text string) string {
 
 // testSales proves that the lab works: one sale with each card, each taken once.
 func (r *run) testSales() []finding {
-	time.Sleep(2500 * time.Millisecond) // the till only looks at its line every 2 seconds
-	online := finding{Name: "The till has a line to the bank", OK: until(6*time.Second, r.online)}
+	time.Sleep(2500 * time.Millisecond) // the card terminal only looks at its line every 2 seconds
+	online := finding{Name: "The card terminal has a line to the bank", OK: until(6*time.Second, r.online)}
 	if !online.OK {
 		online.Detail = "The light is still red."
 		return []finding{online}
@@ -539,9 +538,9 @@ func (r *run) testSales() []finding {
 		o, err := r.sell(card.name, 100)
 		switch {
 		case err != nil:
-			f.Detail = "The till stopped answering."
+			f.Detail = "The card terminal stopped answering."
 		case o.Status != card.status || o.Code != card.code:
-			f.Detail = strings.TrimSpace(fmt.Sprintf("The till said: %s %s %s", o.Status, o.Code, o.Reason))
+			f.Detail = strings.TrimSpace(fmt.Sprintf("The card terminal said: %s %s %s", o.Status, o.Code, o.Reason))
 			if o.Code == cardmsg.PINBlocked || strings.Contains(o.Reason, "blocked") {
 				f.Detail += ". Three wrong PINs block a card. Start the drill again to get a new one."
 			}

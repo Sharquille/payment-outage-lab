@@ -31,9 +31,25 @@ var goals = map[string]goal{
 	"follow-the-money":   {Can: "tell authorization, clearing and settlement apart, and sort sales into on-us, them-on-us and us-on-them"},
 	"what-a-thief-wants": {Can: "say which card data may be kept, shown and sent, and check a certificate", Rules: []string{"3.3.1", "3.4.1", "3.5.1", "4.2.1"}},
 
+	"six-declines": {
+		Can:    "read the response code of a declined card, and tell the shop what to do about it",
+		Urgent: callNow, Why: "Six customers are waiting at the counter, and one of them may be holding somebody else's card.",
+		Role: "support",
+	},
+	"big-orders": {
+		Can:    "find the rule behind a decline that hits every customer, and correct it without taking the protection away",
+		Urgent: callNow, Why: "Nobody can place a big order, so the shop is losing its best sales right now.",
+		Rules: []string{"6.5.1"}, Role: "support",
+	},
+	"wrong-kind-of-shop": {
+		Can:    "check what a shop's messages say about it, and correct its merchant category code",
+		Urgent: callDay, Why: "Most customers can pay, and the others can use another card. But some are turned away every day, and they are told that it is their fault.",
+		Rules: []string{"6.5.1"}, Role: "support",
+	},
+
 	"all-cards-offline": {
 		Can:    "tell a refused connection from a timeout, and find a service on the wrong port",
-		Urgent: callNow, Why: "No card reaches the bank, so the whole shop is affected, and every sale the till saves is a risk the shop carries.",
+		Urgent: callNow, Why: "No card reaches the bank, so the whole shop is affected, and every sale the card terminal saves is a risk the shop carries.",
 		Rules: []string{"6.5.1"}, Role: "network",
 	},
 	"bank-running-no-answer": {
@@ -118,7 +134,7 @@ var goals = map[string]goal{
 	},
 	"settings-refused": {
 		Can:    "use a digital signature to show that a file was changed, and turn down unsafe advice",
-		Urgent: callDay, Why: "The till still works with its old settings, so nobody is waiting. But a failed security check is never just an annoyance.",
+		Urgent: callDay, Why: "The card terminal still works with its old settings, so nobody is waiting. But a failed security check is never just an annoyance.",
 		Attacks: []string{"F1053", "F1066"}, Rules: []string{"6.5.1", "11.5.2", "12.6.3.1"}, Role: "response",
 	},
 	"someone-elses-shop": {
@@ -144,7 +160,7 @@ var goals = map[string]goal{
 	},
 	"after-the-tidy-up": {
 		Can:    "tell a firewall from a dead server, and repair a rule without opening the door too wide",
-		Urgent: callNow, Why: "The till is red and customers are being sent away. It gets worse with every minute.",
+		Urgent: callNow, Why: "The card terminal is red and customers are being sent away. It gets worse with every minute.",
 		Rules: []string{"1.2.2", "1.2.5"}, Role: "network",
 	},
 	"the-spare-line": {
@@ -159,7 +175,7 @@ var goals = map[string]goal{
 	},
 	"opens-then-hangs": {
 		Can:    "prove an MTU black hole with two recordings, and repair it safely",
-		Urgent: callNow, Why: "The till is red. That the provider closed the ticket doesn't change who is losing sales.",
+		Urgent: callNow, Why: "The card terminal is red. That the provider closed the ticket doesn't change who is losing sales.",
 		Rules: []string{"1.2.2", "1.2.5"}, Role: "network",
 	},
 	"the-guest-list": {

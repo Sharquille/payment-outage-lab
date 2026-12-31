@@ -52,8 +52,8 @@ document.addEventListener('submit', e => {
 
 var webDrills = []drill{
 	{
-		id: "only-online-customers", title: "Only online customers", track: "Security", level: "Hard", webShop: true,
-		complaint: "The bank says that cards are being stolen, and that all of them were used in our new web shop. Cards that were only used in the store are fine. The web shop works, no alarm went off, and the web designer says that nobody has touched it. Find out how the cards get away. Stop it, and make sure that it can't happen the same way again.",
+		id: "only-online-customers", title: "Only online customers", track: "Security", level: "Hard",
+		complaint: "Cards are being stolen, and all of them were used in your new web shop. Cards that were only used in the store are fine. The shop works, no alarm went off, and your web designer says that nobody touched it. Find out how the cards get away, stop it, and make sure that it can't happen the same way again.",
 		questions: []question{
 			{
 				Read: "Be a customer, and pay with a test card. It works, so there is no error to look for. Find out what else happens to the card. [[shop]]",
@@ -65,7 +65,7 @@ var webDrills = []drill{
 			"Cards from the store and from the web shop take the same way to the bank, and only the web shop's are stolen. So look at what is different: the page itself, in the customer's browser.",
 			"Your browser can show everything that a page sends. In the web shop, right-click on an empty spot, choose Inspect, and click Network in the panel that opens. Leave it open and pay again. Each new line is one thing that the page sent. One goes to an address that isn't the shop's. Click it, and read what is in it.",
 			"One of the page's scripts does that. A script is a small program that runs in the customer's browser, and each one can read the whole page. The shop has a list of the scripts that it approved, with the reason for each one and its fingerprint: `cat web-shop-approved/list.txt`",
-			"A fingerprint changes when anything in the file changes. Work them out for the scripts that customers get now, and compare them with the list: `sha256sum web-shop/*.js`. Or let the terminal compare every file, and show what was added: `diff web-shop-approved web-shop`",
+			"A fingerprint changes when anything in the file changes. Work them out for the scripts that customers get now, and compare them with the list: `sha256sum web-shop/*.js`. Or let the command line compare every file, and show what was added: `diff web-shop-approved web-shop`",
 			"Put the approved file back over the changed one: `cp web-shop-approved/*.js web-shop/`. Then switch on the rule for browsers, at the end of `nano settings/checkout.conf`, and restart the checkout. Load the web shop again and pay with the Network panel open: only the shop's own line is left.",
 		},
 		learned: learned{

@@ -8,7 +8,7 @@
   const looks = { approved: 'good', 'to send': 'wait', 'to cancel': 'wait', asked: 'wait', 'not paid': 'bad', stuck: 'bad' };
   const steps = {
     asked: () => 'Asked for approval',
-    'to send': () => 'No line. The card approved it, and the sale was saved on this till',
+    'to send': () => 'No line. The card approved it, and the sale was saved on this card terminal',
     'to cancel': () => 'No clear answer. A cancel was saved',
     approved: () => 'The bank approved it',
     declined: s => `Declined: ${why(s)}`,

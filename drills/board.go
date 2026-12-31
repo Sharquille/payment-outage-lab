@@ -1,6 +1,7 @@
 package drills
 
 import (
+	"cmp"
 	"context"
 	"embed"
 	"errors"
@@ -493,6 +494,12 @@ func (b *Board) state() any {
 		ID         string      `json:"id"`
 		Began      int64       `json:"began"`
 		Complaint  string      `json:"complaint"`
+		You        string      `json:"you,omitempty"`
+		From       string      `json:"from,omitempty"`
+		Find       string      `json:"find"`
+		Start      string      `json:"start"`
+		Tools      []string    `json:"tools"`
+		Repair     bool        `json:"repair"`
 		Questions  []question  `json:"questions"`
 		Lesson     bool        `json:"lesson"`
 		Mystery    bool        `json:"mystery"`
@@ -502,7 +509,6 @@ func (b *Board) state() any {
 		HintsLeft  int         `json:"hints_left"`
 		Parts      []shownPart `json:"parts"`
 		Report     string      `json:"report,omitempty"`
-		Shop       bool        `json:"shop,omitempty"` // it has a web shop
 		NoPackets  string      `json:"no_packets,omitempty"`
 		Views      []string    `json:"views,omitempty"` // machines with a recording of their own
 		Solved     bool        `json:"solved"`
@@ -541,13 +547,18 @@ func (b *Board) state() any {
 		state.Drills = append(state.Drills, r)
 	}
 	if d := b.drill; d != nil {
+		s := scenes[d.id]
 		n := &now{
-			ID: d.id, Began: b.began.UnixMilli(), Complaint: b.run.fill(d.complaint), Questions: []question{}, Hints: []string{},
-			Lesson: d.lesson, Shop: d.webShop, Mystery: b.mystery && !b.solved, Resting: b.resting,
+			You: s.You, Find: cmp.Or(s.Find, "Find the cause"), Start: b.run.fill(s.Start), Tools: s.Tools, Repair: !s.OnlyAnswers,
+			ID: d.id, Began: b.began.UnixMilli(), Complaint: b.run.fill(d.complaint), Questions: []question{}, Hints: []string{}, Parts: []shownPart{},
+			Lesson: d.lesson, Mystery: b.mystery && !b.solved, Resting: b.resting,
 			Views: b.lab.place.views(b.lab), HintsLeft: len(d.hints) - b.hints, NoPackets: b.lab.notRecording(), Solved: b.solved,
 		}
 		if n.Mystery {
 			n.ID = "mystery"
+		}
+		if s.From != "" {
+			n.From = s.From + ". " + s.When
 		}
 		if b.urgency != "" {
 			n.Urgency = &urgency{b.urgency, goals[d.id].Urgent, goals[d.id].Why}
@@ -568,7 +579,10 @@ func (b *Board) state() any {
 		}
 		if b.busy == "" { // parts only change while the board is busy
 			for _, name := range b.lab.names {
-				n.Parts = append(n.Parts, shownPart{name, programs[name].title, b.lab.parts[name].running()})
+				// One that has stopped has to be started again, whatever the case is about.
+				if running := b.lab.parts[name].running(); !running || slices.Contains(s.Parts, name) {
+					n.Parts = append(n.Parts, shownPart{name, programs[name].title, running})
+				}
 			}
 		}
 		if slices.Contains(d.parts(), switchPart) {

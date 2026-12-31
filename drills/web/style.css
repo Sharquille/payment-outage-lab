@@ -9,7 +9,7 @@ code.terminal, code.router { background: var(--strong); color: #fff; }
 code.wireshark { background: #d5dfc8; }
 code:is(.terminal, .router, .wireshark) { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 code:is(.terminal, .router, .wireshark)::before { margin-right: 8px; font: 600 12px var(--sans); }
-code.terminal::before { content: "Terminal"; color: #b3c49c; }
+code.terminal::before { content: "Command line"; color: #b3c49c; }
 code.router::before { content: "Router"; color: #a9bfd4; }
 code.wireshark::before { content: "Wireshark"; color: var(--good); }
 code[tabindex] { cursor: copy; }
@@ -45,6 +45,13 @@ ol { padding-left: 22px; }
 li + li { margin-top: 8px; }
 blockquote { margin-top: 16px; padding: 2px 0 2px 20px; border-left: 3px solid var(--sage); color: var(--strong); font: 21px/1.45 var(--serif); }
 #kind { color: var(--soft); }
+#you { margin-top: 10px; }
+#you:empty, #from:empty, #nopackets:empty, #saved:empty { display: none; }
+figure { margin: 0; }
+figcaption { margin-top: 8px; padding-left: 23px; color: var(--soft); }
+#road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0; list-style: none; }
+#road li { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--wash); font-size: 15px; }
+#road b { display: block; }
 #resting { margin-top: 14px; padding: 18px 22px; border: 2px solid var(--ink); border-radius: 12px; }
 #resting button { margin-top: 12px; }
 #record { margin-top: 0; }
@@ -85,13 +92,15 @@ button[aria-pressed="true"] { background: var(--strong); color: #fff; opacity: 1
 #welcome th { width: 120px; }
 
 #tools { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 15px; }
-#tools > p + p { margin-top: 12px; }
-#tools > details { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-#tools > details > summary { margin: 0; font-weight: 600; color: inherit; }
+#kit > p + p { margin-top: 12px; }
+#kit > details { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+#kit > details > summary { margin: 0; font-weight: 600; color: inherit; }
 #tools details p { margin-top: 10px; }
 #tools .tool { padding: 8px 9px; font-size: 14px; background: var(--strong); color: #fff; }
 #tools .tool:hover { background: var(--good); }
-#tools > .buttons { gap: 6px; }
+#codes :is(th, td) { padding: 4px 12px 4px 0; line-height: 1.4; }
+.question h4 ~ label select { width: 100%; }
+#kit > .buttons { gap: 6px; }
 #tools button:not(.tool) { padding: 7px 12px; background: var(--key); }
 #tools code { font-size: 13px; }
 #tools #parts { margin-top: 8px; }
@@ -153,7 +162,10 @@ textarea { display: block; width: 100%; background: var(--card); color: inherit;
 @media (max-width: 860px) {
   .columns { grid-template-columns: minmax(0, 1fr); }
   nav { padding: 16px 8px 0; }
+  #road { grid-template-columns: 1fr 1fr; }
   main { padding: 24px 20px 60px; }
   header { padding: 16px 20px; }
 }
 #changed blockquote { white-space: pre-line; }
+#learned > details { margin-top: 22px; }
+@media (max-width: 560px) { #parts td code { white-space: normal; } }

@@ -85,7 +85,7 @@ func (s *Server) charge(m cardmsg.Message) (code, approval string) {
 		return cardmsg.SecurityProblem, ""
 	}
 	r := Request{
-		Terminal: m.Terminal, ID: m.SaleID, Card: m.Card, Cents: m.Amount,
+		Terminal: m.Terminal, ID: m.SaleID, Card: m.Card, Cents: m.Amount, ShopKind: m.ShopKind,
 		Proof: *m.Chip, Saved: m.Type == cardmsg.SavedSale,
 	}
 	if m.PIN != "" {

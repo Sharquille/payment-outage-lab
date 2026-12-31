@@ -3,7 +3,7 @@
 This page is for people who want to look inside the lab, change it, or run one part on its own. To get it running, see the [project page](../README.md). To use it, see the [user manual](user-manual.pdf).
 
 - [How it works](#how-it-works)
-- [The till on its own](#the-till-on-its-own)
+- [The card terminal on its own](#the-card-terminal-on-its-own)
 - [Look at the packets](#look-at-the-packets)
 - [What's in the repo](#whats-in-the-repo)
 - [What it uses](#what-it-uses)
@@ -40,7 +40,7 @@ The switch reads the first digits of a card, sends the sale to the bank that iss
 | them-on-us | Ours | Another bank's |
 | us-on-them | Another bank's | Ours |
 
-In the cases about terminal settings, the till fetches its limits from the settings server. The settings are signed when they are made, so the till can tell if anyone changed them later. Everywhere else, the limits come from the checkout's own settings file.
+In the cases about terminal settings, the card terminal fetches its limits from the settings server. The settings are signed when they are made, so the card terminal can tell if anyone changed them later. Everywhere else, the limits come from the checkout's own settings file.
 
 - **No answer doesn't mean "no".** The bank may already have taken the money. The checkout saves a cancel, and keeps sending it until the bank confirms.
 - **A crash is treated the same way.** Every sale is on the disk before it is sent. After a restart, a sale with no answer is cancelled.
@@ -86,19 +86,19 @@ The bank can still say no when a saved sale arrives, for example if the account 
 |---|---|
 | `pos pay` | Takes one payment |
 | `pos shop` | Keeps taking payments |
-| `pos till` | Opens the practice till and the report as web pages |
+| `pos till` | Opens the practice card terminal and the report as web pages |
 | `pos cancel -id <sale ID>` | Cancels a sale |
 | `pos send` | Sends saved sales and cancels now |
 | `pos list` | Shows sales that aren't finished |
 
 `pay` and `shop` also send anything waiting as soon as the bank answers a sale. `till` checks the line every 2 seconds, and sends anything waiting when it is up.
 
-## The till on its own
+## The card terminal on its own
 
 This runs only the checkout, the payment company and the bank, on your computer:
 
 ```sh
-scripts/till.sh
+scripts/card-terminal.sh
 ```
 
 A card machine opens in your browser, with three test cards. Every PIN is 1234. Press Enter in the terminal to cut the line to the payment company, and again to mend it.
@@ -130,7 +130,7 @@ It takes a few seconds and shows:
 
 ## Look at the packets
 
-To record while you use the till or the demo, run this in a second terminal and press Ctrl-C when you're done. It saves the recording in `captures` and opens it in Wireshark:
+To record while you use the card terminal or the demo, run this in a second terminal and press Ctrl-C when you're done. It saves the recording in `captures` and opens it in Wireshark:
 
 ```sh
 scripts/packets.sh
@@ -149,14 +149,14 @@ Wireshark doesn't know this lab's card messages, so `packets/card-messages.lua` 
 | `tcp.flags.reset == 1` | Connections that were refused or cut off |
 | `tls.handshake` | Encrypted connections being set up |
 
-The drills can also open a recording with the checkout's keys, which lets Wireshark read the encrypted part. That only works because the practice till writes its keys to a file. A real till must never do that.
+The drills can also open a recording with the checkout's keys, which lets Wireshark read the encrypted part. That only works because the practice card terminal writes its keys to a file. A real card terminal must never do that.
 
 ## What's in the repo
 
 | Folder | What it holds |
 |---|---|
 | `pos` | The SDK a shop app calls to take a payment |
-| `till` | The practice till, the report, and the web shop's payment page |
+| `till` | The practice card terminal, the report, and the web shop's payment page |
 | `gateway` | The payment company |
 | `cardswitch` | The switch and its report |
 | `look` | The typefaces, colours and mark that the lab's own pages share |
@@ -165,7 +165,7 @@ The drills can also open a recording with the checkout's keys, which lets Wiresh
 | `chip` | The pretend chip card |
 | `pinlock` | Locks PINs at the checkout, re-locks them at the payment company, opens them at the bank |
 | `safefile` | Saves files so a crash can't leave half of one |
-| `webguard` | Keeps other websites away from the till and the switch report |
+| `webguard` | Keeps other websites away from the card terminal and the switch report |
 | `window` | Opens a terminal window on a Mac |
 | `drills` | The lessons, the drills and their page. It holds the answers |
 | `packets` | The card message decoder for Wireshark, and the recorder for EVE-NG |
@@ -215,7 +215,7 @@ These limits are there for a lab that is forgotten, not for you. In the busiest 
 
 ### When you stop using it
 
-- **A case that nobody uses stops by itself after 8 hours.** Its programs and recorders end, on every machine. The page says so, and has a button to start the case again. The logs, the recording and your record stay. Anything you press on the page counts as use. An open page, till or terminal doesn't.
+- **A case that nobody uses stops by itself after 8 hours.** Its programs and recorders end, on every machine. The page says so, and has a button to start the case again. The logs, the recording and your record stay. Anything you press on the page counts as use. An open page, card terminal or command line doesn't.
 - **A forgotten terminal closes too.** Docker leaves the shell of a closed window running. On the desk, a shell that waits for a command ends after 8 hours without typing.
 - **Quitting cleans up.** With Ctrl-C or a closed window, every program that the lab started ends within a second, and the folder `drill-lab` is deleted. Your record and your saved recordings stay.
 - **After a crash, nothing keeps running either.** The next case empties the folder.
@@ -233,9 +233,9 @@ If a machine stops answering, the lab gives up on it within about 40 seconds and
 - The way auth numbers, routes and settings are made here is simpler than in a real card network.
 - Real payment companies keep PIN keys inside a sealed hardware box (an HSM), and real PIN pads and cards protect their own keys. Here they are ordinary files made by `labcert`.
 - The web shop runs in one case only. It has no HTTPS, and its one order has a fixed price. The lab's banks only take cards with a chip, so an online payment uses the test card's own chip and PIN. The page only takes test cards, and nothing in it can reach a real website.
-- The practice till stands in for a real PIN pad. The PIN goes from the browser to the checkout unlocked, and in EVE-NG that is over the desk's own network. The till has no sign-in either.
+- The practice card terminal stands in for a real PIN pad. The PIN goes from the browser to the checkout unlocked, and in EVE-NG that is over the desk's own network. The card terminal has no sign-in either.
 - The card's signature and offline limits are simplified. A real card also checks that an approval came from its bank.
-- `labcert` replaces every key. Sales saved before that can't be sent afterwards. The till counts them as lost, so they don't stop it from selling offline, and it keeps trying in case the old key comes back.
+- `labcert` replaces every key. Sales saved before that can't be sent afterwards. The card terminal counts them as lost, so they don't stop it from selling offline, and it keeps trying in case the old key comes back.
 - A real server has no shell and no packet recorder. The machines here have both, so that you can look around.
 - Nobody has measured yet how much people learn from it.
 - This is a learning project. It isn't certified against PCI DSS or any other payment standard.
@@ -246,8 +246,9 @@ If a machine stops answering, the lab gives up on it within about 40 seconds and
 2. **Network:** done. It runs on EVE-NG with two Cisco routers, a firewall and two internet lines.
 3. **PINs and offline sales:** done. PINs are checked by the bank or by the card, and small sales carry on while the internet is down.
 4. **Break it and record it:** done. Each part was broken in turn, and the store and the bank agreed on the money every time. See the [results and recordings](../network/README.md#test-results).
-5. **Practice till and report:** done.
+5. **Practice card terminal and report:** done.
 6. **Lessons, cases, packets, terminal settings and a switch:** done.
 7. **Everything in EVE-NG, with six network cases:** done.
 8. **The EVE-NG lab in your own browser, and a user manual:** done.
 9. **The full network in Docker, with Linux routers:** done.
+10. **Cases about declined cards, and only the tools that a case needs:** done.

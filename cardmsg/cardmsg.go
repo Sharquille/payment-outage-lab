@@ -38,10 +38,16 @@ const (
 // Response codes, field 39.
 const (
 	Approved          = "00"
+	DoNotHonor        = "05" // the bank gives no reason
 	InvalidSale       = "12" // the sale was already cancelled
 	UnknownCard       = "14"
+	LostCard          = "41"
+	StolenCard        = "43"
 	InsufficientFunds = "51"
+	ExpiredCard       = "54"
 	WrongPIN          = "55"
+	NotForThisCard    = "57" // such as a kind of shop that the customer has blocked
+	OverLimit         = "61"
 	SecurityProblem   = "63" // the card's proof or the locked PIN doesn't check out
 	PINBlocked        = "75"
 	BankUnavailable   = "91"
@@ -53,7 +59,7 @@ const (
 	Purchase = "000000" // processing code, field 3
 	USD      = "840"    // currency, field 49
 	EchoTest = "301"    // kind of line check, field 70
-	ChipRead = "051"    // field 22: the chip was read (05), and the till can take a PIN (1)
+	ChipRead = "051"    // field 22: the chip was read (05), and the card terminal can take a PIN (1)
 )
 
 // Message holds the ISO 8583 fields this lab uses.

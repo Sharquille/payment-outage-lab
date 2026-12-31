@@ -4,7 +4,7 @@ You need EVE-NG Pro, and [Go](https://go.dev/dl/) on your own computer. There ar
 
 | | Full | Small |
 |---|---|---|
-| What you get | 6 lessons and 23 cases, on 12 machines with a map | 6 lessons and 17 cases, on one machine |
+| What you get | 6 lessons and 26 cases, on 12 machines with a map | 6 lessons and 20 cases, on one machine |
 | Cisco image | Your own CSR1000v, version 17.03.05 | Not needed |
 | Free memory on the server | 11 GB | 2 GB |
 | Processors | 4 | 2 |
@@ -72,7 +72,7 @@ If not, do this once:
    ```sh
    cd payment-outage-lab
    for app in bank gateway pos switch settings guest isp desk; do
-     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.6.6" .
+     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.7.0" .
    done
    ```
 
@@ -85,15 +85,15 @@ If not, do this once:
    go run ./cmd/labfile
    ```
 
-5. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-6-6.zip` from the project's folder.
+5. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-7-0.zip` from the project's folder.
 6. Open the lab. In the menu on the left, choose More actions, then Start all nodes.
 7. Click `desk` on the map. Its screen has the lab's page, Wireshark and a terminal, so there is nothing else to install.
 
-[![Steps 6 and 7: More actions, Start all nodes, a click on desk, and the lab's page when the routers are ready](videos/setup.gif)](videos/setup.mp4)
+[![Steps 6 and 7: More actions, Start all nodes, and a click on desk](videos/setup.gif)](videos/setup.mp4)
 
-*Steps 6 and 7, sped up. The [full video](videos/setup.mp4) takes less than a minute, with the wait for the routers cut out.*
+*Steps 6 and 7. [Watch it as a video](videos/setup.mp4).*
 
-The page waits about two minutes for the routers. When it says "0 of 29 solved", [do your first lesson](../README.md#do-your-first-lesson).
+The page waits about two minutes for the routers. When it says "0 of 32 solved", [do your first lesson](../README.md#do-your-first-lesson).
 
 Keep the zip file to yourself, because it holds the keys to the lab's machines. Each time you run `labfile`, it makes new keys. Cisco no longer updates this router software, so keep it inside the lab.
 
@@ -103,7 +103,7 @@ Keep the zip file to yourself, because it holds the keys to the lab's machines. 
 
    ```sh
    cd payment-outage-lab
-   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.6.6 .
+   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.7.0 .
    ```
 
    When it is finished, type `exit` to go back to your own computer.
@@ -115,10 +115,10 @@ Keep the zip file to yourself, because it holds the keys to the lab's machines. 
    go run ./cmd/labfile
    ```
 
-3. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-6-6.zip` from the project's folder. Keep this file to yourself too.
+3. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-7-0.zip` from the project's folder. Keep this file to yourself too.
 4. Open the lab, start `desk`, and click it.
 
-When the page says "0 of 23 solved", [do your first lesson](../README.md#do-your-first-lesson).
+When the page says "0 of 26 solved", [do your first lesson](../README.md#do-your-first-lesson).
 
 ## Use your own browser instead of the desk
 

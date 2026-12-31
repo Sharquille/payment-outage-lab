@@ -32,13 +32,15 @@
   <nav id="list" aria-label="Lessons and cases"></nav>
   <main>
     <section id="welcome">
-      <h2>A payment system that breaks on purpose</h2>
+      <h2>A card is declined. Can you find out why?</h2>
+      <p>This is a small card payment system, all on your own machine. When somebody pays, the question "is this sale OK?" travels along this road, and the answer comes back the same way:</p>
+      <ol id="road"><li><b>Card terminal</b> in the shop</li><li><b>Payment company</b> that the shop hired</li><li><b>Switch</b> of the card network</li><li><b>Bank</b> of the customer</li></ol>
       <p id="next-is"></p>
       <button id="next" class="go"></button>
       <table>
-        <tr><th>Lessons</th><td>Nothing is broken. Small steps show you how a card payment works, and what a thief would look for.</td></tr>
-        <tr><th>Cases</th><td>Something is broken. You get the complaint, the way a support desk would hear it. Find the cause, repair it, and check your work.</td></tr>
-        <tr><th>Your tools</th><td>They are always on the right while you work: the till, a terminal, the packets, and the log and settings of every part.</td></tr>
+        <tr><th>Lessons</th><td>Nothing is broken. Small steps show you what happens in the seconds after a customer taps a card.</td></tr>
+        <tr><th>Cases</th><td>Something is broken. Somebody calls you with a problem. Find the cause, repair it, and let the lab check your work.</td></tr>
+        <tr><th>Your tools</th><td>Each case puts only the tools on your desk that you need for it.</td></tr>
         <tr><th>Stuck?</th><td>Take a hint, under the steps. Using them is fine. "Surprise me" picks a case and hides its name.</td></tr>
       </table>
     </section>
@@ -65,7 +67,11 @@
       <p>Nobody used this for 8 hours, so the lab has stopped its programs and its recorder. The logs, the recording and your record are still here. Starting again gives you new sales and new amounts.</p>
       <button class="again">Start it again</button>
     </div>
-    <blockquote id="complaint"></blockquote>
+    <p id="you"></p>
+    <figure>
+      <blockquote id="complaint"></blockquote>
+      <figcaption id="from"></figcaption>
+    </figure>
 
     <ol id="path">
       <li class="case" id="urgent">
@@ -78,18 +84,17 @@
         </div>
       </li>
       <li class="case">
-        <h3><button type="button" id="find">Find the cause</button></h3>
+        <h3><button type="button" id="find"></button></h3>
         <div class="body">
-          <p data-alerts="yes">Look up each alert in the logs, the packets and the till's report. Then decide: a real problem, or harmless?</p>
-          <p data-alerts="no">Sell something at the till and see what happens. Then follow the sale: checkout, payment company, bank. Look for the first step that goes wrong, in the logs and in the packets, before you change anything.</p>
+          <p id="begin"></p>
           <div id="questions"></div>
-          <button class="on go">Next: repair it</button>
+          <button class="on go" id="onwards"></button>
         </div>
       </li>
       <li class="case">
-        <h3><button type="button">Repair it, and check</button></h3>
+        <h3><button type="button" id="last"></button></h3>
         <div class="body">
-          <p>Change one thing at a time, and restart that part. <span id="enough">Nothing to repair? Then your answers are enough.</span></p>
+          <p id="how"></p>
           <button class="go" id="check">Check my work</button>
           <ul id="findings" aria-live="polite"></ul>
         </div>
@@ -106,7 +111,8 @@
       <p id="cause"></p>
       <h4>In a real job</h4><p id="work"></p>
       <button id="next-one" class="go"></button>
-      <h4>Go further, if you like</h4>
+      <details>
+      <summary>Go further, if you like</summary>
       <details id="alarm">
         <summary>Catch it next time, with an alarm</summary>
         <form>
@@ -157,6 +163,7 @@ How to get back to a safe state: put the old address back and restart the servic
         <p id="study"></p>
         <ul id="references"></ul>
       </details>
+      </details>
     </section>
 
     <p id="leave"><button class="again">Start this one again</button></p>
@@ -164,56 +171,82 @@ How to get back to a safe state: put the old address back and restart the servic
 
   <aside id="tools" aria-label="Your tools">
     <h3>Your tools</h3>
+    <p id="later">Decide how urgent it is first. Then you get the tools for this case, and nothing else.</p>
+    <div id="kit">
     <p class="buttons">
-      <a class="tool" id="till" target="lab-till">Till</a>
-      <a class="tool" id="report" target="lab-till">Till's report</a>
-      <a class="tool" id="switch" target="lab-switch">Switch report</a>
-      <a class="tool" id="shop" target="lab-shop">Web shop</a>
-      <button class="tool open-terminal">Terminal</button>
-      <button class="tool" data-open="">Wireshark</button>
-      <a class="tool" data-window="no" href="packets" download>Packets</a>
+      <a class="tool" id="till" data-tool="till" target="lab-till">Card terminal</a>
+      <a class="tool" id="report" data-tool="report" target="lab-till">Sales report</a>
+      <a class="tool" id="switch" data-tool="switch" target="lab-switch">Switch report</a>
+      <a class="tool" id="shop" data-tool="shop" target="lab-shop">Web shop</a>
+      <button class="tool open-terminal" data-tool="terminal">Command line</button>
+      <button class="tool" data-tool="packets" data-open="">Wireshark</button>
+      <a class="tool" data-tool="packets" data-window="no" href="packets" download>Packets</a>
     </p>
-    <p id="terminal-is"></p>
+    <p id="terminal-is" data-tool="terminal"></p>
+    <p id="nopackets" data-tool="packets"></p>
+    <p id="saved" role="status"></p>
 
     <details id="logs">
       <summary>Logs and settings</summary>
-      <p>Click a command to copy it, then paste it in the terminal. <b>tail</b> shows the log. <b>nano</b> changes the settings: Ctrl-O and Enter save, Ctrl-X closes. Then press Restart.</p>
+      <p>Click a command to copy it, then paste it in the command line. <b>tail</b> shows the log. <b>nano</b> changes the settings: Ctrl-O and Enter save, Ctrl-X closes. Then press Restart.</p>
       <table id="parts"></table>
+    </details>
+
+    <details id="codes" data-tool="codes">
+      <summary>Decline codes</summary>
+      <p>The answer to every sale has a two-digit response code. These are the ones that this lab uses.</p>
+      <table>
+        <tr><th>00</th><td>Approved</td></tr>
+        <tr><th>05</th><td>Do not honor. The bank says no, and doesn't say why</td></tr>
+        <tr><th>12</th><td>The sale was already cancelled</td></tr>
+        <tr><th>14</th><td>No card has this number</td></tr>
+        <tr><th>41</th><td>The card was reported lost</td></tr>
+        <tr><th>43</th><td>The card was reported stolen</td></tr>
+        <tr><th>51</th><td>Not enough money in the account</td></tr>
+        <tr><th>54</th><td>The card has expired</td></tr>
+        <tr><th>55</th><td>Wrong PIN</td></tr>
+        <tr><th>57</th><td>This card may not be used for this kind of sale</td></tr>
+        <tr><th>61</th><td>The amount is over the limit for one sale</td></tr>
+        <tr><th>63</th><td>The security check failed: the message or the chip's proof isn't right</td></tr>
+        <tr><th>75</th><td>Too many wrong PINs</td></tr>
+        <tr><th>91</th><td>The customer's bank can't be reached</td></tr>
+        <tr><th>92</th><td>Nobody knows which bank this card belongs to</td></tr>
+        <tr><th>94</th><td>The bank has seen this sale before</td></tr>
+      </table>
     </details>
 
     <details id="packets">
       <summary>Packets</summary>
-      <p>Everything the parts have sent each other since you started.</p>
-      <p id="nopackets"></p>
-      <p id="where" hidden>
+      <p id="where">
         <label>Recorded at <select id="at"></select></label>
       </p>
       <p id="twice" hidden>A provider passes packets on, so it sees each one twice: coming in, and going out. One that only came in was thrown away there.</p>
       <p class="buttons">
-        <button data-open="" id="open-at">Open in Wireshark</button>
-        <button data-open="yes">Open with the checkout's keys</button>
-        <a href="packets" download>Download</a>
-        <a href="packets?keys=yes" data-keys="yes" download>Download with keys</a>
+        <button data-open="" data-tool="views" id="open-at">Open in Wireshark</button>
+        <button data-open="yes" data-tool="keys">Open with the checkout's keys</button>
+        <a href="packets" data-window="no" download>Download</a>
+        <a href="packets?keys=yes" data-keys="yes" data-tool="keys" data-window="no" download>Download with keys</a>
       </p>
-      <p id="saved" role="status"></p>
+      <p data-tool="keys">The Wireshark button shows what a stranger on the network would see. The checkout's keys unlock what it says to the payment company. That only works because the checkout gave us its keys.</p>
       <p data-window="no">Wireshark runs on your own computer. Download the packets, then type <code>scripts/wireshark.sh</code> in the project's folder there. It opens your newest download.</p>
     </details>
 
-    <details id="machines" hidden>
-      <summary>Get on a machine or a router</summary>
-      <p>Every part runs on its own machine. In the terminal, type <code class="terminal">ssh checkout</code> to go there. The lines then start with <code>checkout:</code>, so you always see where you are. <code class="terminal">exit</code> brings you back. <span data-router="cisco">The names are the ones on the EVE-NG map. You can also click a machine on the map.</span></p>
+    <details id="machines">
+      <summary>Get on a machine<span data-tool="routers"> or a router</span></summary>
+      <p>Every part runs on its own machine. In the command line, type <code class="terminal">ssh checkout</code> to go there. The lines then start with <code>checkout:</code>, so you always see where you are. <code class="terminal">exit</code> brings you back. <span data-router="cisco">The names are the ones on the EVE-NG map. You can also click a machine on the map.</span></p>
+      <div data-tool="routers">
       <p>The two <span data-router="cisco">Cisco</span><span data-router="linux">Linux</span> routers are <code>ssh store-edge</code>, in the shop, and <code>ssh pay-edge</code>, in front of the payment company. Useful commands there:</p>
       <table>
         <tr><th>Command</th><th>What it shows</th></tr>
-        <tr><td><code>show ip route 10.70.1.10</code></td><td>Which way a packet to the payment company goes</td></tr>
-        <tr><td><code>show ip bgp</code></td><td>Every route the other networks announced, and which one won</td></tr>
-        <tr data-router="cisco"><td><code>show ip access-lists</code></td><td>What may pass, and how often each rule was used</td></tr>
-        <tr data-router="cisco"><td><code>show logging</code></td><td>What the router threw away, and other events</td></tr>
+        <tr data-tool="routes"><td><code>show ip route 10.70.1.10</code></td><td>Which way a packet to the payment company goes</td></tr>
+        <tr data-tool="routes"><td><code>show ip bgp</code></td><td>Every route the other networks announced, and which one won</td></tr>
+        <tr data-tool="firewalls" data-router="cisco"><td><code>show ip access-lists</code></td><td>What may pass, and how often each rule was used</td></tr>
+        <tr data-tool="firewalls" data-router="cisco"><td><code>show logging</code></td><td>What the router threw away, and other events</td></tr>
         <tr><td><code>show running-config</code></td><td>All its settings</td></tr>
         <tr><td><code>configure terminal</code></td><td>Starts a change. <code>no</code> in front of a line removes it, and <code>end</code> stops</td></tr>
       </table>
-      <div data-router="linux">
-        <p>Those are the routes. The firewall rules belong to Linux itself. For them, type <code>ssh root@store-edge</code> or <code>ssh root@pay-edge</code>:</p>
+      <div data-tool="firewalls" data-router="linux">
+        <p>The firewall rules belong to Linux itself. For them, type <code>ssh root@store-edge</code> or <code>ssh root@pay-edge</code>:</p>
         <table>
           <tr><th>Command</th><th>What it does</th></tr>
           <tr><td><code>nft list ruleset</code></td><td>Shows what may pass, and how often each rule was used</td></tr>
@@ -222,19 +255,20 @@ How to get back to a safe state: put the old address back and restart the servic
         </table>
       </div>
       <p>Every new case puts the routers back the way they were, so you can't break anything for good.</p>
+      </div>
     </details>
-    <details>
-      <summary>New to the terminal? Start here</summary>
-      <p>A terminal is a window where you type commands. Type one, and press Enter. In the texts here, a black command goes in the terminal, and a green one in the bar at the top of Wireshark. The first word is only a label. Click a command to copy it without the label.</p>
+    <details data-tool="terminal">
+      <summary>New to the command line? Start here</summary>
+      <p>The command line is a window where you type commands. Type one, and press Enter. In the texts here, a black command goes in the command line<span data-tool="packets">, and a green one in the bar at the top of Wireshark</span>. The first word is only a label. Click a command to copy it without the label.</p>
       <table>
         <tr><th>Command</th><th>What it does</th></tr>
         <tr><td><code>ls logs settings</code></td><td>Lists the files. <b>logs</b> is what each part wrote down, and <b>settings</b> is what you can change. There is also <b>certs</b>, with the keys</td></tr>
         <tr><td><code>tail logs/bank.log</code></td><td>Shows the last lines of a log, here the bank's</td></tr>
         <tr><td><code>nano settings/bank.conf</code></td><td>Opens a file so you can change it</td></tr>
       </table>
-      <p>"No such file or directory"? Then the terminal is in another folder. Type <code id="folder"></code> and try again.</p>
+      <p>"No such file or directory"? Then it is in another folder. Type <code id="folder"></code> and try again.</p>
     </details>
-    <details>
+    <details data-tool="packets">
       <summary>New to Wireshark? Start here</summary>
       <p>Wireshark shows packets: the small pieces in which the parts send each other everything. Each row is one packet. Type a filter in the bar at the top and press Enter. Click a row, and the panel below shows what is inside it.</p>
       <table>
@@ -244,11 +278,11 @@ How to get back to a safe state: put the old address back and restart the servic
         <tr><td><code>tcp.flags.syn == 1</code></td><td>Who tried to connect, and to which port</td></tr>
         <tr><td><code>tcp.flags.reset == 1</code></td><td>Connections that were refused or cut</td></tr>
         <tr><td><code>tls.handshake</code></td><td>The start of encrypted connections</td></tr>
-        <tr><td><code>http</code></td><td>What the checkout and the payment company say. It only works in a recording with keys</td></tr>
+        <tr data-tool="keys"><td><code>http</code></td><td>What the checkout and the payment company say. It only works in a recording with keys</td></tr>
       </table>
-      <p>The Wireshark button shows what a stranger on the network would see. "Open with the checkout's keys", under Packets, unlocks the checkout's HTTPS. That only works because the checkout gave us its keys.</p>
-      <p>If you downloaded a file, <code>card</code> only works after you put <a href="card-messages.lua">this decoder</a> in Wireshark's plugins folder. To find the folder, look in About Wireshark, under Folders.</p>
+      <p data-window="no">In a file that you downloaded, <code>card</code> only works after you put <a href="card-messages.lua">this decoder</a> in Wireshark's plugins folder. To find the folder, look in About Wireshark, under Folders.</p>
     </details>
+    </div>
   </aside>
 </div>
 <p id="copied" role="status" hidden></p>

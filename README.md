@@ -1,51 +1,51 @@
 # Payment outage lab
 
-> Last night someone changed the payment company's settings. Since then no card reaches the bank. The till only saves small sales, and its light is red.
+A card is declined. The shop asks why, and you are the one they call.
 
-That is how a case begins. You get a complaint, find out what broke, repair it, and explain it to the person who complained.
+This is a practice system that you run on your own computer. It holds a shop's card terminal and the companies behind it. The lab breaks something, somebody complains, and you find the reason and repair it. All of the cards and the money are made up.
 
-The lab is a small card payment network that you run yourself: a shop, two internet providers, two routers, a payment company, a switch and two banks. A wrong line in a router is also a red light on a till, a queue of customers, and money that somebody loses. So you learn networks, security and payments together.
+[![One case in 45 seconds: a shop calls, a card is turned away, you look for the place where the payment stops, you repair it, and the lab checks your work](docs/videos/case.gif)](docs/videos/case.mp4)
 
-You can start without knowing any of the three. Everything is made up: the cards are test cards, the money isn't real, and nothing connects to a live payment system.
+*One case, from the phone call to the repair. It doesn't show what the cause was. [Watch it as a video](docs/videos/case.mp4).*
 
-[![A case begins: a complaint arrives, the till's light is red, one card pays offline, another can't pay, and the checkout's log says the bank can't be reached](docs/videos/case.gif)](docs/videos/case.mp4)
+Not ready to install anything? On [the lab's website](https://payments.lexlabs.org) you can see what happens when a card is declined.
 
-*The start of a case, sped up. The [full video](docs/videos/case.mp4) takes about a minute, and it doesn't give the answer away.*
+## What happens when somebody pays
 
-Just looking? You can tap a test card and cut the line on [the lab's website](https://payments.lexlabs.org), without installing anything.
+```mermaid
+flowchart LR
+  terminal["Card terminal<br>in the shop"] --> company["Payment company<br>works for the shop"] --> network["Card network<br>finds the bank"] --> bank["Customer's bank<br>says yes or no"]
+```
 
-Want to run the lab itself? [Set it up](#set-it-up), then [do your first lesson](#do-your-first-lesson).
+The answer comes back the same way, with a two-digit code. `00` is yes, `51` is not enough money, `91` is a bank that can't be reached. The shop only sees "Declined". In this lab you see all of it.
 
-## What you'll do
+The computer of the card network that passes the messages on is called a **switch**. That is the name you will see in the lab.
 
-You start with six short lessons that show how a card payment works. Nothing is broken in them. After that come 23 cases, where something has gone wrong:
+## What you do
 
-| Cases about | How many | You practise |
+1. **Read the complaint.** A cashier, a manager or a customer tells you what they see. They may be wrong about the reason.
+2. **Decide how urgent it is.** Is somebody losing money right now?
+3. **Find the reason.** Make a sale yourself and follow it. The page shows you the tools that this case needs, and no others.
+4. **Repair it.** The lab makes its own sales, and tells you if everything works and is still safe.
+
+You don't need to know anything about payments, networks or security. Six short lessons come first, and nothing is broken in them. Every case has hints.
+
+## The 26 cases
+
+| The question | What you practise | Cases |
 |---|---|---|
-| Networks and servers | 3 | Finding the part that is at fault, and proving that it is or isn't the network |
-| Payments | 3 | Response codes, PIN keys, cancelled sales, losses from offline sales |
-| Security | 4 | Exposed card data, fraud, encryption, certificates |
-| Payment terminals | 3 | Refused connections, signatures, bad advice |
-| The switch between the banks | 3 | Where a card's messages go, who said no, and who owes whom at the end of the day |
-| Routers and internet lines | 6 | Firewall rules, a backup line, routes, a false route, packet size, guest Wi-Fi |
-| A shift on the security desk | 1 | Sorting six alerts into real and harmless |
+| "What do I tell this customer?" | What the decline codes mean, and what a shop should do next | 3 |
+| "Everyone says it isn't them. Who is right?" | Testing each part, and proving where it stops | 3 |
+| "It says cancelled. Where is my money?" | Following one payment through every record | 3 |
+| "How do the card numbers get out?" | Finding leaks and thieves, and shutting them out | 4 |
+| "Why won't the terminal take its settings?" | Telling a harmless error from a warning | 3 |
+| "Why can only one bank's customers not pay?" | How a card finds its bank, and how banks settle up | 3 |
+| "The internet works. Why can't we sell?" | Routers, firewalls and a backup line | 6 |
+| "Six alerts came in tonight. Which are real?" | A security analyst's morning | 1 |
 
-You look for evidence with tools that people use at work, such as Wireshark, `openssl` and `grep`. If you get stuck, every case has four or five hints. The answers are in the `drills` folder, so stay out of there until you're done.
-
-You can download a record of the cases you solved. It shows how each one relates to [MITRE ATT&CK](https://attack.mitre.org), the [MITRE Fight Fraud Framework](https://ctid.mitre.org/fightfraud), the [PCI DSS](https://www.pcisecuritystandards.org/document_library/) 4.0.1 card security rules and the [NICE](https://niccs.cisa.gov/tools/nice-framework) job roles. Those links are this project's own reading. None of these organisations made or approved the lab. It isn't certified against any payment standard, and your record isn't a certificate.
+The answers are in the `drills` folder, so stay out of there until you're done.
 
 ## Set it up
-
-Not sure which one to choose? Use Docker.
-
-| Where you run it | What you get |
-|---|---|
-| **Docker**, with the steps below | All 6 lessons and 23 cases |
-| [**The small lab**](docs/small-lab.md), with or without Docker | 6 lessons and 17 cases on one machine, without the routers |
-
-**A small limitation of Docker:** its two routers run Linux, not Cisco's own software, and there is no map to click on. If you have EVE-NG Pro and your own Cisco image, [you can have both](docs/eve-ng.md). You don't need them to do the lab: every lesson, case and check is there in Docker too, and the page gives you the commands for the routers you have.
-
-### With Docker
 
 You need [Docker](https://docs.docker.com/get-started/get-docker/) 28 or later, [Wireshark](https://www.wireshark.org), 1 GB of free memory and 4 GB of free disk space.
 
@@ -59,7 +59,7 @@ Use a computer for practice, not a server that does real work, because some of t
    scripts/docker.sh start
    ```
 
-4. Open `http://127.0.0.1:8090` in your browser. The page should say "0 of 29 solved".
+4. Open `http://127.0.0.1:8090` in your browser. The page should say "0 of 32 solved": 6 lessons and 26 cases.
 5. Open a second terminal window and type this. It takes you inside the lab, where you read logs and change settings:
 
    ```sh
@@ -74,13 +74,16 @@ If you use Git, `git clone https://github.com/Sharquille/payment-outage-lab.git`
 
 Look up the message you see in [Help with the set-up](docs/help.md#if-it-doesnt-start).
 
+### Other ways to run it
+
+| | What you get |
+|---|---|
+| [The small lab](docs/small-lab.md) | 6 lessons and 20 cases on one machine, with or without Docker. It leaves out the six cases about routers |
+| [EVE-NG Pro](docs/eve-ng.md) | An extra for people who already have it: a map to click on, and Cisco's own software on the two routers. Docker has the same lessons and cases, with Linux routers |
+
 ## Do your first lesson
 
 On the lab's page, press the green button, **Start here**. It takes you through one sale, one step at a time. Nothing is broken in it, so you can't do anything wrong.
-
-[![Lesson 1: a sale at the till, the same sale in the till's report, in the logs and in the switch report, one step at a time](docs/videos/lesson.gif)](docs/videos/lesson.mp4)
-
-*Lesson 1, sped up. The [full video](docs/videos/lesson.mp4) shows it at normal speed.*
 
 If lesson 1 works, your set-up is finished. The [user manual](docs/user-manual.pdf) explains the rest, such as how to read logs and packets.
 
@@ -98,11 +101,17 @@ Your progress stays. Type `scripts/docker.sh start` to go on another day. To rem
 
 | Page | What it is for |
 |---|---|
-| [User manual](docs/user-manual.pdf) | Using the lab, and how a card payment works |
+| [User manual](docs/user-manual.pdf) | Using the lab, how a card payment works, and what every code means |
 | [Help with the set-up](docs/help.md) | Error messages, the size of computer you need, and removing the lab |
 | [The network lab](network/README.md) | The addresses, firewall rules, routers and test results |
 | [How it is built](docs/how-it-is-built.md) | The code, its limits, and running one part on its own |
 | [Report a security problem](SECURITY.md) | How to report one privately, if it isn't part of a case |
+
+## What it isn't
+
+It is a learning project. It never connects to a live payment system, and it isn't certified against any payment standard.
+
+You can download a record of the cases you solved. It shows how each one relates to [MITRE ATT&CK](https://attack.mitre.org), the [MITRE Fight Fraud Framework](https://ctid.mitre.org/fightfraud), the [PCI DSS](https://www.pcisecuritystandards.org/document_library/) 4.0.1 card security rules and the [NICE](https://niccs.cisa.gov/tools/nice-framework) job roles. Those links are this project's own reading. None of these organisations made or approved the lab, and your record isn't a certificate.
 
 ## Credits
 

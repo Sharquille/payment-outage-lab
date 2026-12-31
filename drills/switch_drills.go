@@ -44,7 +44,7 @@ func (r *run) useSwitch(extraRoute string) error {
 var switchDrills = []drill{
 	{
 		id: "someone-elses-shop", title: "Someone else's shop", track: "The switch", level: "Medium", needs: withSwitch, noSales: true,
-		complaint: "Two calls at once. A customer of our bank asks about {amount} on their account, and wants the auth number to show the shop. And the finance team wants to know what Harbour Bank owes us today. Open the switch report.",
+		complaint: "I need two answers before we close. A customer of ours doesn't recognise a payment of {amount} and wants its auth number to show the shop. And the finance team asks what Harbour Bank owes us today. It's all in the switch report.",
 		questions: ask(
 			"What is the auth number of the {amount} sale?",
 			"What kind of sale is it: on-us, them-on-us or us-on-them?",
@@ -52,7 +52,7 @@ var switchDrills = []drill{
 		),
 		hints: []string{
 			"A switch looks at a card's first digits to see which bank issued it. In this lab, cards that start with 4 are ours, and cards that start with 5 are Harbour Bank's.",
-			"Type the amount in the report's Find box. The auth number is the bank's proof that it said yes. In Wireshark it is `card.approval`, field 38 of the answer.",
+			"Type the amount in the switch report's Find box. The auth number is the bank's proof that it said yes.",
 			"Two questions name any sale. Whose shop? Whose card? Both ours is on-us. Our shop with their card is them-on-us. Their shop with our card is us-on-them.",
 			"Follow the money. The bank that issued the card pays the shop's side. So Harbour Bank owes us for them-on-us, and we owe Harbour Bank for us-on-them. On-us stays in the house.",
 			"Only approved sales count. Take the us-on-them total away from the them-on-us total.",
@@ -102,7 +102,7 @@ var switchDrills = []drill{
 	},
 	{
 		id: "turned-away", title: "Turned away", track: "The switch", level: "Medium", needs: withSwitch,
-		complaint: "Harbour Bank's customers are told \"unknown card\" in our shops since this morning. Harbour Bank says: \"We never saw those sales. Our system shows nothing.\" Our own cards are fine.",
+		complaint: "Since this morning, customers of Harbour Bank are told \"unknown card\" in our shops. I asked Harbour Bank, and they say: \"We never saw those sales. Our system shows nothing.\" Our own cards are fine. Where do those sales go?",
 		questions: ask("Which bank did the switch send those cards to?"),
 		hints: []string{
 			"Sell something with the Bank PIN card, which belongs to Harbour Bank. Then find that sale in the switch report.",
@@ -126,13 +126,13 @@ var switchDrills = []drill{
 	},
 	{
 		id: "who-said-no", title: "Who said no?", track: "The switch", level: "Hard", needs: withSwitch,
-		complaint: "Harbour Bank's cards get \"Not possible now\" at our till since midnight. Our cards work and the till's light is green. Harbour Bank says: \"We are up, and we told you about the change last week.\"",
+		complaint: "My customers get \"Not possible now\" on your card terminal, since midnight. Your own cards work, and the light is green, I hear. We are up. And we told you about the change last week! What is going on over there?",
 		questions: ask(
 			"Which response code is in the switch report for those cards?",
 			"Who decided on that code: Harbour Bank or the switch?",
 		),
 		hints: []string{
-			"The till's light only shows that it can reach the switch. The trouble is one step further. Try the Bank PIN card, then open the switch report.",
+			"The card terminal's light only shows that it can reach the switch. The trouble is one step further. Try the Bank PIN card, then open the switch report.",
 			"Code 91 means the card's bank can't be reached. A bank that can't be reached can't send a code, so somebody else must have written it.",
 			"Look at the switch's line to Harbour Bank with the filter `tcp.port == 5003`. The connection opens. The switch asks \"are you there?\" in plain text. What does the other side do then?",
 			"Read Harbour's side of it: `tail -4 logs/harbour-bank.log`. It expected a TLS handshake. Then look for the change they mentioned: `cat settings/harbour-notice.txt`",

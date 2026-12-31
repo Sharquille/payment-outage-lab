@@ -42,7 +42,7 @@ The [project page](../README.md#set-it-up) has the steps for Docker, and [anothe
 
 ## Docker or EVE-NG
 
-Docker runs the same machines, cables and addresses, and all 29 lessons and cases. The routers and the map are the difference:
+Docker runs the same machines, cables and addresses, and all 32 lessons and cases. The routers and the map are the difference:
 
 | | EVE-NG | Docker |
 |---|---|---|
@@ -88,7 +88,7 @@ scripts/eve.sh <server>
 
 `<server>` is the name you use to reach the EVE-NG server with `ssh`, without typing a password. If you leave it out, it is `eve-ng`. Here is how to [give your server a name](../docs/eve-ng.md#give-your-server-a-name).
 
-The page, the till and the switch report open at `127.0.0.1`, and only for your computer. To change settings and reach the routers, press Terminal on the page. The window opens on your Mac, and what you type goes to `desk`. On Linux, the page shows the command for it.
+The page, the card terminal and the switch report open at `127.0.0.1`, and only for your computer. To change settings and reach the routers, press Terminal on the page. The window opens on your Mac, and what you type goes to `desk`. On Linux, the page shows the command for it.
 
 Everything travels inside your `ssh` connection, so it works wherever that does, such as over a VPN. The Wireshark buttons on the page open the recording in Wireshark on your computer, if it is installed, and keep a copy in `captures`. Press Ctrl-C to stop. The lab in EVE-NG keeps running.
 
@@ -155,7 +155,7 @@ Version 0.6.3 closes the gaps that a review of the whole project found. The main
 
 - A guest on the shop's Wi-Fi could reach `checkout` over the desk's own cables. Now only the desk can use them. The fix was tried on the running lab: the guest's request timed out, and the desk could still reach the guest.
 - One sale ID could be used again for another card or amount. The checkout, the payment company and the switch now refuse that.
-- Another website, open in the same browser, could have used the till. The till and the switch report now refuse such requests.
+- Another website, open in the same browser, could have used the card terminal. The card terminal and the switch report now refuse such requests.
 
 The new drills program solved all 28 again on the real routers, while the other machines still ran 0.6.2. The finished 0.6.3 desk solved the 22 of the small lab in Docker. The full 0.6.3 lab has not been started in EVE-NG yet.
 
@@ -214,13 +214,15 @@ Then the page and the terminals were made easier to follow. A lesson or case is 
 
 Version 0.6.5 adds one case, "Only online customers", with a web shop's payment page. A repair has to do two things: end the fault, and keep it from coming back. Half a repair is refused, and so is a rule that lets everything through. All 29 were solved on the EVE-NG lab with its Cisco routers and on the Docker lab, and the 23 of the small lab in Docker, on one processor and 256 MB. In EVE-NG, the new case was also worked by hand on the desk, from the complaint to the last page.
 
+Version 0.7.0 adds three cases about declined cards and six more response codes. Each case now opens with a scene, and shows only the tools that it needs. All 32 were solved on the Docker lab with its Linux routers, and the 26 of the small lab on a Mac. This version hasn't been tried in EVE-NG yet.
+
 One limit stays in "The spare line". A Cisco router can take up to a minute to announce a network that you add. If you announce too much and press Check before that, the lab may still accept it.
 
 ### Versions 0.4.0 and 0.5.0
 
 These versions had nine machines and other names: `pos-1` is now `checkout`, `gateway-1` is `payment-company`, `bank-1` is `bank`, `isp-a` and `isp-b` are `provider-a` and `provider-b`, and `guest-1` is `guest-wifi`.
 
-Run on 26 December 2026 (UTC) with EVE-NG Pro 7.2.0-18 and version 0.4.0, before the practice till was added. A second checkout made about three $1.00 sales a second, half of them with the card whose PIN only the bank can check. After every test, the sales the store counted as paid were compared with the sales the bank charged for. They matched every time.
+Run on 26 December 2026 (UTC) with EVE-NG Pro 7.2.0-18 and version 0.4.0, before the practice card terminal was added. A second checkout made about three $1.00 sales a second, half of them with the card whose PIN only the bank can check. After every test, the sales the store counted as paid were compared with the sales the bank charged for. They matched every time.
 
 | What broke | What customers saw | What happened to the money |
 |---|---|---|
@@ -245,7 +247,7 @@ These tests found one fault. When the payment company hung, every customer waite
 | Checkout tries the bank directly | Blocked |
 | Memory on the 64 MB machines | 9 MB or less each |
 
-### With the practice till
+### With the practice card terminal
 
 Run the same day with version 0.5.0. Sales came from `browser-1`, about two a second while the lines were cut one at a time.
 
@@ -256,7 +258,7 @@ Run the same day with version 0.5.0. Sales came from `browser-1`, about two a se
 | Both lines mended | The light turned green and the saved sales were sent within 4 seconds. One was paid. The other, from the empty card, was lost by the store |
 | Time for the light to turn red | About 4 seconds |
 | Store's records against the bank's | 35 paid, 35 charged, matched sale by sale |
-| Guest tries the till | Blocked by `store-edge` |
+| Guest tries the card terminal | Blocked by `store-edge` |
 | Memory | 5 MB for the checkout |
 
 ## Recordings

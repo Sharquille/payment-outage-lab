@@ -31,10 +31,10 @@ import (
 const maxAmount = 999_999_999_999 // twelve digits, the size of field 4
 
 // The one shop this payment company works for.
-const (
-	shopID   = "PRACTICESHOP001"
-	shopKind = "5411" // groceries
-)
+const shopID = "PRACTICESHOP001"
+
+// Groceries is a merchant category code: the card companies' number for a kind of shop.
+const Groceries = "5411"
 
 var shop = cardmsg.Place("PRACTICE SHOP", "SAMPLETOWN", "NY", "US")
 
@@ -96,6 +96,8 @@ type Gateway struct {
 	CheckStores bool
 	// Acquirer is the payment company's own number, for a switch.
 	Acquirer string
+	// ShopKind tells the card's bank what the shop sells. See Groceries.
+	ShopKind string
 
 	keys  Keys
 	open  hpke.PrivateKey
@@ -117,7 +119,7 @@ func New(keys Keys, bank *BankLine, log *slog.Logger) (*Gateway, error) {
 	}
 	// The same key after a restart, or the fingerprints on the disk are useless.
 	cards := Fingerprints(Fingerprints(keys.Open).Of("card fingerprints"))
-	return &Gateway{keys: keys, open: open, bank: bank, log: log, cards: cards, sales: map[saleKey]*sale{}}, nil
+	return &Gateway{ShopKind: Groceries, keys: keys, open: open, bank: bank, log: log, cards: cards, sales: map[saleKey]*sale{}}, nil
 }
 
 // Remember keeps the sale IDs that were used in a file, and reads the ones from
@@ -317,7 +319,7 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 	m := cardmsg.Message{
 		Type: kind, Card: req.Card, ProcessingCode: cardmsg.Purchase, Amount: req.Amount,
 		SaleID: req.ID, Terminal: req.Terminal, Currency: cardmsg.USD, PIN: pin, Chip: &req.Proof, Acquirer: g.Acquirer,
-		Entry: cardmsg.ChipRead, ShopKind: shopKind, ShopID: shopID, Shop: shop,
+		Entry: cardmsg.ChipRead, ShopKind: g.ShopKind, ShopID: shopID, Shop: shop,
 	}
 	reply, err := g.bank.Send(&m)
 	if m.Trace != "" {

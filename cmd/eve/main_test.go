@@ -76,7 +76,7 @@ func TestPickDesk(t *testing.T) {
 }
 
 func TestConnect(t *testing.T) {
-	// The program ends first, as when a case restarts the till. The browser has
+	// The program ends first, as when a case restarts the card terminal. The browser has
 	// sent nothing and must still hear about it.
 	c, err := connect(exec.Command("true"))
 	if err != nil {

@@ -1,4 +1,4 @@
-# Shared by demo.sh and till.sh: builds the programs, and starts and stops the
+# Shared by demo.sh and card-terminal.sh: builds the programs, and starts and stops the
 # bank and the payment company on this computer. Certificates, keys and saved
 # sales go in a temporary folder.
 set -eu

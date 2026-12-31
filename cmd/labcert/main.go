@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"payment-outage-lab/bank"
+	"payment-outage-lab/cardmsg"
 	"payment-outage-lab/cardswitch"
 	"payment-outage-lab/chip"
 	"payment-outage-lab/gateway"
@@ -38,12 +39,20 @@ import (
 var cards = []struct {
 	name, number string
 	cents        int64
-	bankPIN      bool // only the bank can check the PIN
+	bankPIN      bool     // only the bank can check the PIN
+	refuse       string   // the bank's code for every sale
+	blocked      []string // kinds of shop that the customer doesn't want
 }{
-	{"approve", "4111111111111111", 100_000_00, false},
-	{"bankpin", "5555555555554444", 100_000_00, true},
-	{"decline", "4000000000000002", 0, false},
+	{"approve", "4111111111111111", 100_000_00, false, "", []string{gambling}},
+	{"bankpin", "5555555555554444", 100_000_00, true, "", nil},
+	{"decline", "4000000000000002", 0, false, "", nil},
+	{"expired", "4000000000000069", 100_000_00, false, cardmsg.ExpiredCard, nil},
+	{"lost", "4000000000009987", 100_000_00, false, cardmsg.LostCard, nil},
+	{"stolen", "4000000000009979", 100_000_00, false, cardmsg.StolenCard, nil},
+	{"noreason", "4000000000000119", 100_000_00, false, cardmsg.DoNotHonor, nil},
 }
+
+const gambling = "7995" // merchant category code
 
 const testPIN = "1234"
 
@@ -145,7 +154,7 @@ func saveKeys(dir string, terminals []string, twoBanks bool) {
 	var wallet []chip.Card
 	for _, c := range cards {
 		key := newKey()
-		settings.Accounts = append(settings.Accounts, bank.Account{Number: c.number, Cents: c.cents, PIN: testPIN, ChipKey: key})
+		settings.Accounts = append(settings.Accounts, bank.Account{Number: c.number, Cents: c.cents, PIN: testPIN, ChipKey: key, Refuse: c.refuse, Blocked: c.blocked})
 		card := chip.Card{Name: c.name, Number: c.number, PIN: testPIN, Key: key}
 		if c.bankPIN {
 			card.PIN = ""

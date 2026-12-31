@@ -3,7 +3,8 @@ const byId = id => document.getElementById(id);
 const money = cents => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const types = { '0200': 'Sale', '0220': 'Saved sale', '0420': 'Cancel' };
 const codes = {
-  '00': 'approved', '12': 'already cancelled', '14': 'unknown card', '51': 'not enough money', '55': 'wrong PIN', '63': 'security check failed',
+  '00': 'approved', '05': 'no reason given', '12': 'already cancelled', '14': 'unknown card', '41': 'reported lost', '43': 'reported stolen',
+  '51': 'not enough money', '54': 'card has expired', '55': 'wrong PIN', '57': 'not allowed for this card', '61': 'over the limit', '63': 'security check failed',
   '75': 'PIN blocked', '91': 'bank unavailable', '92': 'no route for this card', '94': 'sale ID already used',
 };
 const banks = { 'our-bank': 'Our bank', 'harbour-bank': 'Harbour Bank' };

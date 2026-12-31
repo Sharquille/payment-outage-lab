@@ -114,7 +114,7 @@ func TestTillSellsThroughAnOutage(t *testing.T) {
 	}
 	everything := get(t, server.URL+"/api/sales", nil) // while two sealed sales are on the disk
 
-	// Nobody touches the till, and the saved sales still go out.
+	// Nobody touches the card terminal, and the saved sales still go out.
 	l.startBank(t, l.bankAddr)
 	want := "4444 > asked > offline\n0002 > asked > to send > not paid\n1111 > asked > to send > approved\n4444 > asked > declined\n1111 > asked > approved\n"
 	waitFor(t, "the saved sales to be sent", func() bool { return report() == want })
@@ -181,10 +181,10 @@ func TestTillRefusesOtherWebsites(t *testing.T) {
 		origin, body string
 		want         int
 	}{
-		"another website": {"https://shop.example", `{"card":"good","pin":"` + pin + `","cents":1000}`, http.StatusForbidden},
-		"unknown card":    {server.URL, `{"card":"other","pin":"` + pin + `","cents":1000}`, http.StatusBadRequest},
-		"no amount":       {server.URL, `{"card":"good","pin":"` + pin + `"}`, http.StatusBadRequest},
-		"the till's page": {server.URL, `{"card":"good","pin":"` + pin + `","cents":1000}`, http.StatusOK},
+		"another website":          {"https://shop.example", `{"card":"good","pin":"` + pin + `","cents":1000}`, http.StatusForbidden},
+		"unknown card":             {server.URL, `{"card":"other","pin":"` + pin + `","cents":1000}`, http.StatusBadRequest},
+		"no amount":                {server.URL, `{"card":"good","pin":"` + pin + `"}`, http.StatusBadRequest},
+		"the card terminal's page": {server.URL, `{"card":"good","pin":"` + pin + `","cents":1000}`, http.StatusOK},
 	} {
 		req, err := http.NewRequest(http.MethodPost, server.URL+"/api/sales", strings.NewReader(c.body))
 		if err != nil {

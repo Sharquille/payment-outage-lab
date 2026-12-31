@@ -44,16 +44,16 @@ var linuxHints = map[string]map[int]string{
 		4: "Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `router bgp 65010`, `address-family ipv4`. Take it away from B with `no neighbor 198.51.100.2 route-map PREFER in`, give it to A with `neighbor 203.0.113.2 route-map PREFER in`, then `end`.",
 	},
 	"opens-then-hangs": {
-		3: "The provider's router tells the till to send smaller packets, but the till never hears it. Ask the shop's router what it lets in: `ssh root@store-edge nft list chain ip lab FROM-INTERNET`. The last line counts everything it threw away. Make a sale, look again, and see the number grow.",
-		4: "Two good repairs, and one is enough. Type `ssh root@store-edge`, then `nano /etc/nftables.conf`, and add a first line to the chain FROM-INTERNET. Let the message in: `icmp code frag-needed accept`. Or make the till send smaller packets from the start: `tcp flags & syn == syn tcp option maxseg size set 1360`. Then load it: `nft -f /etc/nftables.conf`",
+		3: "The provider's router tells the card terminal to send smaller packets, but the card terminal never hears it. Ask the shop's router what it lets in: `ssh root@store-edge nft list chain ip lab FROM-INTERNET`. The last line counts everything it threw away. Make a sale, look again, and see the number grow.",
+		4: "Two good repairs, and one is enough. Type `ssh root@store-edge`, then `nano /etc/nftables.conf`, and add a first line to the chain FROM-INTERNET. Let the message in: `icmp code frag-needed accept`. Or make the card terminal send smaller packets from the start: `tcp flags & syn == syn tcp option maxseg size set 1360`. Then load it: `nft -f /etc/nftables.conf`",
 	},
 	"the-guest-list": {
-		3: "The shop's router should keep the two networks apart. Read its rules: `ssh root@store-edge nft list ruleset`. The guests' rules are in FROM-GUEST, and the answers from the till pass FROM-CHECKOUT.",
+		3: "The shop's router should keep the two networks apart. Read its rules: `ssh root@store-edge nft list ruleset`. The guests' rules are in FROM-GUEST, and the answers from the card terminal pass FROM-CHECKOUT.",
 		4: "Type `ssh root@store-edge`, then `nano /etc/nftables.conf`. Remove the line in FROM-GUEST that lets them in, and the one in FROM-CHECKOUT that lets the answers out. Then load it: `nft -f /etc/nftables.conf`. Test again from the guest's laptop, because that is your proof.",
 	},
 }
 
-// guestRuleLeft reports whether the shop's router still lets the till's page
+// guestRuleLeft reports whether the shop's router still lets the card terminal's page
 // answer somebody on another network.
 func (m *machines) guestRuleLeft() (bool, error) {
 	rules, err := m.firewall(storeEdge, "FROM-CHECKOUT", "chain ip lab FROM-CHECKOUT")
@@ -104,7 +104,7 @@ func extraDoor(rules string) string {
 	return ""
 }
 
-// allowsPage looks for the till's port in a line that lets packets through. A
+// allowsPage looks for the card terminal's port in a line that lets packets through. A
 // line that forbids it is fine.
 func allowsPage(rules string) bool {
 	for line := range strings.Lines(rules) {
@@ -124,7 +124,7 @@ var whoLoses = []string{shopLoses, companyLoses, bankLoses, providerLoses}
 // machines gives a network case its routers.
 func (r *run) machines() *machines { return r.place.(*machines) }
 
-// lineDrops waits until the till notices that its line has gone.
+// lineDrops waits until the card terminal notices that its line has gone.
 func (r *run) lineDrops() error {
 	if !until(30*time.Second, func() bool { return !r.online() }) {
 		return errors.New("the fault didn't show itself. Start the drill again")
@@ -148,12 +148,12 @@ func (r *run) smallAndBig() error {
 var networkCases = []drill{
 	{
 		id: "after-the-tidy-up", title: "After the tidy-up", track: "The network", level: "Easy", network: true,
-		complaint: "The payment company tidied up its firewall last night. This morning our till has a red light, and we have to send some customers away. They say their server is fine, and it is: they showed us that it is running.",
+		complaint: "The payment company tidied up its firewall last night. This morning our card terminal has a red light, and I'm sending customers away. They showed me that their server is running, and it is. So why can't we reach it?",
 		questions: []question{
 			pick("Which machine throws the shop's packets away?", checkoutPart, storeEdge, payEdge, companyPart),
-			{Ask: "Which port on the payment company does the till need, but can't reach?"},
+			{Ask: "Which port on the payment company does the card terminal need, but can't reach?"},
 			pick("Who couldn't pay at all while the light was red?", "Nobody, every sale was saved", bigOrBankPIN, "Everybody"),
-			pick("The till saved some sales to send later. Who loses the money if the bank then says no?", whoLoses...),
+			pick("The card terminal saved some sales to send later. Who loses the money if the bank then says no?", whoLoses...),
 		},
 		hints: []string{
 			"Ask from the shop's own machine: `ssh checkout nc -vz -w 5 {company-host} {company}`. A refusal comes at once, and means that you reached the machine. Silence means that something on the way threw your packet away.",
@@ -166,7 +166,7 @@ var networkCases = []drill{
 			Cause:   "The tidy-up left a typing mistake in the firewall: it let the shops in on port 8343 instead of 8443. The server was healthy, but nobody could reach it.",
 			Work:    "\"Our server is running\" and \"our customers can reach it\" are two different facts. A firewall that throws packets away in silence looks the same as a dead line, so test from the customer's side after every change, and write down how to undo it before you start.",
 			Study:   "CCNA: extended access lists, zone-based firewalls. Security+: change management, implicit deny.",
-			Tell:    "The payment company's firewall blocked your till after last night's change. It was a typing mistake, and it is corrected. While the light was red, your till saved small sales. They are being sent now, and we will tell you if the bank turns any of them down.",
+			Tell:    "The payment company's firewall blocked your card terminal after last night's change. It was a typing mistake, and it is corrected. While the light was red, your card terminal saved small sales. They are being sent now, and we will tell you if the bank turns any of them down.",
 			Explain: "How do you tell a closed port from a firewall, when all you have is the shop's side?",
 		},
 		happen: func(r *run) error {
@@ -217,21 +217,22 @@ var networkCases = []drill{
 	},
 	{
 		id: "the-spare-line", title: "The spare line", track: "The network", level: "Medium", network: true,
-		complaint: "A digger cut our main internet line this morning. We pay for a second line for exactly this day, but the till has been red ever since. The second provider says its line is up, and it is.",
+		complaint: "A construction crew cut our main internet cable this morning. We pay for a second line for exactly this day! But the card terminal has been red ever since. The second provider says that its line is up, and it is.",
 		questions: []question{
-			pick("How far does the till's first packet get?", "It never leaves the shop", "It is lost at provider B",
+			pick("How far does the card terminal's first packet get?", "It never leaves the shop", "It is lost at provider B",
 				"It reaches the payment company, but the answer can't find its way back"),
 			{Ask: "Which network does the shop's router announce to provider B? Write it like 192.0.2.0/24. If it is blocked, write the one that the filter allows."},
-			pick("A customer wants to pay $62.00 with the everyday card while the light is red. What happens?", "The till saves the sale for later",
-				"The till turns it away, because it is over the limit", "The backup line carries it"),
-			{Ask: "How much can the shop lose at most on saved sales, before the till stops saving them? In dollars."},
+			pick("A customer wants to pay $62.00 with the everyday card while the light is red. What happens?", "The card terminal saves the sale for later",
+				"The card terminal turns it away, because it is over the limit", "The backup line carries it"),
+			{Ask: "How much can the shop lose at most on saved sales, before the card terminal stops saving them? In dollars."},
 		},
 		hints: []string{
-			"Look at the main line first, and leave it: the digger is real, and you can't repair a cable from here. The question is why the second line doesn't help.",
+			"Look at the main line first, and leave it: the digger is real, and you can't repair a cable from here. The question is why the second line doesn't help. Make a sale, then see how far its packets get: choose a machine next to Recorded at, and open the packets with the filter `tcp.port == {company}`. Start at the shop.",
 			"Two routers can only talk if each knows the way to the other. Look at both: `ssh store-edge show ip route 10.70.1.10` and `ssh pay-edge show ip route 10.50.10.10`",
 			"One of them has never heard of the shop. A router only knows what others announce to it. See what the shop announces to provider B: `ssh store-edge show ip bgp neighbors 198.51.100.2 advertised-routes`",
 			"Nothing. A filter decides what may be announced: `ssh store-edge \"show running-config | include prefix-list\"`. Compare the list that provider A gets with the one that provider B gets.",
 			"Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `router bgp 65010`, `address-family ipv4`, then `neighbor 198.51.100.2 prefix-list OURS out` and `end`. Then `clear ip bgp * soft out` sends it at once.",
+			"Two questions are about sales that the card terminal saves for later. While the light is red, try the $62.00 sale on the card terminal. The limits are in settings/checkout.conf.",
 		},
 		learned: learned{
 			Cause:   "The filter on the backup line held a typing mistake: it announced 10.50.1.0/24, which doesn't exist, instead of 10.50.10.0/24. Packets left the shop and arrived, but nobody knew the way back. While the main line worked, nobody could notice.",
@@ -245,7 +246,7 @@ var networkCases = []drill{
 				return err
 			}
 			r.answers = []string{"It reaches the payment company, but the answer can't find its way back", "10.50.1.0/24",
-				"The till turns it away, because it is over the limit", "200"}
+				"The card terminal turns it away, because it is over the limit", "200"}
 			if err := r.machines().configure(storeEdge, "ip prefix-list BACKUP seq 5 permit 10.50.1.0/24", "router bgp 65010", "address-family ipv4",
 				"neighbor 198.51.100.2 prefix-list BACKUP out", "do clear ip bgp * soft out"); err != nil {
 				return err
@@ -277,12 +278,12 @@ var networkCases = []drill{
 	},
 	{
 		id: "back-but-slow", title: "Back, but slow", track: "The network", level: "Medium", network: true,
-		complaint: "The main internet line has been back since noon, and provider A shows us that it is fast. But payments are still slow. Every card takes about a second, and this morning it was instant. The queue is getting longer.",
+		complaint: "The main internet line has been back since noon, and provider A showed us that it's fast. But every card still takes about a second, and yesterday it was instant. The queue is getting longer.",
 		questions: []question{
 			pick("Which line carries the payments now?", "Provider A, the main line", "Provider B, the backup line", "Both, in turns"),
 			pick("Both lines work. What made the shop's router choose this one?", "It is the faster line", "A higher local preference", "The other line isn't announced"),
 			pick("Who couldn't pay?", "Nobody. Every sale went through, only slowly", bigOrBankPIN, "Everybody"),
-			pick("It gets worse, and the till gives up before the bank's yes arrives. Who loses if the till then simply charges the card again?",
+			pick("It gets worse, and the card terminal gives up before the bank's yes arrives. Who loses if the card terminal then simply charges the card again?",
 				"The customer, who may pay twice", companyLoses, "Nobody, because no answer means no"),
 		},
 		hints: []string{
@@ -318,7 +319,7 @@ var networkCases = []drill{
 				return err
 			}
 			if !until(20*time.Second, r.online) {
-				return errors.New("the till didn't come back. Start the drill again")
+				return errors.New("the card terminal didn't come back. Start the drill again")
 			}
 			return r.normalDay(4)
 		},
@@ -342,19 +343,19 @@ var networkCases = []drill{
 	},
 	{
 		id: "opens-then-hangs", title: "It connects, then nothing", track: "The network", level: "Hard", network: true,
-		complaint: "Provider A worked on its network last night, and our till has been red since. They tested everything this morning: their ping gets through and the port opens. They closed our ticket. The till still can't pay.",
+		complaint: "Provider A worked on its network last night, and our card terminal has been red since. They tested everything this morning: their ping gets through and the port opens. So they closed our ticket. But we still can't take a card!",
 		questions: []question{
 			{Ask: "How many bytes can one packet on provider A's line have now?"},
 			pick("Provider A does send a message about it. Which machine throws that message away?", checkoutPart, storeEdge, payEdge, companyPart),
 			pick("Why did the provider's own test pass?", "They tested another line", "Their test packets were small", "Pings always get through"),
 			pick("Who couldn't pay during the fault?", "Nobody, every sale was saved", bigOrBankPIN, "Everybody"),
-			pick("The till saved a $12.00 sale during the fault. Who carries the risk until the bank has seen it?", whoLoses...),
+			pick("The card terminal saved a $12.00 sale during the fault. Who carries the risk until the bank has seen it?", whoLoses...),
 		},
 		hints: []string{
 			"Believe the provider, and look at what happens after the port opens. Get the packets recorded at the checkout, and follow one connection: right-click a packet, then Follow, TCP Stream.",
-			"The connection opens, and then the till sends the same packet again and again (`tcp.analysis.retransmission`). Look at the size of the packets that need sending again, and of the ones that got through.",
+			"The connection opens, and then the card terminal sends the same packet again and again (`tcp.analysis.retransmission`). Look at the size of the packets that need sending again, and of the ones that got through.",
 			"Only big packets disappear. Now look at the same moment recorded at provider-a, with the filter `icmp`. Open the message and read what it asks for.",
-			"The provider's router tells the till to send smaller packets, but the till never hears it. Ask the shop's router what it lets in: `ssh store-edge show ip access-lists FROM-INTERNET`. The last line counts everything it threw away. Make a sale, look again, and see the number grow.",
+			"The provider's router tells the card terminal to send smaller packets, but the card terminal never hears it. Ask the shop's router what it lets in: `ssh store-edge show ip access-lists FROM-INTERNET`. The last line counts everything it threw away. Make a sale, look again, and see the number grow.",
 			"Two good repairs, and one is enough. Both start on the shop's router: `ssh store-edge`, then `configure terminal`. Let the message in: `ip access-list extended FROM-INTERNET`, then `5 permit icmp any any packet-too-big`. Or make both sides send smaller packets from the start: `interface GigabitEthernet1`, then `ip tcp adjust-mss 1360`.",
 		},
 		learned: learned{
@@ -391,7 +392,7 @@ var networkCases = []drill{
 			case r.machines().route() != mainLine:
 				f.Detail = "You went around the fault. That is fine for an hour, but the shop pays for this line."
 			case r.place.knock(internet, "10.50.10.10:8080") != silent:
-				f.Detail = "The till is back, but now the internet can reach it."
+				f.Detail = "The card terminal is back, but now the internet can reach it."
 			default:
 				f.OK = true
 			}
@@ -400,25 +401,25 @@ var networkCases = []drill{
 	},
 	{
 		id: "the-guest-list", title: "Ask the guest", track: "The network", level: "Medium", network: true,
-		complaint: "Nothing is broken. But a security assessor comes tomorrow, and wants proof that a guest on our Wi-Fi can't reach anything that handles card payments. The manager says: \"Of course they can't.\"",
+		complaint: "Nothing is broken. But a security assessor comes tomorrow. She wants proof that a guest on our Wi-Fi can't reach anything that handles card payments. Of course they can't! Can you show me that on paper?",
 		questions: []question{
-			{Ask: "Which port on the till could a guest open?"},
+			{Ask: "Which port on the card terminal could a guest open?"},
 			pick("What could a guest do there?", "Nothing, it asks for a password", "Look at the shop's sales, and make new ones", "Read every customer's full card number"),
 			pick("Who couldn't pay because of this?", "Nobody. That is why nobody noticed", bigOrBankPIN, "Guests on the Wi-Fi"),
-			pick("Whose job is it to keep guests away from the till, and to prove it?", whoLoses...),
+			pick("Whose job is it to keep guests away from the card terminal, and to prove it?", whoLoses...),
 		},
 		hints: []string{
 			"Don't ask the manager, ask the guest. You can sit down at the guest's laptop: `ssh guest-wifi`",
-			"Knock on doors from there. `nc -vz -w 2 10.50.10.10 22` tries port 22 on the till. Try the ports you know: {till}, {company}, {bank}.",
-			"One of them opens. See what is behind it, still on the guest's laptop: `wget -qO- http://10.50.10.10:{till}/api/sales`. Then type `exit` to go back to the desk, open the till yourself, and think like a guest.",
-			"The shop's router should keep the two networks apart. Read its rules: `ssh store-edge show ip access-lists`. The guests' rules are in FROM-GUEST, and the answers from the till pass FROM-CHECKOUT.",
+			"Knock on doors from there. `nc -vz -w 2 10.50.10.10 22` tries port 22 on the card terminal. Try the ports you know: {till}, {company}, {bank}.",
+			"One of them opens. See what is behind it, still on the guest's laptop: `wget -qO- http://10.50.10.10:{till}/api/sales`. Then type `exit` to go back to the desk, open the card terminal yourself, and think like a guest.",
+			"The shop's router should keep the two networks apart. Read its rules: `ssh store-edge show ip access-lists`. The guests' rules are in FROM-GUEST, and the answers from the card terminal pass FROM-CHECKOUT.",
 			"Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `ip access-list extended FROM-GUEST`, then `no` and the number of the line that lets them in. Do the same for the answers in FROM-CHECKOUT. Test again from the guest's laptop, because that is your proof.",
 		},
 		learned: learned{
-			Cause:   "Two forgotten rules in the shop's router let the guest Wi-Fi open the till's page. A guest could read the shop's sales, and even make one. Nothing failed, so nobody complained.",
+			Cause:   "Two forgotten rules in the shop's router let the guest Wi-Fi open the card terminal's page. A guest could read the shop's sales, and even make one. Nothing failed, so nobody complained.",
 			Work:    "Keeping networks apart is called segmentation, and an assessor doesn't accept \"of course\". The proof is a test from the wrong side: sit where the guest sits, try every door, and keep the result. Repeat it after every change. Old rules with no owner are where guests get in.",
 			Study:   "CCNA: access lists, VLANs, reading rules in order. Security+: segmentation, least privilege, penetration tests.",
-			Tell:    "We tested it, and a guest could open your till's page. It showed sales, but no full card numbers. We have closed it and tested again from the guest Wi-Fi: nothing opens now. The assessor should hear both results from us, with the date, before they ask.",
+			Tell:    "We tested it, and a guest could open your card terminal's page. It showed sales, but no full card numbers. We have closed it and tested again from the guest Wi-Fi: nothing opens now. The assessor should hear both results from us, with the date, before they ask.",
 			Explain: "How do you prove that two networks are really apart?",
 		},
 		happen: func(r *run) error {
@@ -457,11 +458,11 @@ var networkCases = []drill{
 				return f
 			}
 			if arrived {
-				f.Detail = "The guest gets no answer, but the packets still reach the till. Close the way in, not only the way back."
+				f.Detail = "The guest gets no answer, but the packets still reach the card terminal. Close the way in, not only the way back."
 				return f
 			}
 			if left, err := r.machines().guestRuleLeft(); err != nil || left {
-				f.Detail = "The guests are out. But the rule that lets the till answer them is still in FROM-CHECKOUT, and nobody needs it now."
+				f.Detail = "The guests are out. But the rule that lets the card terminal answer them is still in FROM-CHECKOUT, and nobody needs it now."
 				return f
 			}
 			if _, err := r.machines().on(guestWifi, "ping -c 2 -W 2 10.50.30.1"); err != nil {
@@ -474,12 +475,12 @@ var networkCases = []drill{
 	},
 	{
 		id: "the-long-way-round", title: "The long way round", track: "The network", level: "Hard", network: true,
-		complaint: "Every payment works. But since last night, the payment company sees our sales arrive through our backup provider, although our main line is fine. Nobody has touched our router. They ask if we did this on purpose.",
+		complaint: "All your payments work. But since last night, your sales reach us through your backup provider, although your main line is fine. Did you do that on purpose?",
 		questions: []question{
 			{Ask: "Which network does the false announcement claim? Write it like 192.0.2.0/24."},
 			{Ask: "Which AS number does it come from?"},
 			pick("Our router prefers the main line. Why did it believe this one?", "The main line was down", "The backup line is faster", "The most exact route always wins"),
-			pick("Could someone on that road read the card numbers?", "Yes, every one of them", "No. The till encrypts them, and checks who it is talking to", "Only the last four digits"),
+			pick("Could someone on that road read the card numbers?", "Yes, every one of them", "No. The card terminal encrypts them, and checks who it is talking to", "Only the last four digits"),
 			pick("They could still throw the packets away whenever they like. Who loses then?", whoLoses...),
 		},
 		hints: []string{
@@ -497,7 +498,7 @@ var networkCases = []drill{
 			Explain: "Traffic went through a stranger's network. What could they do, and what couldn't they?",
 		},
 		happen: func(r *run) error {
-			r.answers = []string{falseRoute, "65102", "The most exact route always wins", "No. The till encrypts them, and checks who it is talking to", shopLoses}
+			r.answers = []string{falseRoute, "65102", "The most exact route always wins", "No. The card terminal encrypts them, and checks who it is talking to", shopLoses}
 			if _, err := r.machines().on(providerB, "ip route replace "+falseRoute+" via 198.51.100.6 dev eth1 && "+
 				"vtysh -c 'configure terminal' -c 'ip prefix-list HIDE seq 5 deny "+falseRoute+"' -c 'ip prefix-list HIDE seq 10 permit any' "+
 				"-c 'router bgp 65102' -c 'address-family ipv4 unicast' -c 'neighbor 198.51.100.6 prefix-list HIDE out' -c 'network "+falseRoute+"'"); err != nil {

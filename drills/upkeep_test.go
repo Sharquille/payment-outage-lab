@@ -584,8 +584,91 @@ func TestThePageSaysWhereTheTerminalIs(t *testing.T) {
 	}
 }
 
+// asks says which words in a text need which tool.
+var asks = map[string]*regexp.Regexp{
+	toolTerminal: regexp.MustCompile(`\[\[till\]\]|on the card terminal|card terminal's (page|screen)|open the card terminal|(?i:make a (\w+ )?sale)|Pay with|Synchronize`),
+	toolReport:   regexp.MustCompile(`\[\[report\]\]|sales report`),
+	toolSwitch:   regexp.MustCompile(`\[\[switch\]\]|switch report`),
+	toolShop:     regexp.MustCompile(`\[\[shop\]\]|in the web shop|open the web shop`),
+	toolCodes:    regexp.MustCompile(`decline codes`),
+	toolCommands: regexp.MustCompile("\\[\\[terminal\\]\\]|`(\\{(on-payment-company|bank-state|listeners)\\}|\\.\\./scripts/|(cat|cd|cp|diff|grep|ls|lsof|nano|nc|nft|openssl|ps|sha256sum|ssh|tail|wget) )|settings/[a-z-]+\\.(conf|csv)"),
+	toolPackets:  regexp.MustCompile(`\[\[packets\]\]|Wireshark|the filter|open (the|its) packets|the recording`),
+	toolKeys:     regexp.MustCompile(`checkout's keys`),
+	toolViews:    regexp.MustCompile(`[Rr]ecorded at`),
+	toolRouters:  regexp.MustCompile(`ssh (root@)?(store|pay)-edge`),
+	toolRoutes:   regexp.MustCompile(`show ip (route|bgp)`),
+	toolRules:    regexp.MustCompile(`access-list|nft `),
+}
+
+// texts is all that a learner reads before a drill is solved.
+func (d *drill) texts() string {
+	text := scenes[d.id].Start
+	for _, q := range d.questions {
+		text += "\n" + strings.Join(append(q.Do, q.Title, q.Read, q.Ask), "\n")
+	}
+	text += "\n" + strings.Join(d.hints, "\n")
+	for _, hint := range linuxHints[d.id] {
+		text += "\n" + hint
+	}
+	return text
+}
+
+// A case puts on the desk what its texts ask for, and nothing else.
+func TestACaseShowsWhatItAsksFor(t *testing.T) {
+	if len(scenes) != len(all) {
+		t.Errorf("%d scenes for %d drills", len(scenes), len(all))
+	}
+	for _, d := range all {
+		s, text := scenes[d.id], d.texts()
+		if d.lesson != (s.You == "") || d.lesson != (s.From == "") || d.lesson != (s.When == "") || d.lesson != (s.Start == "") {
+			t.Errorf("%s: the scene isn't finished", d.id)
+		}
+		for tool, asked := range asks {
+			if has := slices.Contains(s.Tools, tool); has != asked.MatchString(text) {
+				t.Errorf("%s: %s is on the desk: %v, but the texts say %q", d.id, tool, has, asked.FindString(text))
+			}
+		}
+		for _, name := range d.parts() {
+			file := regexp.MustCompile(`(settings/` + name + `\.conf|logs/` + name + `\.log)`)
+			restart := strings.Contains(strings.ToLower(text), "restart the "+strings.ToLower(programs[name].title))
+			if has := slices.Contains(s.Parts, name); !d.lesson && has != (restart || file.MatchString(text)) {
+				t.Errorf("%s: %s is on the desk: %v, but the texts say %q", d.id, name, has, file.FindString(text))
+			}
+		}
+		if slices.Contains(s.Tools, toolSwitch) && !slices.Contains(d.parts(), switchPart) {
+			t.Errorf("%s: has a switch report, but no switch", d.id)
+		}
+	}
+}
+
+// Four places say what a response code means, because they are in four languages.
+func TestEveryCodeIsExplainedEverywhere(t *testing.T) {
+	if onDesk {
+		t.Skip("needs the project's own files")
+	}
+	list, err := os.ReadFile("../cardmsg/cardmsg.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := regexp.MustCompile(`= "(\d\d)"`).FindAllStringSubmatch(string(list), -1)
+	if len(known) < 16 {
+		t.Fatalf("found only %d codes", len(known))
+	}
+	for _, name := range []string{"web/index.html", "../till/web/common.js", "../cardswitch/web/report.js", "../packets/card-messages.lua", "../docs/user-manual.html"} {
+		text, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, code := range known[1:] { // the first is "approved"
+			if !regexp.MustCompile(`['">]` + code[1] + `['"<]`).Match(text) {
+				t.Errorf("%s doesn't explain %s", name, code[1])
+			}
+		}
+	}
+}
+
 // A text opens the lab's tools with [[till]] and the like. The page only knows
-// these, and a lesson without a switch has no switch report.
+// these.
 func TestEveryButtonInATextExists(t *testing.T) {
 	page, err := web.ReadFile("web/board.js")
 	if err != nil {
@@ -598,15 +681,8 @@ func TestEveryButtonInATextExists(t *testing.T) {
 			}
 			for _, action := range append(q.Do, q.Read) {
 				for _, found := range regexp.MustCompile(`\[\[(.*?)\]\]`).FindAllStringSubmatch(action, -1) {
-					door := found[1]
-					if door != "terminal" && !strings.Contains(string(page), door+": ['") {
+					if door := found[1]; door != "terminal" && !strings.Contains(string(page), door+": ['") {
 						t.Errorf("%s: %q asks for %q, which the page can't open", d.id, q.Title, door)
-					}
-					if door == "switch" && !slices.Contains(d.parts(), switchPart) {
-						t.Errorf("%s: %q asks for the switch report, but this lesson has no switch", d.id, q.Title)
-					}
-					if door == "shop" && !d.webShop {
-						t.Errorf("%s: %q asks for the web shop, but there is none", d.id, q.Title)
 					}
 				}
 			}

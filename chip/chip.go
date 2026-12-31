@@ -165,7 +165,7 @@ func (c *Chip) remember(m memory) error {
 }
 
 func (c *Chip) sign(decision string) Proof {
-	random := make([]byte, 4) // a real card gets this from the till
+	random := make([]byte, 4) // a real card gets this from the card terminal
 	rand.Read(random)
 	p := Proof{
 		Decision: decision, PINCheck: PINCheckedHere, Amount: fmt.Sprintf("%012d", c.started.Cents),

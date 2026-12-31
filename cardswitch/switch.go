@@ -263,7 +263,7 @@ func (s *Switch) cancel(e *Entry, m cardmsg.Message) string {
 
 const (
 	// maxTries is the size of the journal at which a new try of the same thing
-	// takes the place of an older one. A till tries a saved sale every two
+	// takes the place of an older one. A card terminal tries a saved sale every two
 	// seconds, for as long as its bank is away.
 	maxTries = 1000
 	// maxEntries is the size at which the switch refuses new sales, as a real one

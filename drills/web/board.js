@@ -41,10 +41,10 @@ function mark(code) {
 // door is the way to one of the tools, right where a text asks for it.
 function door(to) {
   if (to === 'terminal') {
-    if (!state.opens) return [...make('span', `Open a new terminal window on your own computer, and type \`${enter(state)}\``).childNodes];
-    const button = make('button', inTerminal ? 'Open another one' : 'Open a terminal', 'open-terminal');
+    if (!state.opens) return [...make('span', `Open the command line on your own computer, and type \`${enter(state)}\``).childNodes];
+    const button = make('button', inTerminal ? 'Open another one' : 'Open the command line', 'open-terminal');
     button.type = 'button';
-    return inTerminal ? ['Go to your terminal. ', button] : button;
+    return inTerminal ? ['Go to your command line. ', button] : button;
   }
   if (to === 'packets' && state.window) {
     const button = make('button', 'Open in Wireshark');
@@ -52,7 +52,7 @@ function door(to) {
     button.dataset.open = '';
     return button;
   }
-  const [id, text] = { till: ['till', 'Open the till'], report: ['report', "Open the till's report"], switch: ['switch', 'Open the switch report'], shop: ['shop', 'Open the web shop'], packets: ['', 'Download the packets'] }[to];
+  const [id, text] = { till: ['till', 'Open the card terminal'], report: ['report', "Open the sales report"], switch: ['switch', 'Open the switch report'], shop: ['shop', 'Open the web shop'], packets: ['', 'Download the packets'] }[to];
   const link = make('a', text, 'button');
   if (id) {
     link.href = byId(id).href;
@@ -129,10 +129,31 @@ function showPlace(state) {
   for (const button of document.querySelectorAll('.tool.open-terminal')) button.hidden = !state.opens;
   byId('folder').textContent = 'cd ' + (/^[\w./-]+$/.test(state.folder) ? state.folder : `'${state.folder}'`);
   mark(byId('folder'));
-  byId('machines').hidden = !state.apart;
-  for (const part of document.querySelectorAll('[data-router]')) part.hidden = part.dataset.router !== state.router;
-  for (const part of document.querySelectorAll('[data-window]')) part.hidden = state.window;
-  for (const button of document.querySelectorAll('#tools [data-open]')) button.hidden = !state.window;
+}
+
+// showTools puts on the desk what this lesson or case needs, as far as it works
+// in this place.
+function showTools(state) {
+  const now = state.now;
+  const has = tool => now.tools.includes(tool);
+  const early = !now.lesson && !now.urgency && !now.solved;
+  byId('later').hidden = !early;
+  byId('kit').hidden = early;
+  for (const item of byId('tools').querySelectorAll('[data-tool], [data-router], [data-window], [data-open]')) {
+    const { tool, router, window: elsewhere, open } = item.dataset;
+    item.hidden = !!(tool && !has(tool)) || !!(router && router !== state.router) || !!(elsewhere && state.window) || (open !== undefined && !state.window)
+      || (item.classList.contains('open-terminal') && !state.opens);
+  }
+  const views = has('views') && now.views || [];
+  byId('where').hidden = !views.length;
+  byId('open-at').hidden ||= !views.length;
+  byId('packets').hidden = !has('packets') || (state.window && !views.length && !has('keys'));
+  byId('machines').hidden = !state.apart || !has('terminal');
+  byId('logs').hidden = !now.parts?.length;
+  if (byId('at').children.length !== views.length + 1) {
+    byId('at').replaceChildren(new Option('every machine, each connection once', ''), ...views.map(name => new Option(name, name)));
+    pickView();
+  }
 }
 
 function showRecord(state) {
@@ -143,15 +164,15 @@ function showRecord(state) {
   if (byId('skills').children.length !== can.length) byId('skills').replaceChildren(...can.map(c => make('li', 'I can ' + c)));
 }
 
-// enter is the command that opens the lab in a terminal window.
+// enter is the command that opens the lab's command line.
 const enter = state => state.enter || byId('folder').textContent;
 
 // terminalIs says how to get one, and how to recognise it.
 function terminalIs(state) {
   const name = state.terminal === 'here' ? 'lab' : 'desk';
-  const looks = `In the lab's terminal, every line starts with \`${name}:\``;
+  const looks = `In the lab's command line, every line starts with \`${name}:\``;
   if (state.opens) return looks + '.';
-  const how = `For a terminal, open a new window on your own computer and type \`${enter(state)}\``;
+  const how = `For the command line, open a new terminal window on your own computer and type \`${enter(state)}\``;
   return state.terminal === 'here' ? how : `${how} ${looks}.`;
 }
 
@@ -241,17 +262,19 @@ function lay(now) {
   byId('filter').value = '';
   byId('score').textContent = '';
   for (const details of byId('drill').querySelectorAll('details')) details.open = false;
-  byId('logs').open = byId('packets').open = !now.lesson; // in a lesson, each step has what it needs
+  byId('logs').open = byId('packets').open = byId('codes').open = !now.lesson; // in a lesson, each step has what it needs
   for (const step of [...byId('path').children]) {
     step.classList.remove('done');
     if (step.className === 'lesson') step.remove();
     else step.hidden = now.lesson;
   }
   byId('questions').replaceChildren(...(now.lesson ? [] : now.questions.map(ofCase)));
-  byId('enough').hidden = !now.questions.length;
-  const alerts = !now.lesson && !!now.questions[0]?.title;
-  byId('find').textContent = alerts ? 'Judge the alerts' : 'Find the cause';
-  for (const text of document.querySelectorAll('[data-alerts]')) text.hidden = (text.dataset.alerts === 'yes') !== alerts || !!now.shop; // the web shop's case says where to start
+  byId('find').textContent = now.find;
+  rich(byId('begin'), now.start);
+  byId('dig').textContent = 'Next: ' + now.find[0].toLowerCase() + now.find.slice(1);
+  byId('onwards').textContent = now.repair ? 'Next: repair it' : 'Next: check your answers';
+  byId('last').textContent = now.repair ? 'Repair it, and check' : 'Check your answers';
+  byId('how').textContent = now.repair ? 'Change one thing at a time, and restart that part. The lab then makes its own sales to see if it works.' : 'There is nothing to repair here. The lab compares your answers with what really happened.';
   if (now.lesson) byId('path').append(...now.questions.map(ofLesson));
   byId('ended').textContent = now.lesson ? 'Done. What to remember' : 'Solved. What it was';
   byId('writing').textContent = now.lesson ? 'Put it in your own words' : 'Write the update';
@@ -295,14 +318,14 @@ function showDrill(state) {
   const row = state.drills.find(d => d.id === now.id) || { track: 'Surprise', level: 'Find out', title: 'Mystery case' };
   byId('till').href = state.till;
   byId('report').href = state.till + 'report.html';
-  byId('switch').hidden = !now.report;
   if (now.report) byId('switch').href = now.report;
-  byId('shop').hidden = !now.shop;
   byId('shop').href = state.till + 'shop/';
   if (shown !== now.began) lay(now);
   byId('kind').textContent = `${row.track}. ${row.level}`;
   byId('title').textContent = row.title;
   byId('complaint').textContent = now.complaint;
+  byId('you').textContent = now.you ?? '';
+  byId('from').textContent = now.from ?? '';
   for (const button of byId('urgent').querySelectorAll('[data-level]')) {
     button.setAttribute('aria-pressed', String(!!now.urgency && now.urgency.given === button.dataset.level));
   }
@@ -328,13 +351,7 @@ function showDrill(state) {
     const table = make('table');
     table.append(...rows);
     if (table.innerHTML !== byId('parts').innerHTML) byId('parts').replaceChildren(...rows);
-  }
-  const views = now.views || [];
-  byId('where').hidden = !views.length;
-  byId('open-at').hidden = !state.window || !views.length; // without a choice, the tool at the top is enough
-  if (byId('at').children.length !== views.length + 1) {
-    byId('at').replaceChildren(new Option('every machine, each connection once', ''), ...views.map(name => new Option(name, name)));
-    pickView();
+    showTools(state);
   }
   byId('nopackets').textContent = now.no_packets ? `Packets aren't being recorded: ${now.no_packets}` : '';
   if (byId('hints').children.length !== now.hints.length) {
@@ -485,7 +502,7 @@ async function copy(code) {
   const mac = navigator.platform.startsWith('Mac');
   const keys = mac ? 'Cmd-V' : code.className === 'wireshark' ? 'Ctrl-V' : 'Ctrl-Shift-V';
   const inWireshark = code.className === 'wireshark';
-  byId('copied').textContent = `Copied. Paste it ${inWireshark ? 'in the bar at the top of Wireshark' : 'in the terminal'} with ${keys}, and press Enter.`
+  byId('copied').textContent = `Copied. Paste it ${inWireshark ? 'in the bar at the top of Wireshark' : 'in the command line'} with ${keys}, and press Enter.`
     + (state.terminal === 'desk' && !inWireshark && inTerminal ? ' You find its window in the bar at the bottom of the screen.' : '');
   byId('copied').hidden = false;
   clearTimeout(quiet);

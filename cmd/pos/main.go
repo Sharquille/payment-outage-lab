@@ -65,7 +65,7 @@ func run(args []string) error {
 	pin := flags.String("pin", "1234", "PIN the customer types")
 	amount := flags.String("amount", "20.00", "amount in dollars")
 	every := flags.Duration("every", 5*time.Second, "pause between sales (shop only)")
-	listen := flags.String("listen", "127.0.0.1:8080", "address of the till's web page (till only)")
+	listen := flags.String("listen", "127.0.0.1:8080", "address of the card terminal's web page (till only)")
 	perSale := flags.String("offline-sale-limit", "50.00", "largest sale allowed offline, in dollars")
 	waiting := flags.String("offline-total-limit", "200.00", "most money that may wait to be sent, in dollars")
 	tlsKeys := flags.String("tls-keys", "", "write the HTTPS session keys here, so Wireshark can unlock a recording (practice only)")
@@ -210,7 +210,7 @@ func insert(card chip.Card, data string) (*chip.Chip, error) {
 	return chip.Insert(card, filepath.Join(data, "card-"+card.Name+".json"))
 }
 
-// serve runs the till's web page until ctx ends. A sale caught halfway is on the
+// serve runs the card terminal's web page until ctx ends. A sale caught halfway is on the
 // disk, and is cancelled at the next start.
 func serve(ctx context.Context, client *pos.Client, cards []chip.Card, shop till.Shop, data, addr string) error {
 	inserted := map[string]*chip.Chip{}

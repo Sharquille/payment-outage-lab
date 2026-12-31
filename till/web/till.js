@@ -32,7 +32,7 @@
   // What the cashier needs to know: may the customer leave with the goods?
   const endings = {
     approved: ['good', 'Approved', () => 'Paid. Hand over the goods.'],
-    saved: ['good', 'Approved offline', () => 'Saved on this till. It will be sent when the line is back.'],
+    saved: ['good', 'Approved offline', () => 'Saved on this card terminal. It will be sent when the line is back.'],
     declined: ['bad', 'Declined', r => why(r)],
     offline: ['bad', 'Not possible now', r => why(r)],
     cancelled: ['bad', 'Cancelled', () => 'No answer in time. The customer has not been charged.'],
@@ -101,7 +101,7 @@
     try {
       steps = await (await fetch('api/sync', { method: 'POST' })).json();
     } catch {
-      steps = [{ text: 'The till did not answer' }];
+      steps = [{ text: 'The card terminal did not answer' }];
     }
     byId('steps').replaceChildren(...steps.map(step => {
       const line = document.createElement('li');

@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"flag"
 	"log/slog"
+	"math"
 	"net"
 	"os"
 	"os/signal"
@@ -22,6 +23,7 @@ func main() {
 	cert := flag.String("cert", "", "certificate, to encrypt the line from the payment company")
 	key := flag.String("key", "", "the certificate's private key")
 	lose := flag.Int64("lose-replies", 0, "process this many sales without answering, to imitate a broken line")
+	limit := flag.Float64("sale-limit", 0, "the most that one sale may be, in dollars; 0 is no limit")
 	flag.Parse()
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("part", "bank")
 
@@ -32,6 +34,7 @@ func main() {
 		time.Sleep(time.Second)
 	}
 	server := &bank.Server{Log: log, PINKey: settings.PINKey, Ledger: bank.NewLedger(settings.Accounts)}
+	server.Ledger.SaleLimit = int64(math.Round(*limit * 100))
 	server.LoseReplies.Store(*lose)
 	loseNext := make(chan os.Signal, 1)
 	signal.Notify(loseNext, syscall.SIGUSR1) // the drills lose one reply this way

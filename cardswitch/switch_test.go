@@ -66,7 +66,7 @@ func TestTotals(t *testing.T) {
 	}
 }
 
-// A till tries a saved sale every two seconds while its bank is away. That can
+// A card terminal tries a saved sale every two seconds while its bank is away. That can
 // last for weeks, and mustn't fill the memory or push out what happened before.
 func TestTriesAgainDoNotFillTheJournal(t *testing.T) {
 	s := New("400001", nil, nil, slog.New(slog.DiscardHandler))

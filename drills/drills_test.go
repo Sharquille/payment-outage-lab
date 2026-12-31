@@ -33,6 +33,9 @@ func init() {
 			}
 			return r.change(companyPart, "bank", net.JoinHostPort(host, fmt.Sprint(r.ports.Bank)))
 		},
+		"six-declines":           func(*run) error { return nil }, // only needs the answers
+		"big-orders":             func(r *run) error { return r.change(bankPart, "sale-limit", "5000.00") },
+		"wrong-kind-of-shop":     func(r *run) error { return r.change(companyPart, "shop-kind", "5411") },
 		"bank-running-no-answer": func(r *run) error { return r.restart(bankPart) },
 		"nothing-changed": func(r *run) error {
 			for _, name := range []string{"certs/gateway-a.pem", "certs/gateway-b.pem", "certs/gateway-c.pem"} {
@@ -293,7 +296,7 @@ func TestEveryDrillCanBeSolved(t *testing.T) {
 				t.Log(findings)
 				return b.solved
 			}
-			onlyAnswers := d.lesson || d.id == "where-is-my-money" || d.id == "someone-elses-shop"
+			onlyAnswers := d.lesson || scenes[d.id].OnlyAnswers
 			if !onlyAnswers && solves(right) {
 				t.Fatal("solved before it was repaired")
 			}
@@ -303,7 +306,7 @@ func TestEveryDrillCanBeSolved(t *testing.T) {
 			if d.counted { // must not say which answers are wrong
 				findings, err := b.check(append([]string{"wrong"}, right[1:]...))
 				want := fmt.Sprintf("%d of %d are right.", len(right)-1, len(right))
-				if err != nil || findings[0].Detail != want || findings[1].Name == b.run.fill(d.questions[1].Ask) {
+				if err != nil || findings[0].Detail != want || len(findings) > 1 && findings[1].Name == b.run.fill(d.questions[1].Ask) {
 					t.Fatalf("got %v, %v, want only %q", findings, err, want)
 				}
 			}
@@ -409,17 +412,17 @@ func TestALeftoverRuleIsOneThatLetsPacketsThrough(t *testing.T) {
 	}
 }
 
-// The desk shows the till to a browser outside Docker. The guest's laptop can
-// reach the desk, and mustn't find the till there.
+// The desk shows the card terminal to a browser outside Docker. The guest's laptop can
+// reach the desk, and mustn't find the card terminal there.
 func TestGuestCannotGoThroughTheDesk(t *testing.T) {
 	if !onDesk {
 		t.Skip("needs the guest's laptop")
 	}
 	b := newBoard(t)
-	if err := b.start("someone-elses-shop"); err != nil { // has the till and the switch report
+	if err := b.start("someone-elses-shop"); err != nil { // has the card terminal and the switch report
 		t.Fatal(err)
 	}
-	// The till, the switch report, the page itself, and the desk's screen.
+	// The card terminal, the switch report, the page itself, and the desk's screen.
 	for _, door := range []string{"10.99.0.1:8080", "10.99.0.1:8092", "10.99.0.1:8090", "10.99.0.1:3389"} {
 		if answer := b.run.place.knock(guestWifi, door); answer != refused {
 			t.Errorf("%s is %s", door, answer)
@@ -468,7 +471,7 @@ func TestNetworkShortcutsAreNotRepairs(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !until(20*time.Second, b.run.online) {
-				t.Fatal("the till didn't come back")
+				t.Fatal("the card terminal didn't come back")
 			}
 			if findings, err := b.check(b.run.answers); err != nil || b.solved || findings[len(findings)-1].OK {
 				t.Error("it counted", findings, err)
@@ -477,7 +480,7 @@ func TestNetworkShortcutsAreNotRepairs(t *testing.T) {
 	}
 }
 
-// The other good repair lets the till learn the smaller size. It must have
+// The other good repair lets the card terminal learn the smaller size. It must have
 // forgotten that when the case starts again.
 func TestNarrowLineCanBePlayedAgain(t *testing.T) {
 	if !onDesk {
@@ -636,7 +639,7 @@ func TestMysteryAndCaseFile(t *testing.T) {
 	}
 }
 
-// The help desk's shortcut makes the till synchronize, but must not count.
+// The help desk's shortcut makes the card terminal synchronize, but must not count.
 func TestSwitchingOffTheCheckIsNotARepair(t *testing.T) {
 	t.Parallel()
 	b := newBoard(t)

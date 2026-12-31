@@ -39,7 +39,7 @@ const orderCents = 41_75
 func (s Shop) pages() http.Handler {
 	files := http.StripPrefix("/shop", http.FileServerFS(os.DirFS(s.Folder)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// webguard has set the rule for the till's own pages. This one is the shop's.
+		// webguard has set the rule for the card terminal's own pages. This one is the shop's.
 		w.Header().Del("Content-Security-Policy")
 		if s.Policy != "" {
 			w.Header().Set("Content-Security-Policy", s.Policy)

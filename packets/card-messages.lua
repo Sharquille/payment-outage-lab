@@ -11,7 +11,8 @@ local types = {
 	["0800"] = "Are you there?", ["0810"] = "Yes, I am here",
 }
 local codes = {
-	["00"] = "approved", ["12"] = "sale was already cancelled", ["14"] = "unknown card",
+	["00"] = "approved", ["05"] = "no reason given", ["41"] = "card reported lost", ["43"] = "card reported stolen",
+	["54"] = "card has expired", ["57"] = "not allowed for this card", ["61"] = "over the bank's limit", ["12"] = "sale was already cancelled", ["14"] = "unknown card",
 	["51"] = "not enough money", ["55"] = "wrong PIN", ["63"] = "security check failed",
 	["75"] = "PIN blocked", ["91"] = "bank unavailable", ["92"] = "no route for this card", ["94"] = "sale ID already used",
 }

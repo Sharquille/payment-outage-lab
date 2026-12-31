@@ -67,7 +67,7 @@ func Outside() ([]string, error) {
 	return append(docker, "127.0.0.1"), err
 }
 
-// relayPages lets a browser outside Docker reach the till and the switch report,
+// relayPages lets a browser outside Docker reach the card terminal and the switch report,
 // which have no way out of the lab themselves.
 func (m *machines) relayPages(p Ports) error {
 	addresses, err := Outside()

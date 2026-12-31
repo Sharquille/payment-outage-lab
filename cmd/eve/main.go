@@ -93,7 +93,7 @@ func run(server string) error {
 func through(dial func(address string) (net.Conn, error)) *http.Transport {
 	return &http.Transport{
 		// nc doesn't say when the lab closes its end, so a request on an old
-		// connection would wait for ever after a case restarts the till.
+		// connection would wait for ever after a case restarts the card terminal.
 		DisableKeepAlives: true,
 		// A frozen program keeps its connection open and never answers. The
 		// longest check takes about a minute.

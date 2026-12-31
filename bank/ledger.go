@@ -5,6 +5,7 @@ package bank
 import (
 	"crypto/subtle"
 	"fmt"
+	"slices"
 	"sync"
 
 	"payment-outage-lab/cardmsg"
@@ -19,16 +20,19 @@ const maxSales = 10_000
 
 // Account is one customer's card at the bank.
 type Account struct {
-	Number  string `json:"number"`
-	Cents   int64  `json:"cents"`
-	PIN     string `json:"pin"`
-	ChipKey []byte `json:"chip_key"`
+	Number  string   `json:"number"`
+	Cents   int64    `json:"cents"`
+	PIN     string   `json:"pin"`
+	ChipKey []byte   `json:"chip_key"`
+	Refuse  string   `json:"refuse,omitempty"`  // the code for every sale, such as for a stolen card
+	Blocked []string `json:"blocked,omitempty"` // kinds of shop that the customer doesn't want
 }
 
 // Request is one sale as the bank sees it, with the PIN already unlocked.
 type Request struct {
 	Terminal, ID, Card string
 	Cents              int64
+	ShopKind           string
 	PIN                string // empty if the chip checked it
 	Proof              chip.Proof
 	Saved              bool // the card approved it offline, earlier
@@ -51,6 +55,8 @@ type sale struct {
 
 // Ledger keeps balances and past sales in memory.
 type Ledger struct {
+	SaleLimit int64 // the most that one sale may be, in cents; 0 is no limit
+
 	mu        sync.Mutex
 	accounts  map[string]*account
 	sales     map[saleKey]*sale
@@ -105,17 +111,34 @@ func (l *Ledger) Charge(r Request) (code, approval string) {
 	}
 	s := &sale{card: r.Card, amount: r.Cents}
 	l.sales[key] = s
-	if s.code = a.checkPIN(r); s.code != cardmsg.Approved {
-		return s.code, ""
-	}
-	if a.Cents < r.Cents {
-		s.code = cardmsg.InsufficientFunds
+	if s.code = l.decide(a, r); s.code != cardmsg.Approved {
 		return s.code, ""
 	}
 	l.approvals++
 	s.approval = fmt.Sprintf("%06d", l.approvals)
 	a.Cents -= r.Cents
 	return s.code, s.approval
+}
+
+// decide looks for a reason to say no. A lost card is refused before its PIN is
+// checked, so nobody can use one to find out the PIN.
+func (l *Ledger) decide(a *account, r Request) string {
+	switch {
+	case a.Refuse != "":
+		return a.Refuse
+	case slices.Contains(a.Blocked, r.ShopKind):
+		return cardmsg.NotForThisCard
+	}
+	if code := a.checkPIN(r); code != cardmsg.Approved {
+		return code
+	}
+	switch {
+	case l.SaleLimit > 0 && r.Cents > l.SaleLimit:
+		return cardmsg.OverLimit
+	case a.Cents < r.Cents:
+		return cardmsg.InsufficientFunds
+	}
+	return cardmsg.Approved
 }
 
 // cardAgreed checks that the card signed this exact sale, and that its answer

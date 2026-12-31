@@ -1,4 +1,4 @@
-/* The till and its report. look/files/look.css comes first. */
+/* The card terminal and its report. look/files/look.css comes first. */
 body { font-variant-numeric: tabular-nums; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 header { flex-wrap: wrap; padding: 14px max(5vw, 16px); }

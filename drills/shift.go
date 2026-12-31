@@ -22,7 +22,7 @@ func alert(title, text string) question {
 var shiftDrills = []drill{
 	{
 		id: "morning-shift", title: "Six alerts before coffee", track: "On shift", level: "Hard", counted: true,
-		complaint: "You take over the security desk. Six alerts came in overnight, and nobody has looked at them. Decide which are real and which are harmless, then close the hole that let the real ones in. Ignoring a real one is worse than checking a harmless one.",
+		complaint: "Six alerts came in tonight and we didn't get to any of them, sorry! Please decide which are real and which are harmless. Then close the hole that let the real ones in. Remember: ignoring a real one is worse than checking a harmless one.",
 		questions: []question{
 			alert("Alert 1: wrong PIN, then a payment", "Card ending 4444 was refused for a wrong PIN in sale {typo}. Seconds later the same card paid the same amount."),
 			alert("Alert 2: unknown cards", "The bank refused {tries} sales in a row with code 14, unknown card. They came from terminal {kiosk}."),
@@ -34,8 +34,8 @@ var shiftDrills = []drill{
 		hints: []string{
 			"Don't decide from the title. For each alert, find the whole story. Follow a sale with `../scripts/trace.sh <sale ID> logs/*.log`, and use the filter `card` in the packets.",
 			"A harmless alert has an ordinary story with an end: people mistype, accounts run empty, answers get lost. Did the customer pay after all? Did the money come back?",
-			"Now compare two sources that should agree. Every sale our till ever made is in the till's report. The payment company's log says what it was sent in our terminal's name. Is anything in one and not in the other?",
-			"Two alerts are real. Someone tried cards from {kiosk}, which isn't ours, and someone sent sale {ghost} in our terminal's name: the till never made it.",
+			"Now compare two sources that should agree. Every sale our card terminal ever made is in the sales report. The payment company's log says what it was sent in our card terminal's name. Is anything in one and not in the other?",
+			"Two alerts are real. Someone tried cards from {kiosk}, which isn't ours, and someone sent sale {ghost} in our card terminal's name: the card terminal never made it.",
 			"Both got in because the payment company serves anyone who can reach it. Remove the # and the space in front of store-ca in settings/payment-company.conf, and restart the payment company.",
 		},
 		learned: learned{
@@ -94,7 +94,7 @@ var shiftDrills = []drill{
 			_, status, err := r.stranger(newVisitor(r, internet), "LABCHECK", 100)
 			f.OK = (err != nil || status == pos.Offline) && r.parts[companyPart].running()
 			if !f.OK {
-				f.Detail = "A sale that didn't come from our till was still passed on to the bank. It was the lab's own try: in the logs, its terminal is LABCHECK."
+				f.Detail = "A sale that didn't come from our card terminal was still passed on to the bank. It was the lab's own try: in the logs, its terminal is LABCHECK."
 			}
 			return f
 		},

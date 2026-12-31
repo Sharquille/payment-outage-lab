@@ -1,6 +1,6 @@
 # The small lab
 
-The small lab runs on one machine. It has all 6 lessons and 17 of the 23 cases. The other six are about routers, and it has none.
+The small lab runs on one machine. It has all 6 lessons and 20 of the 26 cases. The other six are about routers, and it has none.
 
 - [With Docker](#with-docker), on any computer that runs Docker
 - [Without Docker](#without-docker), on a Mac or Linux
@@ -15,16 +15,16 @@ You need Docker 28 or later, 1 GB of free memory and 4 GB of free disk space.
 2. Build the lab. You do this once, and it needs the internet:
 
    ```sh
-   docker build --target desk -t payment-lab-desk:0.6.6 .
+   docker build --target desk -t payment-lab-desk:0.7.0 .
    ```
 
 3. Start it:
 
    ```sh
-   docker run --rm --init --memory 1g --cpus 1 --log-opt max-size=1m --name payment-lab --hostname desk -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.6.6
+   docker run --rm --init --memory 1g --cpus 1 --log-opt max-size=1m --name payment-lab --hostname desk -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.7.0
    ```
 
-4. Open `http://127.0.0.1:8090` in your browser. The page should say "0 of 23 solved".
+4. Open `http://127.0.0.1:8090` in your browser. The page should say "0 of 26 solved".
 5. Open a second terminal window and type this. It takes you inside the lab, where you read logs and change settings:
 
    ```sh
@@ -56,7 +56,7 @@ You need a Mac or Linux, 1 GB of free memory and 1.5 GB of free disk space.
    scripts/drills.sh
    ```
 
-Your browser opens a page that says "0 of 23 solved". Now [do your first lesson](../README.md#do-your-first-lesson).
+Your browser opens a page that says "0 of 26 solved". Now [do your first lesson](../README.md#do-your-first-lesson).
 
 To stop, press Ctrl-C in the terminal window. Your progress stays, and `scripts/drills.sh` starts the lab again. To remove it, see [Remove the lab](help.md#remove-the-lab).
 

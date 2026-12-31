@@ -28,6 +28,7 @@ func main() {
 	storeCA := flag.String("store-ca", "", "only accept checkouts with a certificate signed by this file")
 	used := flag.String("used", "", "remember used sale IDs in this file, also after a restart")
 	acquirer := flag.String("acquirer", "", "this payment company's number, if it uses a switch")
+	shopKind := flag.String("shop-kind", gateway.Groceries, "the shop's merchant category code")
 	flag.Parse()
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("part", "gateway")
 
@@ -78,7 +79,7 @@ func main() {
 			fail(err)
 		}
 	}
-	company.Acquirer = *acquirer
+	company.Acquirer, company.ShopKind = *acquirer, *shopKind
 	company.CheckStores = *storeCA != ""
 	server := &http.Server{
 		TLSConfig:         secure,
