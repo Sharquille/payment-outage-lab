@@ -25,7 +25,7 @@ import (
 	"time"
 )
 
-const version = "0.7.1" // tag of the Docker images, and part of the lab's name
+const version = "0.7.2" // tag of the Docker images, and part of the lab's name
 
 type machine struct {
 	name    string

@@ -216,7 +216,9 @@ Version 0.6.5 adds one case, "Only online customers", with a web shop's payment 
 
 Version 0.7.0 adds three cases about declined cards and six more response codes. Each case now opens with a scene, and shows only the tools that it needs. All 32 were solved on the Docker lab with its Linux routers, and the 26 of the small lab on a Mac. Afterwards, all 32 were also solved on the EVE-NG lab with its Cisco routers.
 
-Version 0.7.1 puts the tools on the page itself. It adds two lessons and six cases, about talking to the bank and about checking the customer, and drops two older cases. All 38 were solved on the Docker lab with its Linux routers. The 32 of the small lab were solved in Docker with nothing but the page. This version was not tried on the EVE-NG lab yet.
+Version 0.7.1 puts the tools on the page itself. It adds two lessons and six cases, about talking to the bank and about checking the customer, and drops two older cases. All 38 were solved on the Docker lab with its Linux routers. The 32 of the small lab were solved in Docker with nothing but the page. Afterwards, all 38 were also solved on the EVE-NG lab with its Cisco routers.
+
+Version 0.7.2 is the same lab with one repair on the page: a right answer now stays as it is. Before, you could still change it, and the last check could then count it as wrong. The 32 of the small lab were solved again in Docker.
 
 One limit stays in "The spare line". A Cisco router can take up to a minute to announce a network that you add. If you announce too much and press Check before that, the lab may still accept it.
 

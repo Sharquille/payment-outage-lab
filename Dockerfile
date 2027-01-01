@@ -1,5 +1,5 @@
 # Each machine in the lab has its own target:
-#   docker build --target bank -t payment-lab-bank:0.7.1 .
+#   docker build --target bank -t payment-lab-bank:0.7.2 .
 # The desk target also runs the whole lab by itself, without EVE-NG, and
 # scripts/docker.sh runs every machine.
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS build

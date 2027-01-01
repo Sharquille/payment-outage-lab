@@ -305,11 +305,15 @@ function goTo(step) {
   keepPlace();
 }
 
-// praise shows that an answer was right, and why.
+// praise shows that an answer was right, and why. After that, the answer stays as it is.
 function praise(step, why) {
   const row = path()[step], reply = row.querySelector('.reply');
   row.classList.add('done');
   row.dataset.why = why;
+  for (const input of row.querySelectorAll('.foot input')) {
+    if (input.type === 'radio') input.disabled = true;
+    else input.readOnly = true;
+  }
   reply.className = 'reply right';
   reply.replaceChildren(words('b', 'Right. '), ...make('span', why).childNodes);
   const button = row.querySelector('.foot .go');

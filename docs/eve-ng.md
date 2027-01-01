@@ -72,7 +72,7 @@ If not, do this once:
    ```sh
    cd payment-outage-lab
    for app in bank gateway pos switch settings guest isp desk; do
-     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.7.1" .
+     docker -H tcp://127.0.0.1:4243 build --target "$app" -t "payment-lab-$app:0.7.2" .
    done
    ```
 
@@ -85,7 +85,7 @@ If not, do this once:
    go run ./cmd/labfile
    ```
 
-5. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-7-0.zip` from the project's folder.
+5. In EVE-NG's file list, press Import and choose `eve/payment-lab-0-7-2.zip` from the project's folder.
 6. Open the lab. In the menu on the left, choose More actions, then Start all nodes.
 7. Click `desk` on the map. Its screen has the lab's page, Wireshark and a terminal, so there is nothing else to install.
 
@@ -103,7 +103,7 @@ Keep the zip file to yourself, because it holds the keys to the lab's machines. 
 
    ```sh
    cd payment-outage-lab
-   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.7.1 .
+   docker -H tcp://127.0.0.1:4243 build --target desk -t payment-lab-desk:0.7.2 .
    ```
 
    When it is finished, type `exit` to go back to your own computer.
@@ -115,7 +115,7 @@ Keep the zip file to yourself, because it holds the keys to the lab's machines. 
    go run ./cmd/labfile
    ```
 
-3. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-7-0.zip` from the project's folder. Keep this file to yourself too.
+3. In EVE-NG's file list, press Import and choose `eve/payment-lab-small-0-7-2.zip` from the project's folder. Keep this file to yourself too.
 4. Open the lab, start `desk`, and click it.
 
 When the page says "0 of 32 solved", [do your first lesson](../README.md#do-your-first-lesson).
