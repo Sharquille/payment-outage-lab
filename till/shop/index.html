@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Corner Shop: pay for your order</title>
+<title>Practice Shop: pay for your order</title>
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="shop.css">
 <script src="cards.js" defer></script>
@@ -13,7 +13,7 @@
 </head>
 <body>
 <header>
-  <h1>Corner Shop</h1>
+  <h1>Practice Shop</h1>
   <p id="offer"></p>
 </header>
 <main>
@@ -43,6 +43,12 @@
     <button id="send" disabled>Pay $41.75</button>
     <p id="answer" role="status"></p>
   </form>
+  <section id="phone" aria-label="Your phone" hidden>
+    <p>Your bank's app</p>
+    <h2>Are you paying $41.75 to Practice Shop?</h2>
+    <button type="button" id="yes">Yes, it's me</button>
+    <button type="button" id="no">No, stop it</button>
+  </section>
 </main>
 </body>
 </html>

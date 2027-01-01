@@ -27,6 +27,7 @@ const (
 	ApprovedOffline = "40"
 	PINCheckedHere  = "010002" // the chip checked the PIN, and it was right
 	PINForBank      = "020000" // the PIN is on its way to the bank
+	NoPIN           = "1F0302" // a tap: nobody checked who holds the card
 )
 
 // Card is what is stored on a card when it is made.
@@ -103,7 +104,19 @@ func (c *Chip) Start(s Sale, pin string) (Proof, error) {
 		}
 	}
 	c.started = s
-	return c.sign(AskBank), nil
+	return c.sign(AskBank, c.pinCheck()), nil
+}
+
+// Tap begins a sale without a PIN.
+func (c *Chip) Tap(s Sale) (Proof, error) {
+	c.started = Sale{}
+	m := c.memory
+	m.Sales++
+	if err := c.remember(m); err != nil {
+		return Proof{}, err
+	}
+	c.started = s
+	return c.sign(AskBank, NoPIN), nil
 }
 
 func (c *Chip) checkPIN(pin string) error {
@@ -143,7 +156,7 @@ func (c *Chip) ApproveOffline(s Sale) (Proof, error) {
 	if err := c.remember(m); err != nil {
 		return Proof{}, err
 	}
-	return c.sign(ApprovedOffline), nil
+	return c.sign(ApprovedOffline, c.pinCheck()), nil
 }
 
 // BankApproved starts the offline limits again.
@@ -164,15 +177,19 @@ func (c *Chip) remember(m memory) error {
 	return nil
 }
 
-func (c *Chip) sign(decision string) Proof {
+func (c *Chip) pinCheck() string {
+	if c.NeedsBankPIN() {
+		return PINForBank
+	}
+	return PINCheckedHere
+}
+
+func (c *Chip) sign(decision, pinCheck string) Proof {
 	random := make([]byte, 4) // a real card gets this from the card terminal
 	rand.Read(random)
 	p := Proof{
-		Decision: decision, PINCheck: PINCheckedHere, Amount: fmt.Sprintf("%012d", c.started.Cents),
+		Decision: decision, PINCheck: pinCheck, Amount: fmt.Sprintf("%012d", c.started.Cents),
 		Counter: fmt.Sprintf("%04X", c.memory.Sales), Random: fmt.Sprintf("%X", random),
-	}
-	if c.NeedsBankPIN() {
-		p.PINCheck = PINForBank
 	}
 	p.Code = code(c.card.Key, c.started, p)
 	return p
@@ -190,4 +207,20 @@ func code(key []byte, s Sale, p Proof) string {
 	h := hmac.New(sha256.New, key)
 	fmt.Fprintf(h, "%s|%s|%d|%s|%s|%s|%s|%s", s.Terminal, s.ID, s.Cents, p.Decision, p.PINCheck, p.Amount, p.Counter, p.Random)
 	return fmt.Sprintf("%X", h.Sum(nil)[:8]) // capitals, as the bank's messages use
+}
+
+// Confirm is the customer saying yes in the bank's app, for an order in a web
+// shop. The proof only fits this order. In real life the app talks to the bank, and
+// the bank makes the proof. Here the app has the card's key, so it makes its own.
+func (c *Chip) Confirm(s Sale) string { return confirmation(c.card.Key, s) }
+
+// Confirmed is the bank's side of Confirm.
+func Confirmed(key []byte, s Sale, proof string) bool {
+	return hmac.Equal([]byte(proof), []byte(confirmation(key, s)))
+}
+
+func confirmation(key []byte, s Sale) string {
+	h := hmac.New(sha256.New, key)
+	fmt.Fprintf(h, "app|%s|%s|%d", s.Terminal, s.ID, s.Cents)
+	return fmt.Sprintf("%X", h.Sum(nil)[:10])
 }

@@ -1,4 +1,4 @@
-// Package cardswitch sits between payment companies and banks. It reads the
+// Package cardswitch sits between payment processors and banks. It reads the
 // first digits of a card number, sends the sale to the bank that issued the
 // card, and writes down what everyone answered.
 package cardswitch
@@ -37,12 +37,12 @@ const (
 )
 
 // Timing is how patient the switch is with a bank. It must give up before the
-// payment company does, which waits 4 seconds.
+// payment processor does, which waits 4 seconds.
 var Timing = gateway.Timing{Answer: 3 * time.Second, Check: 2 * time.Second, Idle: 5 * time.Second, Retry: time.Second}
 
 const quietLimit = 30 * time.Second
 
-// Keys are the PIN keys the switch shares: one with our payment company, and
+// Keys are the PIN keys the switch shares: one with our payment processor, and
 // one with each bank.
 type Keys struct {
 	In    []byte            `json:"in"`
@@ -101,7 +101,7 @@ type saleKey struct{ terminal, id string }
 type Switch struct {
 	Keys Keys
 
-	acquirer string // our payment company
+	acquirer string // our payment processor
 	routes   []Route
 	banks    map[string]*gateway.BankLine
 	log      *slog.Logger
@@ -112,12 +112,12 @@ type Switch struct {
 	sentTo  map[saleKey]Entry // so a cancel follows its sale
 }
 
-// New makes a switch for the payment company with the given number.
+// New makes a switch for the payment processor with the given number.
 func New(acquirer string, routes []Route, banks map[string]*gateway.BankLine, log *slog.Logger) *Switch {
 	return &Switch{acquirer: acquirer, routes: routes, banks: banks, log: log, cards: gateway.NewFingerprints(), sentTo: map[saleKey]Entry{}}
 }
 
-// Serve accepts lines from payment companies until the listener is closed.
+// Serve accepts lines from payment processors until the listener is closed.
 func (s *Switch) Serve(l net.Listener) error { return cardmsg.Serve(l, quietLimit, s.log, s.handle) }
 
 func (s *Switch) handle(conn *connection.Connection, iso *iso8583.Message) {
@@ -128,7 +128,7 @@ func (s *Switch) handle(conn *connection.Connection, iso *iso8583.Message) {
 		return
 	}
 	reply := m
-	reply.Card, reply.PIN, reply.Chip, reply.Entry, reply.ShopKind, reply.Shop = "", "", nil, "", "", ""
+	reply.Card, reply.PIN, reply.Chip, reply.Entry, reply.ShopKind, reply.Shop, reply.Confirmation = "", "", nil, "", "", "", ""
 	replyType := map[string]string{
 		cardmsg.LineCheck: cardmsg.LineCheckReply, cardmsg.Sale: cardmsg.SaleReply,
 		cardmsg.SavedSale: cardmsg.SavedSaleReply, cardmsg.Cancel: cardmsg.CancelReply,
@@ -157,7 +157,7 @@ func (s *Switch) handle(conn *connection.Connection, iso *iso8583.Message) {
 		e.Millis = time.Since(began).Milliseconds()
 		s.write(e)
 		if e.Code == "" {
-			return // the payment company treats silence as "unknown", and cancels
+			return // the payment processor treats silence as "unknown", and cancels
 		}
 		reply.Code, reply.Approval = e.Code, e.Approval
 	}
@@ -248,7 +248,7 @@ func (s *Switch) cancel(e *Entry, m cardmsg.Message) string {
 	if known {
 		e.Card, e.Cents, e.Bank, e.Kind, e.Acquirer, e.Shop = sale.Card, sale.Cents, sale.Bank, sale.Kind, sale.Acquirer, sale.Shop
 		m.Amount = sale.Cents
-		m.Original = sale.original // the bank saw our trace number, not the payment company's
+		m.Original = sale.original // the bank saw our trace number, not the payment processor's
 		code, _ := s.ask(sale.Bank, &m)
 		return code
 	}
@@ -263,7 +263,7 @@ func (s *Switch) cancel(e *Entry, m cardmsg.Message) string {
 
 const (
 	// maxTries is the size of the journal at which a new try of the same thing
-	// takes the place of an older one. A card terminal tries a saved sale every two
+	// takes the place of an older one. A card terminal tries an offline sale every two
 	// seconds, for as long as its bank is away.
 	maxTries = 1000
 	// maxEntries is the size at which the switch refuses new sales, as a real one

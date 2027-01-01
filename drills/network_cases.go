@@ -25,8 +25,8 @@ const (
 // Answers that come back in more than one case.
 const (
 	shopLoses     = "The shop"
-	companyLoses  = "The payment company"
-	bankLoses     = "The customer's bank"
+	companyLoses  = "The payment processor"
+	bankLoses     = "The issuing bank"
 	providerLoses = "The internet provider"
 	bigOrBankPIN  = "People with a big sale, or with a card whose PIN only the bank can check"
 )
@@ -35,7 +35,7 @@ const (
 // routes fit both, because FRR takes the same commands.
 var linuxHints = map[string]map[int]string{
 	"after-the-tidy-up": {
-		2: "They pass the provider, but never arrive at the payment company. Only one machine stands between those two. Get on it: `ssh root@pay-edge`",
+		2: "They pass the provider, but never arrive at the payment processor. Only one machine stands between those two. Get on it: `ssh root@pay-edge`",
 		3: "Look at what its firewall lets through: `nft list chain ip lab CHECKOUT-TO-GATEWAY`. Compare the ports with the gateway line in settings/checkout.conf.",
 		4: "Type `nano /etc/nftables.conf`, find CHECKOUT-TO-GATEWAY, and change the wrong port to {company}. Save the file, then load it: `nft -f /etc/nftables.conf`",
 	},
@@ -72,16 +72,16 @@ func (m *machines) firewall(router, cisco, linux string) (string, error) {
 // letsThrough finds a rule that accepts packets.
 var letsThrough = regexp.MustCompile(`\bpermit\b|\baccept\b`)
 
-// These chains on pay-edge don't decide who reaches the payment company.
+// These chains on pay-edge don't decide who reaches the payment processor.
 var otherChains = []string{"GATEWAY-TO-BANK", "TO-ROUTER", "FROM-ROUTER", "TO-PROVIDER", "ROUTES"}
 
-// The doors that the payment company opens for shops, as Cisco and Linux write
+// The doors that the payment processor opens for shops, as Cisco and Linux write
 // them. Answers to an allowed connection may pass too.
 var rightDoors = []*regexp.Regexp{
 	regexp.MustCompile(`permit tcp .*host 10\.70\.1\.10 eq 8443 (log |log-input )?(\(|$)`),
-	regexp.MustCompile(`permit tcp .*host 10\.70\.1\.20 (range 8444 8445|eq 844[45]) (log |log-input )?(\(|$)`),
+	regexp.MustCompile(`permit tcp .*host 10\.70\.1\.20 eq 8445 (log |log-input )?(\(|$)`),
 	regexp.MustCompile(`ip daddr 10\.70\.1\.10 (.* )?tcp dport 8443 |tcp dport 8443 (.* )?ip daddr 10\.70\.1\.10 `),
-	regexp.MustCompile(`ip daddr 10\.70\.1\.20 (.* )?tcp dport (8444-8445|844[45]|\{ 8444, 8445 \}) `),
+	regexp.MustCompile(`ip daddr 10\.70\.1\.20 (.* )?tcp dport 8445 `),
 	regexp.MustCompile(`ct state (established|related|established,related) `),
 }
 
@@ -117,7 +117,16 @@ func allowsPage(rules string) bool {
 	return false
 }
 
-func pick(ask string, choices ...string) question { return question{Ask: ask, Choices: choices} }
+func pick(title, ask string, choices ...string) question {
+	return question{Title: title, Ask: ask, Choices: choices}
+}
+
+// pickAfter is pick with something to do first.
+func pickAfter(first, title, ask string, choices ...string) question {
+	q := pick(title, ask, choices...)
+	q.Do = []string{first}
+	return q
+}
 
 var whoLoses = []string{shopLoses, companyLoses, bankLoses, providerLoses}
 
@@ -148,17 +157,17 @@ func (r *run) smallAndBig() error {
 var networkCases = []drill{
 	{
 		id: "after-the-tidy-up", title: "After the tidy-up", track: "The network", level: "Easy", network: true,
-		complaint: "The payment company tidied up its firewall last night. This morning our card terminal has a red light, and I'm sending customers away. They showed me that their server is running, and it is. So why can't we reach it?",
+		complaint: "The payment processor tidied up its firewall last night. This morning our card terminal has a red light, and I'm sending customers away. They showed me that their server is running, and it is. So why can't we reach it?",
 		questions: []question{
-			pick("Which machine throws the shop's packets away?", checkoutPart, storeEdge, payEdge, companyPart),
-			{Ask: "Which port on the payment company does the card terminal need, but can't reach?"},
-			pick("Who couldn't pay at all while the light was red?", "Nobody, every sale was saved", bigOrBankPIN, "Everybody"),
-			pick("The card terminal saved some sales to send later. Who loses the money if the bank then says no?", whoLoses...),
+			pickAfter("Try to reach the payment processor from the shop's own machine. [[terminal]]", "Where do the packets stop?", "Which machine throws the shop's packets away?", checkoutPart, storeEdge, payEdge, companyPart),
+			{Title: "Which door is shut?", Ask: "Which port on the payment processor does the card terminal need, but can't reach?"},
+			pick("Who was hit?", "Who couldn't pay at all while the light was red?", "Nobody, every sale was saved", bigOrBankPIN, "Everybody"),
+			pick("Who carries the risk?", "The card terminal saved some sales to send later. Who loses the money if the bank then says no?", whoLoses...),
 		},
 		hints: []string{
 			"Ask from the shop's own machine: `ssh checkout nc -vz -w 5 {company-host} {company}`. A refusal comes at once, and means that you reached the machine. Silence means that something on the way threw your packet away.",
-			"Now find out how far the packets get. Choose a machine next to Recorded at, and open its packets with the filter `tcp.port == {company}`. Start at the shop and walk towards the payment company.",
-			"They pass the provider, but never arrive at the payment company. Only one machine stands between those two. Get on it: `ssh pay-edge`",
+			"Now find out how far the packets get. Choose a machine next to Recorded at, and open its packets with the filter `tcp.port == {company}`. Start at the shop and walk towards the payment processor.",
+			"They pass the provider, but never arrive at the payment processor. Only one machine stands between those two. Get on it: `ssh pay-edge`",
 			"Look at what its firewall lets through: `show ip access-lists CHECKOUT-TO-GATEWAY`. Compare the ports with the gateway line in settings/checkout.conf.",
 			"Type `configure terminal`, then `ip access-list extended CHECKOUT-TO-GATEWAY`. Put `no` in front of the wrong line to remove it, and type it again with port {company}. Finish with `end`.",
 		},
@@ -166,7 +175,7 @@ var networkCases = []drill{
 			Cause:   "The tidy-up left a typing mistake in the firewall: it let the shops in on port 8343 instead of 8443. The server was healthy, but nobody could reach it.",
 			Work:    "\"Our server is running\" and \"our customers can reach it\" are two different facts. A firewall that throws packets away in silence looks the same as a dead line, so test from the customer's side after every change, and write down how to undo it before you start.",
 			Study:   "CCNA: extended access lists, zone-based firewalls. Security+: change management, implicit deny.",
-			Tell:    "The payment company's firewall blocked your card terminal after last night's change. It was a typing mistake, and it is corrected. While the light was red, your card terminal saved small sales. They are being sent now, and we will tell you if the bank turns any of them down.",
+			Tell:    "The payment processor's firewall blocked your card terminal after last night's change. It was a typing mistake, and it is corrected. While the light was red, your card terminal saved small sales. They are being sent now, and we will tell you if the bank turns any of them down.",
 			Explain: "How do you tell a closed port from a firewall, when all you have is the shop's side?",
 		},
 		happen: func(r *run) error {
@@ -219,12 +228,12 @@ var networkCases = []drill{
 		id: "the-spare-line", title: "The spare line", track: "The network", level: "Medium", network: true,
 		complaint: "A construction crew cut our main internet cable this morning. We pay for a second line for exactly this day! But the card terminal has been red ever since. The second provider says that its line is up, and it is.",
 		questions: []question{
-			pick("How far does the card terminal's first packet get?", "It never leaves the shop", "It is lost at provider B",
-				"It reaches the payment company, but the answer can't find its way back"),
-			{Ask: "Which network does the shop's router announce to provider B? Write it like 192.0.2.0/24. If it is blocked, write the one that the filter allows."},
-			pick("A customer wants to pay $62.00 with the everyday card while the light is red. What happens?", "The card terminal saves the sale for later",
+			pickAfter("The main line can't be repaired from here. Find out why the second one doesn't help. [[terminal]]", "How far does it get?", "How far does the card terminal's first packet get?", "It never leaves the shop", "It is lost at provider B",
+				"It reaches the payment processor, but the answer can't find its way back"),
+			{Title: "What does the router say?", Ask: "Which network does the shop's router announce to provider B? Write it like 192.0.2.0/24. If it is blocked, write the one that the filter allows."},
+			pick("What does the customer see?", "A customer wants to pay $62.00 with the everyday card while the light is red. What happens?", "The card terminal saves the sale for later",
 				"The card terminal turns it away, because it is over the limit", "The backup line carries it"),
-			{Ask: "How much can the shop lose at most on saved sales, before the card terminal stops saving them? In dollars."},
+			{Title: "How bad can it get?", Ask: "How much can the shop lose at most on offline sales, before the card terminal stops saving them? In dollars."},
 		},
 		hints: []string{
 			"Look at the main line first, and leave it: the digger is real, and you can't repair a cable from here. The question is why the second line doesn't help. Make a sale, then see how far its packets get: choose a machine next to Recorded at, and open the packets with the filter `tcp.port == {company}`. Start at the shop.",
@@ -245,7 +254,7 @@ var networkCases = []drill{
 			if err := r.normalDay(2); err != nil {
 				return err
 			}
-			r.answers = []string{"It reaches the payment company, but the answer can't find its way back", "10.50.1.0/24",
+			r.answers = []string{"It reaches the payment processor, but the answer can't find its way back", "10.50.1.0/24",
 				"The card terminal turns it away, because it is over the limit", "200"}
 			if err := r.machines().configure(storeEdge, "ip prefix-list BACKUP seq 5 permit 10.50.1.0/24", "router bgp 65010", "address-family ipv4",
 				"neighbor 198.51.100.2 prefix-list BACKUP out", "do clear ip bgp * soft out"); err != nil {
@@ -280,10 +289,10 @@ var networkCases = []drill{
 		id: "back-but-slow", title: "Back, but slow", track: "The network", level: "Medium", network: true,
 		complaint: "The main internet line has been back since noon, and provider A showed us that it's fast. But every card still takes about a second, and yesterday it was instant. The queue is getting longer.",
 		questions: []question{
-			pick("Which line carries the payments now?", "Provider A, the main line", "Provider B, the backup line", "Both, in turns"),
-			pick("Both lines work. What made the shop's router choose this one?", "It is the faster line", "A higher local preference", "The other line isn't announced"),
-			pick("Who couldn't pay?", "Nobody. Every sale went through, only slowly", bigOrBankPIN, "Everybody"),
-			pick("It gets worse, and the card terminal gives up before the bank's yes arrives. Who loses if the card terminal then simply charges the card again?",
+			pickAfter("[[till]] Make a sale, and count the seconds.", "Which way does it go?", "Which line carries the payments now?", "Provider A, the main line", "Provider B, the backup line", "Both, in turns"),
+			pick("Why this one?", "Both lines work. What made the shop's router choose this one?", "It is the faster line", "A higher local preference", "The other line isn't announced"),
+			pick("Who was hit?", "Who couldn't pay?", "Nobody. Every sale went through, only slowly", bigOrBankPIN, "Everybody"),
+			pick("Who carries the risk?", "It gets worse, and the card terminal gives up before the bank's yes arrives. Who loses if the card terminal then simply charges the card again?",
 				"The customer, who may pay twice", companyLoses, "Nobody, because no answer means no"),
 		},
 		hints: []string{
@@ -345,11 +354,11 @@ var networkCases = []drill{
 		id: "opens-then-hangs", title: "It connects, then nothing", track: "The network", level: "Hard", network: true,
 		complaint: "Provider A worked on its network last night, and our card terminal has been red since. They tested everything this morning: their ping gets through and the port opens. So they closed our ticket. But we still can't take a card!",
 		questions: []question{
-			{Ask: "How many bytes can one packet on provider A's line have now?"},
-			pick("Provider A does send a message about it. Which machine throws that message away?", checkoutPart, storeEdge, payEdge, companyPart),
-			pick("Why did the provider's own test pass?", "They tested another line", "Their test packets were small", "Pings always get through"),
-			pick("Who couldn't pay during the fault?", "Nobody, every sale was saved", bigOrBankPIN, "Everybody"),
-			pick("The card terminal saved a $12.00 sale during the fault. Who carries the risk until the bank has seen it?", whoLoses...),
+			{Title: "How much fits through?", Do: []string{"The provider's tests passed, so look at what happens **after** the connection opens. [[packets]]"}, Ask: "How many bytes can one packet on provider A's line have now?"},
+			pick("Who hides the evidence?", "Provider A does send a message about it. Which machine throws that message away?", checkoutPart, storeEdge, payEdge, companyPart),
+			pick("Why did their test pass?", "Why did the provider's own test pass?", "They tested another line", "Their test packets were small", "Pings always get through"),
+			pick("Who was hit?", "Who couldn't pay during the fault?", "Nobody, every sale was saved", bigOrBankPIN, "Everybody"),
+			pick("Who carries the risk?", "The card terminal saved a $12.00 sale during the fault. Who carries the risk until the bank has seen it?", whoLoses...),
 		},
 		hints: []string{
 			"Believe the provider, and look at what happens after the port opens. Get the packets recorded at the checkout, and follow one connection: right-click a packet, then Follow, TCP Stream.",
@@ -403,10 +412,10 @@ var networkCases = []drill{
 		id: "the-guest-list", title: "Ask the guest", track: "The network", level: "Medium", network: true,
 		complaint: "Nothing is broken. But a security assessor comes tomorrow. She wants proof that a guest on our Wi-Fi can't reach anything that handles card payments. Of course they can't! Can you show me that on paper?",
 		questions: []question{
-			{Ask: "Which port on the card terminal could a guest open?"},
-			pick("What could a guest do there?", "Nothing, it asks for a password", "Look at the shop's sales, and make new ones", "Read every customer's full card number"),
-			pick("Who couldn't pay because of this?", "Nobody. That is why nobody noticed", bigOrBankPIN, "Guests on the Wi-Fi"),
-			pick("Whose job is it to keep guests away from the card terminal, and to prove it?", whoLoses...),
+			{Title: "Which door is open?", Do: []string{"Sit down where a guest sits, and try what a guest could try. [[terminal]]"}, Ask: "Which port on the card terminal could a guest open?"},
+			pick("What could happen?", "What could a guest do there?", "Nothing, it asks for a password", "Look at the shop's sales, and make new ones", "Read every customer's full card number"),
+			pick("Who was hit?", "Who couldn't pay because of this?", "Nobody. That is why nobody noticed", bigOrBankPIN, "Guests on the Wi-Fi"),
+			pick("Whose job is it?", "Whose job is it to keep guests away from the card terminal, and to prove it?", whoLoses...),
 		},
 		hints: []string{
 			"Don't ask the manager, ask the guest. You can sit down at the guest's laptop: `ssh guest-wifi`",
@@ -477,24 +486,24 @@ var networkCases = []drill{
 		id: "the-long-way-round", title: "The long way round", track: "The network", level: "Hard", network: true,
 		complaint: "All your payments work. But since last night, your sales reach us through your backup provider, although your main line is fine. Did you do that on purpose?",
 		questions: []question{
-			{Ask: "Which network does the false announcement claim? Write it like 192.0.2.0/24."},
-			{Ask: "Which AS number does it come from?"},
-			pick("Our router prefers the main line. Why did it believe this one?", "The main line was down", "The backup line is faster", "The most exact route always wins"),
-			pick("Could someone on that road read the card numbers?", "Yes, every one of them", "No. The card terminal encrypts them, and checks who it is talking to", "Only the last four digits"),
-			pick("They could still throw the packets away whenever they like. Who loses then?", whoLoses...),
+			{Title: "What do they claim?", Do: []string{"Check what she says first. Which way do your sales really take? [[terminal]]"}, Ask: "Which network does the false announcement claim? Write it like 192.0.2.0/24."},
+			{Title: "Who claims it?", Ask: "Which AS number does it come from?"},
+			pick("Why did our router believe it?", "Our router prefers the main line. Why did it believe this one?", "The main line was down", "The backup line is faster", "The most exact route always wins"),
+			pick("What could they see?", "Could someone on that road read the card numbers?", "Yes, every one of them", "No. The card terminal encrypts them, and checks who it is talking to", "Only the last four digits"),
+			pick("Who carries the risk?", "They could still throw the packets away whenever they like. Who loses then?", whoLoses...),
 		},
 		hints: []string{
 			"Start with the claim: do our payments really take the backup line? `ssh store-edge show ip route 10.70.1.10`",
-			"They do. Now list every route the shop's router knows to the payment company: `ssh store-edge show ip bgp`. Count the lines that start with 10.70.1, and look closely at the number after the slash.",
+			"They do. Now list every route the shop's router knows to the payment processor: `ssh store-edge show ip bgp`. Count the lines that start with 10.70.1, and look closely at the number after the slash.",
 			"Two announcements cover the same address. One is for a smaller piece, so it is more exact, and a router always believes the most exact one. The last number in the Path column says whose network it comes from.",
-			"You can't stop someone else from announcing it. You can stop believing it: a filter on what the providers may tell us. The payment company's real network is 10.70.1.0/24, exactly.",
+			"You can't stop someone else from announcing it. You can stop believing it: a filter on what the providers may tell us. The payment processor's real network is 10.70.1.0/24, exactly.",
 			"Go to the shop's router with `ssh store-edge`. There, type `configure terminal`, `ip prefix-list THEIRS permit 10.70.1.0/24`, `router bgp 65010`, `address-family ipv4`, `neighbor 198.51.100.2 prefix-list THEIRS in`, and the same for 203.0.113.2. Then `end` and `clear ip bgp * soft in`.",
 		},
 		learned: learned{
-			Cause:   "Provider B's network announced 10.70.1.0/25, a piece of the payment company's network that isn't theirs. The most exact route wins, so our payments went to them first. They passed them on, and everything seemed fine.",
+			Cause:   "Provider B's network announced 10.70.1.0/25, a piece of the payment processor's network that isn't theirs. The most exact route wins, so our payments went to them first. They passed them on, and everything seemed fine.",
 			Work:    "This is a route hijack, or a route leak if it was a mistake, and from outside you can't tell which. It is real: in April 2017, traffic for Visa and Mastercard services went through a Russian telecom for some minutes, and it was never settled why. Filter what your providers tell you, ask them to use signed routes (RPKI), and watch your own network from outside.",
 			Study:   "CCNA: longest prefix match, BGP. Security+: on-path attacks, route security, why TLS checks who is on the other side.",
-			Tell:    "Your payments took a road that they shouldn't have, because another network claimed the payment company's address. Card numbers were encrypted the whole way, so they couldn't be read. Your router now ignores that claim. We are asking the provider to explain it, and we keep the evidence.",
+			Tell:    "Your payments took a road that they shouldn't have, because another network claimed the payment processor's address. Card numbers were encrypted the whole way, so they couldn't be read. Your router now ignores that claim. We are asking the provider to explain it, and we keep the evidence.",
 			Explain: "Traffic went through a stranger's network. What could they do, and what couldn't they?",
 		},
 		happen: func(r *run) error {

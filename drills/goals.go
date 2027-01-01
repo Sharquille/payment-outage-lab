@@ -24,12 +24,14 @@ type goal struct {
 }
 
 var goals = map[string]goal{
-	"one-sale":           {Can: "follow one card sale through the shop, the payment company, the switch and the bank"},
-	"read-a-message":     {Can: "read the type, response code and auth number of an ISO 8583 card message in Wireshark"},
+	"one-sale":           {Can: "follow one card sale through the shop, the payment processor, the switch and the bank"},
+	"read-a-message":     {Can: "read an ISO 8583 card message, and tell from it how a card was read and why a sale was refused"},
 	"where-the-pin-goes": {Can: "explain how a PIN is checked without anyone seeing it, and compare a key check value", Rules: []string{"3.3.1.3"}},
-	"no-answer":          {Can: "explain why a payment with no answer is cancelled, and who carries the risk of an offline sale"},
+	"no-answer":          {Can: "explain why a payment with no answer is reversed, and who carries the risk of an offline sale"},
 	"follow-the-money":   {Can: "tell authorization, clearing and settlement apart, and sort sales into on-us, them-on-us and us-on-them"},
 	"what-a-thief-wants": {Can: "say which card data may be kept, shown and sent, and check a certificate", Rules: []string{"3.3.1", "3.4.1", "3.5.1", "4.2.1"}},
+	"one-or-two":         {Can: "tell single message and dual message payments apart, and say when each one is used"},
+	"is-it-you":          {Can: "say how a bank makes sure that it is the customer, with a PIN, a tap or 3-D Secure, and who usually pays for fraud"},
 
 	"six-declines": {
 		Can:    "read the response code of a declined card, and tell the shop what to do about it",
@@ -44,6 +46,45 @@ var goals = map[string]goal{
 	"wrong-kind-of-shop": {
 		Can:    "check what a shop's messages say about it, and correct its merchant category code",
 		Urgent: callDay, Why: "Most customers can pay, and the others can use another card. But some are turned away every day, and they are told that it is their fault.",
+		Rules: []string{"6.5.1"}, Role: "support",
+	},
+
+	"only-small-taps": {
+		Can:    "tell from a message if a card was tapped or put in, and match the tap limits of a shop and a bank",
+		Urgent: callDay, Why: "Everybody can still pay by putting the card in. But the queue gets longer, and some customers leave because they think that their card is broken.",
+		Rules: []string{"6.5.1"}, Role: "support",
+	},
+	"yes-on-the-phone": {
+		Can:    "follow the proof of a 3-D Secure confirmation from the shop to the bank",
+		Urgent: callNow, Why: "The web shop can't sell anything, and every customer who tries thinks that something is wrong with their card.",
+		Rules: []string{"6.5.1"}, Role: "support",
+	},
+
+	"nobody-signed-on": {
+		Can:    "tell a line that is up from a bank that takes sales, and read a sign-on",
+		Urgent: callNow, Why: "Not one sale goes through, so the shop is losing money with every customer.",
+		Rules: []string{"6.5.1"}, Role: "network",
+		Alarm: &alarm{
+			Ask:     "Catch every sign-on that the bank refused.",
+			Bad:     `card.type == "0810" && card.code != "00"`,
+			Key:     "tcp.stream",
+			Example: `card.type == "0810" && card.code != "00"`,
+			Why:     "A refused sign-on comes before the first customer is turned away. An alarm on code 91 would work too, but only once somebody is standing at the counter.",
+		},
+	},
+	"only-when-quiet": {
+		Can:    "find the rhythm in a fault that comes and goes, and match the clocks at both ends of a line",
+		Urgent: callWeek, Why: "A second try works, and nobody loses money. Write down the time whenever it happens, because you will need the pattern.",
+		Rules: []string{"6.5.1"}, Role: "network",
+	},
+	"gone-at-once": {
+		Can:    "say from a message type if a sale takes the money or only asks for it",
+		Urgent: callDay, Why: "Nobody pays twice and the shop can go on selling. But with every order, one more customer has paid too early.",
+		Rules: []string{"6.5.1"}, Role: "support",
+	},
+	"never-paid": {
+		Can:    "find approved sales that were never captured, and capture them in time",
+		Urgent: callDay, Why: "The shop can sell, and the money isn't lost yet. But a yes from a bank doesn't last forever, so don't leave it for next week.",
 		Rules: []string{"6.5.1"}, Role: "support",
 	},
 
@@ -64,7 +105,7 @@ var goals = map[string]goal{
 	},
 	"one-kind-of-card": {
 		Can:    "find a wrong encryption key by comparing key check values",
-		Urgent: callNow, Why: "A whole group of customers is turned away at the counter, and \"security check failed\" may mean more than a nuisance.",
+		Urgent: callNow, Why: "A whole group of customers is turned away at the counter, and \"security violation\" may mean more than a nuisance.",
 		Rules: []string{"6.5.1"}, Role: "support",
 	},
 	"where-is-my-money": {
@@ -114,23 +155,6 @@ var goals = map[string]goal{
 		Can:    "find hidden code on a payment page, and tell browsers where the page may send cards",
 		Urgent: callNow, Why: "Every customer who pays in the web shop right now may lose another card, and from the outside nobody can see it.",
 		Attacks: []string{"F1007.003"}, Rules: []string{"6.4.3", "11.6.1", "6.5.1", "12.10.1"}, Role: "response",
-	},
-	"refused-then-fine": {
-		Can:    "use packets to show that a retry is hiding a dead server",
-		Urgent: callWeek, Why: "It works on the second try, and nobody loses money. Repair it before the second server has a bad day too.",
-		Rules: []string{"2.2.1", "6.5.1"}, Role: "network",
-		Alarm: &alarm{
-			Ask:     "Catch every try to reach the server that was retired.",
-			Bad:     `tcp.port == {old-settings}`,
-			Key:     "tcp.stream",
-			Example: `tcp.dstport == {old-settings} && tcp.flags.syn == 1`,
-			Why:     "Watch a retired address for a few weeks. Every machine that still calls it is one that somebody forgot.",
-		},
-	},
-	"refused-then-fine-again": {
-		Can:    "match the rhythm of a fault that comes and goes to a program's log",
-		Urgent: callWeek, Why: "The settings do arrive in the end. Write down the time whenever it happens, because you will need the pattern.",
-		Rules: []string{"6.5.1", "10.6.1"}, Role: "network",
 	},
 	"settings-refused": {
 		Can:    "use a digital signature to show that a file was changed, and turn down unsafe advice",

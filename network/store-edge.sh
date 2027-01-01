@@ -23,7 +23,7 @@ table ip lab {
 	}
 	chain FROM-CHECKOUT {
 		ip saddr 10.50.10.10 ip daddr 10.70.1.10 tcp dport 8443 counter accept
-		ip saddr 10.50.10.10 ip daddr 10.70.1.20 tcp dport 8444-8445 counter accept
+		ip saddr 10.50.10.10 ip daddr 10.70.1.20 tcp dport 8445 counter accept
 		counter drop
 	}
 	# The ping shows the guest is connected; everything else is refused.
@@ -33,7 +33,7 @@ table ip lab {
 	}
 	chain FROM-INTERNET {
 		ip saddr 10.70.1.10 ip daddr 10.50.10.10 tcp sport 8443 tcp flags & (ack | rst) != 0 counter accept
-		ip saddr 10.70.1.20 ip daddr 10.50.10.10 tcp sport 8444-8445 tcp flags & (ack | rst) != 0 counter accept
+		ip saddr 10.70.1.20 ip daddr 10.50.10.10 tcp sport 8445 tcp flags & (ack | rst) != 0 counter accept
 		ip saddr . ip daddr { 203.0.113.2 . 203.0.113.1, 198.51.100.2 . 198.51.100.1 } jump FROM-PROVIDER
 		counter drop
 	}

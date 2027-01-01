@@ -18,20 +18,20 @@
 <main>
   <div class="wide">
   <table id="totals">
-    <thead><tr><th>Kind of sale</th><th>Whose shop</th><th>Whose card</th><th class="n">Approved</th><th class="n">Not approved</th><th class="n">Money moved</th></tr></thead>
+    <thead><tr><th>Kind</th><th>Issuer</th><th>Acquirer</th><th class="n">Approved</th><th class="n">Declined</th><th class="n">Amount</th></tr></thead>
     <tbody></tbody>
   </table>
   </div>
   <form id="filters">
+    <label>Find <input id="find" type="search" placeholder="Sale ID, amount, last 4 digits"></label>
     <label>Kind
       <select id="kind"><option value="">All</option><option>on-us</option><option>them-on-us</option><option>us-on-them</option></select>
     </label>
     <label>Response code <input id="code" maxlength="2" size="4"></label>
-    <label>Find <input id="find" type="search" placeholder="Sale ID, amount, last 4 digits"></label>
   </form>
   <div class="wide">
     <table id="journal">
-      <thead><tr><th>Time</th><th>Type</th><th>Kind</th><th>Card</th><th class="n">Amount</th><th>Response</th><th>Auth number</th><th>Sale ID</th><th>Trace</th><th>Terminal</th><th>Sent to</th></tr></thead>
+      <thead><tr><th>Time</th><th>Card</th><th class="n">Amount</th><th>Response</th><th>Auth ID</th><th>Sale ID</th><th>Terminal</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>

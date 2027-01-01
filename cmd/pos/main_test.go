@@ -10,7 +10,7 @@ import (
 
 // A hung program still accepts connections, because the operating system does
 // that for it. The customer must not wait the full 10 seconds.
-func TestHungPaymentCompanyIsGivenUpOnQuickly(t *testing.T) {
+func TestHungPaymentProcessorIsGivenUpOnQuickly(t *testing.T) {
 	t.Parallel()
 	hung, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -41,7 +41,7 @@ func TestParseDollars(t *testing.T) {
 	}
 }
 
-// A card terminal that can't reach the payment company makes a connection every two
+// A card terminal that can't reach the payment processor makes a connection every two
 // seconds, for as long as it is left on.
 func TestTheKeysStopAtTheirLimit(t *testing.T) {
 	f, err := os.OpenFile(filepath.Join(t.TempDir(), "tls-keys.txt"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)

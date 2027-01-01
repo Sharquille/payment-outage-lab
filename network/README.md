@@ -1,6 +1,6 @@
 # The network lab
 
-Twelve machines: a shop, two internet providers, a payment company behind a firewall, a switch, two banks, and your desk. They run in Docker. If you have EVE-NG Pro, you can also have [Cisco's own routers and a live map](#docker-or-eve-ng).
+Twelve machines: a shop, two internet providers, a payment processor behind a firewall, a switch, two banks, and your desk. They run in Docker. If you have EVE-NG Pro, you can also have [Cisco's own routers and a live map](#docker-or-eve-ng).
 
 ```mermaid
 flowchart LR
@@ -13,9 +13,9 @@ flowchart LR
     a["provider-a<br/>main line"]
     b["provider-b<br/>backup line"]
   end
-  subgraph company["The payment company"]
+  subgraph company["The payment processor"]
     pay["pay-edge<br/>router and firewall"]
-    gateway["payment-company<br/>10.70.1.10"]
+    gateway["payment-processor<br/>10.70.1.10"]
     settings["settings-server<br/>10.70.1.20"]
   end
   subgraph banks["The banks and the switch"]
@@ -96,11 +96,11 @@ Everything travels inside your `ssh` connection, so it works wherever that does,
 
 | From | To | Port |
 |---|---|---|
-| Checkout | Payment company | 8443 |
-| Checkout | Settings server | 8445, and 8444 for a retired server that one case needs |
-| Payment company | Banks and switch | 5001 to 5010 |
+| Checkout | Payment processor | 8443 |
+| Checkout | Settings server | 8445 |
+| Payment processor | Banks and switch | 5001 to 5010 |
 
-Other shops reach the payment company over the internet too, so its firewall lets anyone try port 8443. The payment company can ask every checkout for a certificate, but that is off until you switch it on in a security case. The routers also exchange routes with the providers. Everything else is dropped, except that guests may ping the store router. That ping shows a guest is connected, so a failed attack means it was blocked.
+Other shops reach the payment processor over the internet too, so its firewall lets anyone try port 8443. The payment processor can ask every checkout for a certificate, but that is off until you switch it on in a security case. The routers also exchange routes with the providers. Everything else is dropped, except that guests may ping the store router. That ping shows a guest is connected, so a failed attack means it was blocked.
 
 Both routers prefer provider A. BGP chooses the line, and BFD checks twice a second that the other end is alive.
 
@@ -154,7 +154,7 @@ Version 0.6.2 changes only the map: one set of icons, even spacing, and the desk
 Version 0.6.3 closes the gaps that a review of the whole project found. The main ones:
 
 - A guest on the shop's Wi-Fi could reach `checkout` over the desk's own cables. Now only the desk can use them. The fix was tried on the running lab: the guest's request timed out, and the desk could still reach the guest.
-- One sale ID could be used again for another card or amount. The checkout, the payment company and the switch now refuse that.
+- One sale ID could be used again for another card or amount. The checkout, the payment processor and the switch now refuse that.
 - Another website, open in the same browser, could have used the card terminal. The card terminal and the switch report now refuse such requests.
 
 The new drills program solved all 28 again on the real routers, while the other machines still ran 0.6.2. The finished 0.6.3 desk solved the 22 of the small lab in Docker. The full 0.6.3 lab has not been started in EVE-NG yet.
@@ -169,20 +169,20 @@ The Docker lab came last. All 28 were solved on it with Docker 29.5.2 on Linux, 
 Building it, and a last review of everything, found faults that the EVE-NG lab had too:
 
 - In the first case, the last hint corrected the port, but on separate machines the address was wrong as well. Now only the port is.
-- In "The spare line", provider B threw the shop's packets away, although the right answer says that they reach the payment company.
+- In "The spare line", provider B threw the shop's packets away, although the right answer says that they reach the payment processor.
 - "It connects, then nothing" couldn't be played twice within ten minutes after one of its two repairs.
 - Two cases accepted a repair that opened too many ports, or left half of the fault behind.
-- A restarted payment company told the bank to cancel $0.00. The bank gave back the right amount, but the messages didn't add up.
+- A restarted payment processor told the bank to reverse $0.00. The bank gave back the right amount, but the messages didn't add up.
 - Two cards with the same last four digits counted as one card, if they also had the same sale ID.
 - Wireshark showed only the first of two card messages in one packet.
 
 Version 0.6.4 closes what that review left open:
 
 - "After the tidy-up" now reads the firewall's rules too. Before, it tried only a few doors, and missed an extra one such as port 9443.
-- The Linux `pay-edge` threw away its own "this packet is too big" messages, so a sender behind a narrower line waited for ever. With the payment company's cable set to 1400 bytes, 0 of 6000 bytes arrived before, and all 6000 now. The Cisco router still keeps these messages to itself (`no ip unreachables`). Every cable behind it carries 1500, so nothing is lost there unless you change one. Tried on the Cisco `pay-edge` with that cable at 1400 bytes: 0 of 6000 bytes arrived, and all 6000 once it was allowed to send them.
+- The Linux `pay-edge` threw away its own "this packet is too big" messages, so a sender behind a narrower line waited for ever. With the payment processor's cable set to 1400 bytes, 0 of 6000 bytes arrived before, and all 6000 now. The Cisco router still keeps these messages to itself (`no ip unreachables`). Every cable behind it carries 1500, so nothing is lost there unless you change one. Tried on the Cisco `pay-edge` with that cable at 1400 bytes: 0 of 6000 bytes arrived, and all 6000 once it was allowed to send them.
 - In the case file, an update or a change record from a second try now stands under its own complaint, with the right amounts.
-- The payment company writes down which sale IDs were used, with a keyed fingerprint of the card and no card number. One ID can't charge two banks any more, even if the payment company and the switch both restart.
-- A saved sale that the payment company can't open no longer uses up the store's offline limit.
+- The payment processor writes down which sale IDs were used, with a keyed fingerprint of the card and no card number. One ID can't charge two banks any more, even if the payment processor and the switch both restart.
+- An offline sale that the payment processor can't open no longer uses up the store's offline limit.
 - The page shows a bar for what you have solved. While you wait, another one counts the machines that are ready, or the steps of setting up a case.
 
 All 28 were solved again with 0.6.4, on the Docker lab and on the EVE-NG lab with its Cisco routers. So were the 22 of the small lab.
@@ -206,7 +206,7 @@ The same day, the whole lab was checked for waste, stuck programs and open doors
 | Logs, the checkout's keys, and the lists of sales | Grew without an end | Each has a [limit](../docs/how-it-is-built.md#what-it-writes-and-where-that-stops) |
 | A recording | Ended after 500,000 packets, however large they were | All recorders of a case together also end at 200 MB |
 | Quitting the lab | Left the last logs and recording on the disk | Deletes them. Your record and saved recordings stay |
-| A machine in Docker that runs wild | Could use every processor | One at most |
+| A machine in Docker that runs wild | Could use every CPU core | One at most |
 
 Afterwards, all 28 were solved again on the EVE-NG lab with its Cisco routers, and on the Docker lab. The 22 of the small lab were solved in Docker and on a Mac. Starting a lesson, pressing Check and opening the page take as long as before, or a little less.
 
@@ -214,13 +214,15 @@ Then the page and the terminals were made easier to follow. A lesson or case is 
 
 Version 0.6.5 adds one case, "Only online customers", with a web shop's payment page. A repair has to do two things: end the fault, and keep it from coming back. Half a repair is refused, and so is a rule that lets everything through. All 29 were solved on the EVE-NG lab with its Cisco routers and on the Docker lab, and the 23 of the small lab in Docker, on one processor and 256 MB. In EVE-NG, the new case was also worked by hand on the desk, from the complaint to the last page.
 
-Version 0.7.0 adds three cases about declined cards and six more response codes. Each case now opens with a scene, and shows only the tools that it needs. All 32 were solved on the Docker lab with its Linux routers, and the 26 of the small lab on a Mac. This version hasn't been tried in EVE-NG yet.
+Version 0.7.0 adds three cases about declined cards and six more response codes. Each case now opens with a scene, and shows only the tools that it needs. All 32 were solved on the Docker lab with its Linux routers, and the 26 of the small lab on a Mac. Afterwards, all 32 were also solved on the EVE-NG lab with its Cisco routers.
+
+Version 0.7.1 puts the tools on the page itself. It adds two lessons and six cases, about talking to the bank and about checking the customer, and drops two older cases. All 38 were solved on the Docker lab with its Linux routers. The 32 of the small lab were solved in Docker with nothing but the page. This version was not tried on the EVE-NG lab yet.
 
 One limit stays in "The spare line". A Cisco router can take up to a minute to announce a network that you add. If you announce too much and press Check before that, the lab may still accept it.
 
 ### Versions 0.4.0 and 0.5.0
 
-These versions had nine machines and other names: `pos-1` is now `checkout`, `gateway-1` is `payment-company`, `bank-1` is `bank`, `isp-a` and `isp-b` are `provider-a` and `provider-b`, and `guest-1` is `guest-wifi`.
+These versions had nine machines and other names: `pos-1` is now `checkout`, `gateway-1` is `payment-processor`, `bank-1` is `bank`, `isp-a` and `isp-b` are `provider-a` and `provider-b`, and `guest-1` is `guest-wifi`.
 
 Run on 26 December 2026 (UTC) with EVE-NG Pro 7.2.0-18 and version 0.4.0, before the practice card terminal was added. A second checkout made about three $1.00 sales a second, half of them with the card whose PIN only the bank can check. After every test, the sales the store counted as paid were compared with the sales the bank charged for. They matched every time.
 
@@ -230,20 +232,20 @@ Run on 26 December 2026 (UTC) with EVE-NG Pro 7.2.0-18 and version 0.4.0, before
 | Both lines, 31 seconds | The sale in progress failed after 13 seconds. After that, small sales were saved in 3 seconds each | 36 paid, 36 charged |
 | `store-edge` restarted | Nothing reached the bank for 2 minutes. 5 sales saved, the rest refused | 63 paid, 63 charged |
 | `pay-edge` restarted | The same | 45 paid, 45 charged |
-| Payment company unplugged, 12 seconds | The sale in progress failed after 12 seconds | 61 paid, 61 charged |
-| Payment company hung, 30 seconds | The sale in progress failed after 13 seconds. After that, small sales were saved in 3 seconds each | 36 paid, 36 charged |
+| Payment processor unplugged, 12 seconds | The sale in progress failed after 12 seconds | 61 paid, 61 charged |
+| Payment processor hung, 30 seconds | The sale in progress failed after 13 seconds. After that, small sales were saved in 3 seconds each | 36 paid, 36 charged |
 | Bank unplugged, 12 seconds | The sale in progress failed after 6 seconds. After that, small sales were saved at once | 63 paid, 63 charged |
 | Bank hung, 12 seconds | The same | 63 paid, 63 charged |
-| Checkout killed in the middle of a sale | It cancelled that sale when it restarted | 42 paid, 42 charged |
+| Checkout killed in the middle of a sale | It reversed that sale when it restarted | 42 paid, 42 charged |
 
-Every sale that failed in progress was cancelled, and every saved sale was sent once the fault was over. The card, not the checkout, stopped the saving at 5 sales in a row.
+Every sale that failed in progress was reversed, and every offline sale was sent once the fault was over. The card, not the checkout, stopped the saving at 5 sales in a row.
 
-These tests found one fault. When the payment company hung, every customer waited 10 seconds before the checkout gave up. It now gives up after 3. The hung payment company test was repeated with the fix. The router tests also ran with it, and the others ran before it.
+These tests found one fault. When the payment processor hung, every customer waited 10 seconds before the checkout gave up. It now gives up after 3. The hung payment processor test was repeated with the fix. The router tests also ran with it, and the others ran before it.
 
 | Other checks | Result |
 |---|---|
 | Start all eight machines from nothing | First sale approved after 1 minute 53 seconds |
-| Guest tries the payment company and the checkout | Blocked by `store-edge` and logged |
+| Guest tries the payment processor and the checkout | Blocked by `store-edge` and logged |
 | Checkout tries the bank directly | Blocked |
 | Memory on the 64 MB machines | 9 MB or less each |
 
@@ -254,8 +256,8 @@ Run the same day with version 0.5.0. Sales came from `browser-1`, about two a se
 | What was tried | Result |
 |---|---|
 | Main line cut | 12 sales, none failed. The slowest took 1.7 seconds |
-| Both lines cut | The sale in progress was cancelled after 13 seconds. Two small sales were saved. A bank PIN sale and one of $50.01 were refused |
-| Both lines mended | The light turned green and the saved sales were sent within 4 seconds. One was paid. The other, from the empty card, was lost by the store |
+| Both lines cut | The sale in progress was reversed after 13 seconds. Two small sales were saved. A bank PIN sale and one of $50.01 were refused |
+| Both lines mended | The light turned green and the offline sales were sent within 4 seconds. One was paid. The other, from the empty card, was lost by the store |
 | Time for the light to turn red | About 4 seconds |
 | Store's records against the bank's | 35 paid, 35 charged, matched sale by sale |
 | Guest tries the card terminal | Blocked by `store-edge` |
@@ -268,9 +270,9 @@ Run the same day with version 0.5.0. Sales came from `browser-1`, about two a se
 | File | What it shows |
 |---|---|
 | `backup-line.pcap` | Provider B's line. It carries no sales until the main line is cut, and then only encrypted ones |
-| `bank-line.pcap` | The messages between the payment company and the bank |
+| `bank-line.pcap` | The messages between the payment processor and the bank |
 | `bank-line.txt` | The same messages in plain words |
-| `checkout.log`, `payment-company.log`, `bank.log` | What each part wrote down |
+| `checkout.log`, `payment-processor.log`, `bank.log` | What each part wrote down |
 
 Follow the sale that was caught by the frozen bank:
 
@@ -280,9 +282,9 @@ scripts/trace.sh BV5D7PAVCZLT network/recordings/*.log
 
 | Time | What happened |
 |---|---|
-| 05:11:18.07 | The checkout starts the sale and the payment company sends it to the bank |
-| 05:11:20.07 | No answer. The checkout tells the customer it failed and saves a cancel |
+| 05:11:18.07 | The checkout starts the sale and the payment processor sends it to the bank |
+| 05:11:20.07 | No answer. The checkout tells the customer it failed and saves a reversal |
 | 05:11:28.92 | The bank wakes up and takes the money, too late to tell anyone |
-| 05:11:30.10 | The cancel arrives and the bank gives the money back |
+| 05:11:30.10 | The reversal arrives and the bank gives the money back |
 
 The recordings contain only published test card numbers.

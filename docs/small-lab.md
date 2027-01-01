@@ -1,6 +1,6 @@
 # The small lab
 
-The small lab runs on one machine. It has all 6 lessons and 20 of the 26 cases. The other six are about routers, and it has none.
+The small lab runs on one machine. It has all 8 lessons and 24 of the 30 cases. The other six are about routers, and it has none.
 
 - [With Docker](#with-docker), on any computer that runs Docker
 - [Without Docker](#without-docker), on a Mac or Linux
@@ -11,31 +11,40 @@ First get the project. On the [project page](../README.md), press the green **Co
 
 You need Docker 28 or later, 1 GB of free memory and 4 GB of free disk space.
 
-1. Install [Wireshark](https://www.wireshark.org) on your own computer.
-2. Build the lab. You do this once, and it needs the internet:
+1. Build the lab. You do this once, and it needs the internet:
 
    ```sh
-   docker build --target desk -t payment-lab-desk:0.7.0 .
+   docker build -t payment-lab .
    ```
 
-3. Start it:
+2. Start it. This works the same in a terminal on Windows, Mac and Linux:
 
    ```sh
-   docker run --rm --init --memory 1g --cpus 1 --log-opt max-size=1m --name payment-lab --hostname desk -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab-desk:0.7.0
+   docker run -d --init --name payment-lab --hostname desk --memory 1g --cpus 1 --log-opt max-size=1m -p 127.0.0.1:8090:8090 -p 127.0.0.1:8080:8080 -p 127.0.0.1:8092:8092 payment-lab
    ```
 
-4. Open `http://127.0.0.1:8090` in your browser. The page should say "0 of 26 solved".
-5. Open a second terminal window and type this. It takes you inside the lab, where you read logs and change settings:
-
-   ```sh
-   docker exec -it -u desk -w /lab/drill-lab payment-lab sh -l
-   ```
-
-   Each line should now start with `desk:`.
+3. Open `http://127.0.0.1:8090` in your browser. The page should say "0 of 32 solved".
+Everything you need is on that page.
 
 Now [do your first lesson](../README.md#do-your-first-lesson).
 
-To stop, press Ctrl-C in the first terminal window. **This also deletes your progress.** To keep a record of it, press "Your record" on the page first, and download your case file. To start again, repeat steps 3 to 5.
+If you would like to work as engineers do, install [Wireshark](https://www.wireshark.org), and type this to get inside the lab. You don't need it for any lesson or case:
+
+```sh
+docker exec -it -u desk -w /lab/drill-lab payment-lab sh -l
+```
+
+`docker stop payment-lab` stops the lab, and `docker start payment-lab` starts it again. In Docker Desktop, the button next to **payment-lab** under Containers does the same. Your progress stays.
+
+To remove the lab, type the two commands below. **This also deletes your progress.** To keep a record of it, press "Your record" on the page first, and download your case file.
+
+```sh
+docker rm -f payment-lab
+```
+
+```sh
+docker image rm payment-lab
+```
 
 ## Without Docker
 
@@ -56,7 +65,7 @@ You need a Mac or Linux, 1 GB of free memory and 1.5 GB of free disk space.
    scripts/drills.sh
    ```
 
-Your browser opens a page that says "0 of 26 solved". Now [do your first lesson](../README.md#do-your-first-lesson).
+Your browser opens a page that says "0 of 32 solved". Now [do your first lesson](../README.md#do-your-first-lesson).
 
 To stop, press Ctrl-C in the terminal window. Your progress stays, and `scripts/drills.sh` starts the lab again. To remove it, see [Remove the lab](help.md#remove-the-lab).
 

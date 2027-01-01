@@ -60,7 +60,7 @@ func TestOfflineSalesSurviveARestartAndAreChargedOnce(t *testing.T) {
 	l.wantBalance(t, opening-2500)
 }
 
-// The payment company answers but can't reach the bank.
+// The payment processor answers but can't reach the bank.
 func TestBankDownIsSoldOffline(t *testing.T) {
 	t.Parallel()
 	l := start(t)
@@ -142,7 +142,7 @@ func TestLostAnswerToASavedSaleChargesOnce(t *testing.T) {
 	l.wantDone(t)
 	l.wantBalance(t, opening-2000) // charged, but the checkout doesn't know
 	l.wantWaiting(t, id+" "+pos.ToSend)
-	l.restartGateway(t) // and the payment company forgets too
+	l.restartGateway(t) // and the payment processor forgets too
 	l.wantDone(t, id+" approved")
 	l.wantBalance(t, opening-2000)
 }
@@ -164,7 +164,7 @@ func TestSavedSaleTheBankTurnsDownIsKeptAsNotPaid(t *testing.T) {
 	l.wantDone(t)
 }
 
-// New keys at the payment company must not stop a store from selling offline for
+// New keys at the payment processor must not stop a store from selling offline for
 // good. If the old key comes back, the sale is still there.
 func TestSavedSaleThatCannotBeOpenedDoesNotBlockTheStore(t *testing.T) {
 	t.Parallel()
@@ -198,7 +198,7 @@ func TestSavedSaleThatCannotBeOpenedDoesNotBlockTheStore(t *testing.T) {
 	l.wantBalance(t, opening-90_00)
 }
 
-// The payment company saw this sale with its new key, but never sent it. When the
+// The payment processor saw this sale with its new key, but never sent it. When the
 // old key comes back, its record from then must not get in the way.
 func TestSaleThatWasNeverSentIsNotAUsedID(t *testing.T) {
 	t.Parallel()
@@ -250,7 +250,7 @@ func TestFullDiskAtTheStoreDoesNotHoldUpARefund(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(folder, 0o700) })
-	l.expect(t, "cancel confirmed", func() {
+	l.expect(t, "reversal confirmed", func() {
 		if _, err := l.checkout.SendSaved(t.Context()); err == nil {
 			t.Error("nobody heard that the disk is full")
 		}

@@ -18,12 +18,14 @@ import (
 // ErrNotSent means the bank cannot have seen the message.
 var ErrNotSent = errors.New("message never reached the bank")
 
-// Timing sets how patient a BankLine is.
+// Timing sets how patient a BankLine is, and who it says it is.
 type Timing struct {
 	Answer time.Duration // wait for the bank to answer a sale or cancel
 	Check  time.Duration // wait for the bank to answer "are you there?"
 	Idle   time.Duration // quiet time before asking that
 	Retry  time.Duration // pause between attempts to reconnect
+	// Member is our number at the bank, if it wants us to sign on.
+	Member string
 }
 
 // BankLine keeps one line to the bank open and opens it again when it fails.
@@ -70,7 +72,7 @@ func (b *BankLine) keepOpen() {
 				b.log.Warn("bank line lost", "error", err.Error())
 			case <-b.stop:
 				b.use(nil)
-				conn.TriggerFailure(errors.New("payment company stopped"))
+				conn.TriggerFailure(errors.New("payment processor stopped"))
 				return
 			}
 		} else if err.Error() != reported { // once per reason, not once per try
@@ -106,6 +108,9 @@ func (b *BankLine) connect(failed chan<- error) (*connection.Connection, error) 
 	if err := b.check(conn); err != nil {
 		return nil, err
 	}
+	if b.timing.Member != "" {
+		b.signOn(conn)
+	}
 	return conn, nil
 }
 
@@ -138,7 +143,7 @@ func (b *BankLine) Send(m *cardmsg.Message) (cardmsg.Message, error) {
 		return cardmsg.Message{}, err
 	}
 	want := map[string]string{
-		cardmsg.Sale: cardmsg.SaleReply, cardmsg.SavedSale: cardmsg.SavedSaleReply, cardmsg.Cancel: cardmsg.CancelReply,
+		cardmsg.Sale: cardmsg.SaleReply, cardmsg.Hold: cardmsg.HoldReply, cardmsg.SavedSale: cardmsg.SavedSaleReply, cardmsg.Cancel: cardmsg.CancelReply,
 	}[m.Type]
 	if reply.Type != want || reply.SaleID != m.SaleID || reply.Terminal != m.Terminal {
 		return cardmsg.Message{}, errors.New("reply does not match the request")
@@ -150,10 +155,24 @@ func (b *BankLine) Send(m *cardmsg.Message) (cardmsg.Message, error) {
 func (b *BankLine) check(conn *connection.Connection) error {
 	_, err := b.ask(conn, &cardmsg.Message{Type: cardmsg.LineCheck, LineCheck: cardmsg.EchoTest}, b.timing.Check)
 	if err != nil {
-		err = fmt.Errorf("line check: %w", err)
+		err = fmt.Errorf("echo test: %w", err)
 		conn.TriggerFailure(err)
 	}
 	return err
+}
+
+// signOn tells the bank who we are. A refusal is only written down: the line stays
+// open, as with many real payment processors, and every sale on it is turned away.
+func (b *BankLine) signOn(conn *connection.Connection) {
+	reply, err := b.ask(conn, &cardmsg.Message{Type: cardmsg.LineCheck, LineCheck: cardmsg.SignOn, Acquirer: b.timing.Member}, b.timing.Check)
+	switch {
+	case err != nil:
+		b.log.Warn("no answer to our sign-on", "error", err.Error())
+	case reply.Code != cardmsg.Approved:
+		b.log.Warn("the bank refused our sign-on", "code", reply.Code, "member", b.timing.Member)
+	default:
+		b.log.Info("signed on at the bank", "member", b.timing.Member)
+	}
 }
 
 // ask keeps its own time, so nothing that goes wrong inside the library can

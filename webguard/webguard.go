@@ -23,7 +23,8 @@ func Own(pages http.Handler) http.Handler {
 			http.Error(w, "open this page by its address, such as 127.0.0.1", http.StatusForbidden)
 			return
 		}
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+		// The drills page, on the learner's own computer, shows these pages in a frame.
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors http://127.0.0.1:* http://localhost:*")
 		w.Header().Set("Cache-Control", "no-store")
 		own.ServeHTTP(w, r)
 	})

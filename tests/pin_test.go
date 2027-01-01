@@ -106,7 +106,7 @@ func (p *tap) start(t *testing.T, addr string) string {
 	return listener.Addr().String()
 }
 
-// A capture between the payment company and the bank shows a locked PIN for one
+// A capture between the payment processor and the bank shows an encrypted PIN for one
 // kind of card, and no PIN at all for the other. The PIN itself is in neither.
 func TestCaptureShowsLockedPINOrNone(t *testing.T) {
 	t.Parallel()
@@ -137,10 +137,10 @@ func TestCaptureShowsLockedPINOrNone(t *testing.T) {
 	first, _, body := sentPIN(bankCard)
 	second, _, _ := sentPIN(bankCard)
 	if len(first) != 32 || first == second {
-		t.Errorf("locked PINs %q and %q should be 16 bytes each and differ", first, second)
+		t.Errorf("encrypted PINs %q and %q should be 16 bytes each and differ", first, second)
 	}
 	if bytes.Contains(body, []byte(strings.ToLower(first))) || bytes.Contains(body, []byte(first)) {
-		t.Error("the payment company passed the PIN on without re-locking it")
+		t.Error("the payment processor passed the PIN on without re-locking it")
 	}
 	none, _, body := sentPIN(goodCard)
 	if none != "" || bytes.Contains(body, []byte(`"pin":`)) {
@@ -148,7 +148,7 @@ func TestCaptureShowsLockedPINOrNone(t *testing.T) {
 	}
 }
 
-// findMessage picks one message out of a capture, which also holds line checks.
+// findMessage picks one message out of a capture, which also holds echo tests.
 func findMessage(t *testing.T, raw []byte, kind string) cardmsg.Message {
 	t.Helper()
 	for len(raw) > 2 {

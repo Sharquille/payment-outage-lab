@@ -84,9 +84,9 @@ func (here) web(string) string { return "127.0.0.1" }
 
 func (here) words() map[string]string {
 	return map[string]string{
-		"on-payment-company": "",
-		"bank-state":         "ps -ax -o pid,stat,command | grep bin/bank",
-		"listeners":          "lsof -nP -iTCP -sTCP:LISTEN",
+		"on-payment-processor": "",
+		"bank-state":           "ps -ax -o pid,stat,command | grep bin/bank",
+		"listeners":            "lsof -nP -iTCP -sTCP:LISTEN",
 	}
 }
 

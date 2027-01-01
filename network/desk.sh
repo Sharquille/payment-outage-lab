@@ -11,7 +11,7 @@ cat >>/etc/hosts <<'HOSTS'
 10.99.0.2 store-edge
 10.99.0.3 pay-edge
 10.99.0.10 checkout
-10.99.0.11 payment-company
+10.99.0.11 payment-processor
 10.99.0.12 settings-server
 10.99.0.13 bank
 10.99.0.14 harbour-bank

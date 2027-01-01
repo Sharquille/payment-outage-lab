@@ -3,6 +3,7 @@ bin
 certs
 logs
 eve
+dist
 data
 captures
 drill-lab

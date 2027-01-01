@@ -1,7 +1,6 @@
 package drills
 
 import (
-	"cmp"
 	"context"
 	"embed"
 	"errors"
@@ -16,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -224,7 +224,7 @@ func (b *Board) start(id string) error {
 		if b.run != nil {
 			b.run.stopAll()
 		}
-		r := &run{lab: b.lab}
+		r := &run{lab: b.lab, facts: map[string]string{}}
 		b.view.Lock()
 		b.drill, b.run = nil, r
 		b.view.Unlock()
@@ -299,6 +299,25 @@ func (b *Board) check(answers []string) (findings []finding, err error) {
 		return nil
 	})
 	return findings, err
+}
+
+// answer checks one task.
+func (b *Board) answer(task, text string) (t told, err error) {
+	err = b.change("Checking", func() error {
+		if b.drill == nil {
+			return errors.New("start a lesson or case first")
+		}
+		if b.resting {
+			return errResting
+		}
+		i, err := strconv.Atoi(task)
+		if err != nil {
+			return errors.New("there is no such task")
+		}
+		t, err = b.drill.one(b.run, i, text)
+		return err
+	})
+	return t, err
 }
 
 // remember saves the record of the current drill, first on the disk.
@@ -496,10 +515,12 @@ func (b *Board) state() any {
 		Complaint  string      `json:"complaint"`
 		You        string      `json:"you,omitempty"`
 		From       string      `json:"from,omitempty"`
-		Find       string      `json:"find"`
-		Start      string      `json:"start"`
+		Fix        string      `json:"fix,omitempty"`
+		Road       []string    `json:"road"` // the parts that a sale passes
 		Tools      []string    `json:"tools"`
+		Papers     []paper     `json:"papers,omitempty"`
 		Repair     bool        `json:"repair"`
+		Counted    bool        `json:"counted"` // only the last check says how many are right
 		Questions  []question  `json:"questions"`
 		Lesson     bool        `json:"lesson"`
 		Mystery    bool        `json:"mystery"`
@@ -548,8 +569,12 @@ func (b *Board) state() any {
 	}
 	if d := b.drill; d != nil {
 		s := scenes[d.id]
+		papers := slices.Clone(s.Papers)
+		for i := range papers {
+			papers[i].Text = b.run.fill(papers[i].Text)
+		}
 		n := &now{
-			You: s.You, Find: cmp.Or(s.Find, "Find the cause"), Start: b.run.fill(s.Start), Tools: s.Tools, Repair: !s.OnlyAnswers,
+			You: s.You, Fix: b.run.fill(s.Fix), Road: d.road(), Counted: d.counted, Tools: s.Tools, Papers: papers, Repair: !s.OnlyAnswers,
 			ID: d.id, Began: b.began.UnixMilli(), Complaint: b.run.fill(d.complaint), Questions: []question{}, Hints: []string{}, Parts: []shownPart{},
 			Lesson: d.lesson, Mystery: b.mystery && !b.solved, Resting: b.resting,
 			Views: b.lab.place.views(b.lab), HintsLeft: len(d.hints) - b.hints, NoPackets: b.lab.notRecording(), Solved: b.solved,
@@ -589,7 +614,11 @@ func (b *Board) state() any {
 			n.Report = b.lab.report()
 		}
 		if b.solved {
-			n.Learned, n.References, n.Changes = &d.learned, goals[d.id].references(), goals[d.id].changes()
+			told := d.learned
+			for _, text := range []*string{&told.Cause, &told.Work, &told.Study, &told.Tell, &told.Explain, &told.Pro} {
+				*text = b.run.fill(*text)
+			}
+			n.Learned, n.References, n.Changes = &told, goals[d.id].references(), goals[d.id].changes()
 			if a := goals[d.id].Alarm; a != nil {
 				n.Alarm = &shownAlarm{b.run.fill(a.Ask), b.past[d.id].Alarm != "", b.run.fill(a.Example), a.Why}
 			}

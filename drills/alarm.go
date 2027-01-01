@@ -85,8 +85,6 @@ func (r *run) try(ctx context.Context, a *alarm, filter string) (s score, err er
 
 // matching returns the packets a filter matches, with one field of each.
 func (l *lab) matching(ctx context.Context, file, filter, field string) (map[int]string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
 	args := []string{
 		"-X", "lua_script:" + filepath.Join(filepath.Dir(l.bin), "packets", "card-messages.lua"),
 		"-r", file, "-Y", filter, "-T", "fields", "-e", "frame.number", "-e", field,
@@ -94,21 +92,9 @@ func (l *lab) matching(ctx context.Context, file, filter, field string) (map[int
 	for _, port := range []int{l.ports.Bank, l.ports.Stranger, l.ports.Switch, l.ports.Harbour} {
 		args = append(args, "-d", fmt.Sprintf("tcp.port==%d,card", port))
 	}
-	var said bytes.Buffer
-	cmd := exec.CommandContext(ctx, wiresharkTool("tshark"), args...)
-	cmd.Stderr = &said
-	out, err := cmd.Output()
-	// The last packet may be half written, which tshark calls "cut short".
-	if err != nil && !strings.Contains(said.String(), "cut short") {
-		if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
-			return nil, errors.New("testing an alarm needs tshark, which comes with Wireshark")
-		}
-		for line := range strings.Lines(said.String()) {
-			if problem, ok := strings.CutPrefix(line, "tshark: "); ok {
-				return nil, fmt.Errorf("Wireshark doesn't understand this filter: %s", strings.TrimSpace(problem))
-			}
-		}
-		return nil, fmt.Errorf("tshark: %w", err)
+	out, err := l.tshark(ctx, args...)
+	if err != nil {
+		return nil, err
 	}
 	found := map[int]string{}
 	for line := range strings.Lines(string(out)) {
@@ -120,6 +106,29 @@ func (l *lab) matching(ctx context.Context, file, filter, field string) (map[int
 		found[packet] = value
 	}
 	return found, nil
+}
+
+// tshark runs the part of Wireshark that has no window.
+func (l *lab) tshark(ctx context.Context, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	var said bytes.Buffer
+	cmd := exec.CommandContext(ctx, wiresharkTool("tshark"), args...)
+	cmd.Stderr = &said
+	out, err := cmd.Output()
+	// The last packet may be half written, which tshark calls "cut short".
+	if err != nil && !strings.Contains(said.String(), "cut short") {
+		if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
+			return nil, errors.New("this needs tshark, which comes with Wireshark")
+		}
+		for line := range strings.Lines(said.String()) {
+			if problem, ok := strings.CutPrefix(line, "tshark: "); ok {
+				return nil, fmt.Errorf("Wireshark doesn't understand this filter: %s", strings.TrimSpace(problem))
+			}
+		}
+		return nil, fmt.Errorf("tshark: %w", err)
+	}
+	return out, nil
 }
 
 // wiresharkTool finds a program that comes with Wireshark.

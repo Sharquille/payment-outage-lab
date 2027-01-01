@@ -1,23 +1,24 @@
--- Teaches Wireshark to read the card messages between the payment company and
+-- Teaches Wireshark to read the card messages between the payment processor and
 -- the bank. The field list matches cardmsg/cardmsg.go.
 --
 -- Filters: card, card.type == "0200", card.sale == "...", card.code != "00"
 local card = Proto("card", "Card message (ISO 8583)")
 
 local types = {
-	["0200"] = "Sale", ["0210"] = "Sale answer",
-	["0220"] = "Saved sale", ["0230"] = "Saved sale answer",
-	["0420"] = "Cancel", ["0430"] = "Cancel answer",
-	["0800"] = "Are you there?", ["0810"] = "Yes, I am here",
+	["0100"] = "Authorization", ["0110"] = "Authorization response",
+	["0200"] = "Sale", ["0210"] = "Sale response",
+	["0220"] = "Advice: offline sale or capture", ["0230"] = "Advice response",
+	["0420"] = "Reversal", ["0430"] = "Reversal response",
+	["0800"] = "Echo test or sign-on", ["0810"] = "Echo test or sign-on response",
 }
 local codes = {
-	["00"] = "approved", ["05"] = "no reason given", ["41"] = "card reported lost", ["43"] = "card reported stolen",
-	["54"] = "card has expired", ["57"] = "not allowed for this card", ["61"] = "over the bank's limit", ["12"] = "sale was already cancelled", ["14"] = "unknown card",
-	["51"] = "not enough money", ["55"] = "wrong PIN", ["63"] = "security check failed",
-	["75"] = "PIN blocked", ["91"] = "bank unavailable", ["92"] = "no route for this card", ["94"] = "sale ID already used",
+	["00"] = "approved", ["05"] = "do not honor", ["41"] = "lost card", ["43"] = "stolen card",
+	["54"] = "expired card", ["57"] = "not permitted to this card", ["58"] = "not permitted to this sender", ["61"] = "exceeds amount limit", ["12"] = "invalid transaction", ["14"] = "invalid card number",
+	["51"] = "insufficient funds", ["55"] = "incorrect PIN", ["63"] = "security violation", ["65"] = "first make sure that it is the customer",
+	["75"] = "too many PIN tries", ["91"] = "issuer unavailable", ["92"] = "no route to the issuer", ["94"] = "duplicate transaction",
 }
 
-local entries = { ["01"] = "typed in", ["05"] = "chip", ["07"] = "contactless", ["90"] = "stripe" }
+local entries = { ["01"] = "typed in", ["05"] = "chip", ["07"] = "contactless", ["81"] = "web shop", ["90"] = "stripe" }
 -- What the chip says, by EMV tag: name in filters, label.
 local tags = {
 	["9F02"] = { "amount", "Amount the card signed" },
@@ -29,14 +30,14 @@ local tags = {
 }
 local chipwords = {
 	["9F27"] = { ["80"] = "ask the bank", ["40"] = "approved by the card" },
-	["9F34"] = { ["010002"] = "the chip checked it", ["020000"] = "the bank checks it" },
+	["9F34"] = { ["010002"] = "the chip checked it", ["020000"] = "the bank checks it", ["1F0302"] = "nobody asked for one" },
 }
 
 local f = {
 	type = ProtoField.string("card.type", "Message type"),
 	bitmap = ProtoField.string("card.bitmap", "Bitmap (which fields follow)"),
 	amount = ProtoField.string("card.amount", "4. Amount"),
-	pin = ProtoField.bytes("card.pin", "52. Locked PIN"),
+	pin = ProtoField.bytes("card.pin", "52. Encrypted PIN"),
 	chip = ProtoField.bytes("card.chip", "55. Chip data"),
 }
 -- Field number, name in filters, label, length. "LL" means the length comes
@@ -46,21 +47,22 @@ local fields = {
 	{ 3, "processing", "Processing code", 6 },
 	{ 4, "amount", "Amount", 12 },
 	{ 7, "sent", "Sent at (MMDDhhmmss, UTC)", 10 },
-	{ 11, "trace", "Trace number (STAN)", 6 },
-	{ 18, "shopkind", "Kind of shop (MCC)", 4 },
+	{ 11, "trace", "STAN (trace number)", 6 },
+	{ 18, "shopkind", "Merchant category code (MCC)", 4 },
 	{ 22, "entry", "How the card was read", 3 },
-	{ 32, "acquirer", "Acquirer (whose shop)", "LL" },
+	{ 32, "acquirer", "Acquirer (the shop's side)", "LL" },
 	{ 37, "sale", "Sale ID (retrieval reference number)", 12 },
-	{ 38, "approval", "Auth number (approval code)", 6 },
+	{ 38, "approval", "Auth ID (approval code)", 6 },
 	{ 39, "code", "Response code", 2 },
 	{ 41, "terminal", "Terminal ID", 8 },
-	{ 42, "shopid", "Shop ID (merchant ID)", 15 },
-	{ 43, "shop", "Shop name and place", 40 },
+	{ 42, "shopid", "Merchant ID (MID)", 15 },
+	{ 43, "shop", "Merchant name and place", 40 },
+	{ 48, "confirmed", "Customer's confirmation (ECI and proof)", "LLL" },
 	{ 49, "currency", "Currency", 3 },
-	{ 52, "pin", "Locked PIN", 16 },
+	{ 52, "pin", "Encrypted PIN", 16 },
 	{ 55, "chip", "Chip data", "LLL" },
-	{ 70, "check", "Line check", 3 },
-	{ 90, "original", "Original message, which this cancels", 42 },
+	{ 70, "check", "Echo test", 3 },
+	{ 90, "original", "Original message, which this reverses", 42 },
 }
 for _, d in ipairs(fields) do
 	f[d[2]] = f[d[2]] or ProtoField.string("card." .. d[2], d[1] .. ". " .. d[3])
@@ -152,4 +154,4 @@ end
 local tcp, tls = DissectorTable.get("tcp.port"), DissectorTable.get("tls.port")
 for _, port in ipairs({ 5001, 5002, 5003, 5010 }) do tcp:add(port, card) end
 -- The lab talks HTTPS on these ports. Wireshark only expects that on 443.
-for _, port in ipairs({ 8443, 8444, 8445 }) do tls:add(port, Dissector.get("http-over-tls")) end
+for _, port in ipairs({ 8443, 8445 }) do tls:add(port, Dissector.get("http-over-tls")) end

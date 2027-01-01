@@ -1,4 +1,4 @@
-# The payment company's router and firewall when the lab runs in Docker: Linux,
+# The payment processor's router and firewall when the lab runs in Docker: Linux,
 # with FRR for the routes and nftables for the rules. pay-edge.cfg is the same
 # router from Cisco.
 ip() { :; }
@@ -14,7 +14,7 @@ ip link set eth3 up
 ip link set eth4 up
 echo "ListenAddress 10.99.0.3" >/etc/ssh/listen.conf
 {{template "ssh.inc" .}}cat >/etc/nftables.conf <<'CONF'
-# The payment company's firewall. After a change: nft -f /etc/nftables.conf
+# The payment processor's firewall. After a change: nft -f /etc/nftables.conf
 # It remembers each connection, so only the answers to an allowed one may come
 # back. "counter" counts what a rule matched.
 flush ruleset
@@ -30,7 +30,7 @@ table ip lab {
 	# Many shops use this company over the internet. Certificates tell them apart.
 	chain CHECKOUT-TO-GATEWAY {
 		ip daddr 10.70.1.10 tcp dport 8443 counter accept
-		ip daddr 10.70.1.20 tcp dport 8444-8445 counter accept
+		ip daddr 10.70.1.20 tcp dport 8445 counter accept
 	}
 	# The bank, the switch and Harbour Bank share the card network.
 	chain GATEWAY-TO-BANK {

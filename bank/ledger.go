@@ -35,11 +35,15 @@ type Request struct {
 	ShopKind           string
 	PIN                string // empty if the chip checked it
 	Proof              chip.Proof
-	Saved              bool // the card approved it offline, earlier
+	Saved              bool   // the card approved it offline, earlier
+	Hold               bool   // only keep the money aside. Collect takes it later
+	Online             bool   // an order in a web shop: no card, so no Proof and no PIN
+	Confirmation       string // proof that the customer said yes in the bank's app
 }
 
 type account struct {
 	Account
+	held      int64 // money that is kept aside
 	wrongPINs int
 }
 
@@ -50,12 +54,16 @@ type sale struct {
 	amount    int64
 	code      string
 	approval  string
+	held      bool // kept aside, and not taken yet
 	cancelled bool
 }
 
 // Ledger keeps balances and past sales in memory.
 type Ledger struct {
-	SaleLimit int64 // the most that one sale may be, in cents; 0 is no limit
+	// In cents, and 0 is no limit.
+	SaleLimit   int64 // the most that one sale may be
+	TapLimit    int64 // the most that a card may pay without a PIN
+	OnlineLimit int64 // the most that an online order may be without the customer's confirmation
 
 	mu        sync.Mutex
 	accounts  map[string]*account
@@ -116,8 +124,30 @@ func (l *Ledger) Charge(r Request) (code, approval string) {
 	}
 	l.approvals++
 	s.approval = fmt.Sprintf("%06d", l.approvals)
-	a.Cents -= r.Cents
+	if s.held = r.Hold; s.held {
+		a.held += r.Cents
+	} else {
+		a.Cents -= r.Cents
+	}
 	return s.code, s.approval
+}
+
+// Collect takes the money that a Charge kept aside, once.
+func (l *Ledger) Collect(terminal, id, approval string, cents int64) (code string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	s := l.sales[saleKey{terminal, id}]
+	if s == nil || s.cancelled || s.code != cardmsg.Approved || s.approval != approval || s.amount != cents {
+		return cardmsg.InvalidSale
+	}
+	if s.held {
+		a := l.accounts[s.card]
+		a.held -= cents
+		a.Cents -= cents
+		s.held = false
+	}
+	return cardmsg.Approved
 }
 
 // decide looks for a reason to say no. A lost card is refused before its PIN is
@@ -129,27 +159,48 @@ func (l *Ledger) decide(a *account, r Request) string {
 	case slices.Contains(a.Blocked, r.ShopKind):
 		return cardmsg.NotForThisCard
 	}
-	if code := a.checkPIN(r); code != cardmsg.Approved {
+	if code := l.checkCustomer(a, r); code != cardmsg.Approved {
 		return code
 	}
 	switch {
 	case l.SaleLimit > 0 && r.Cents > l.SaleLimit:
 		return cardmsg.OverLimit
-	case a.Cents < r.Cents:
+	case a.Cents-a.held < r.Cents:
 		return cardmsg.InsufficientFunds
 	}
 	return cardmsg.Approved
 }
 
 // cardAgreed checks that the card signed this exact sale, and that its answer
-// fits how the sale arrived.
+// fits how the sale arrived. In an online order there is no card to ask.
 func cardAgreed(a *account, r Request) bool {
+	if r.Online {
+		return !r.Saved
+	}
 	want := chip.AskBank
 	if r.Saved {
 		want = chip.ApprovedOffline
 	}
 	return r.Proof.Decision == want &&
 		chip.Verify(a.ChipKey, chip.Sale{ID: r.ID, Terminal: r.Terminal, Cents: r.Cents}, r.Proof)
+}
+
+// checkCustomer asks if it is really the customer who pays.
+func (l *Ledger) checkCustomer(a *account, r Request) string {
+	over := func(limit int64) bool { return limit > 0 && r.Cents > limit }
+	switch {
+	case r.Online:
+		if over(l.OnlineLimit) && !chip.Confirmed(a.ChipKey, chip.Sale{ID: r.ID, Terminal: r.Terminal, Cents: r.Cents}, r.Confirmation) {
+			return cardmsg.NeedsCheck
+		}
+		return cardmsg.Approved
+	case r.Proof.PINCheck == chip.NoPIN:
+		if over(l.TapLimit) {
+			return cardmsg.NeedsCheck
+		}
+		return cardmsg.Approved
+	}
+	return a.checkPIN(r)
 }
 
 func (a *account) checkPIN(r Request) string {
@@ -166,7 +217,7 @@ func (a *account) checkPIN(r Request) string {
 	return cardmsg.Approved
 }
 
-// Cancel returns the money if the sale was charged. It also remembers the
+// Cancel returns the money if the sale was charged, or lets go of it if it was held. It also remembers the
 // cancel, so a sale that arrives after its own cancel is refused.
 func (l *Ledger) Cancel(terminal, id string) (refunded int64) {
 	l.mu.Lock()
@@ -181,8 +232,12 @@ func (l *Ledger) Cancel(terminal, id string) (refunded int64) {
 		return 0
 	}
 	if !s.cancelled && s.code == cardmsg.Approved {
-		refunded = s.amount
-		l.accounts[s.card].Cents += refunded
+		if s.held {
+			l.accounts[s.card].held -= s.amount
+		} else {
+			refunded = s.amount
+			l.accounts[s.card].Cents += refunded
+		}
 	}
 	s.cancelled = true
 	return refunded

@@ -133,7 +133,7 @@ func (m *machines) resetNetwork(l *lab) error {
 		return err
 	}
 	if !until(60*time.Second, func() bool {
-		// The payment company is reached, and its program hasn't started.
+		// The payment processor is reached, and its program hasn't started.
 		answer := m.knock(checkoutPart, l.at("company"))
 		return m.route() == mainLine && m.backupReady() && (answer == refused || answer == opened)
 	}) {

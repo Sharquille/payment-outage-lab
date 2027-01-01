@@ -25,11 +25,13 @@ import (
 
 // Message types.
 const (
+	Hold           = "0100" // may this card pay? The bank holds the money
+	HoldReply      = "0110"
 	Sale           = "0200"
 	SaleReply      = "0210"
-	SavedSale      = "0220" // the card already approved it offline
+	SavedSale      = "0220" // the card already approved it offline; with an auth ID, it captures a hold
 	SavedSaleReply = "0230"
-	Cancel         = "0420"
+	Cancel         = "0420" // a reversal
 	CancelReply    = "0430"
 	LineCheck      = "0800" // "are you there?"
 	LineCheckReply = "0810"
@@ -47,8 +49,10 @@ const (
 	ExpiredCard       = "54"
 	WrongPIN          = "55"
 	NotForThisCard    = "57" // such as a kind of shop that the customer has blocked
+	NotAllowed        = "58" // the bank doesn't let this sender do that
 	OverLimit         = "61"
-	SecurityProblem   = "63" // the card's proof or the locked PIN doesn't check out
+	SecurityProblem   = "63" // the card's proof or the encrypted PIN doesn't check out
+	NeedsCheck        = "65" // first make sure that it is the customer: a PIN, or a yes in the bank's app
 	PINBlocked        = "75"
 	BankUnavailable   = "91"
 	NoRoute           = "92" // the switch doesn't know which bank the card belongs to
@@ -58,8 +62,17 @@ const (
 const (
 	Purchase = "000000" // processing code, field 3
 	USD      = "840"    // currency, field 49
-	EchoTest = "301"    // kind of line check, field 70
+	SignOn   = "001"    // field 70 of an echo test: let me in, I am number (field 32)
+	EchoTest = "301"    // field 70 of an echo test: are you there?
 	ChipRead = "051"    // field 22: the chip was read (05), and the card terminal can take a PIN (1)
+	Tapped   = "071"    // field 22: the card was held against the card terminal
+	Online   = "812"    // field 22: an order in a web shop (81), where nobody can take a PIN (2)
+)
+
+// How field 48 of an online order starts. The proof follows the first one.
+const (
+	Confirmed    = "05"
+	NotConfirmed = "07"
 )
 
 // Message holds the ISO 8583 fields this lab uses.
@@ -79,6 +92,7 @@ type Message struct {
 	Terminal       string      `iso8583:"41"`
 	ShopID         string      `iso8583:"42"`
 	Shop           string      `iso8583:"43"` // made by Place
+	Confirmation   string      `iso8583:"48"` // only for online orders: did the customer confirm it?
 	Currency       string      `iso8583:"49"`
 	PIN            string      `iso8583:"52"` // locked for the bank; empty if the chip checked it
 	Chip           *chip.Proof `iso8583:"55"`
@@ -139,22 +153,25 @@ var Spec = &iso8583.MessageSpec{
 			Length: 12, Description: "Amount", Enc: encoding.ASCII, Pref: prefix.ASCII.Fixed, Pad: padding.Left('0'),
 		}),
 		7:  fixed(10, "Sent at"),
-		11: fixed(6, "Trace number"),
-		18: fixed(4, "Kind of shop"),
+		11: fixed(6, "STAN"),
+		18: fixed(4, "Merchant category"),
 		22: fixed(3, "How the card was read"),
 		32: field.NewString(&field.Spec{
 			Length: 11, Description: "Acquirer", Enc: encoding.ASCII, Pref: prefix.ASCII.LL,
 		}),
 		37: fixed(12, "Sale ID"),
-		38: fixed(6, "Approval code"),
+		38: fixed(6, "Auth ID"),
 		39: fixed(2, "Response code"),
 		41: fixed(8, "Terminal ID"),
-		42: fixed(15, "Shop ID"),
-		43: fixed(40, "Shop name and place"),
+		42: fixed(15, "Merchant ID"),
+		43: fixed(40, "Merchant name and place"),
+		48: field.NewString(&field.Spec{
+			Length: 999, Description: "Customer's confirmation", Enc: encoding.ASCII, Pref: prefix.ASCII.LLL,
+		}),
 		49: fixed(3, "Currency"),
 		// Usually 8 bytes, but a PIN locked with AES needs 16.
 		52: field.NewHex(&field.Spec{
-			Length: 16, Description: "Locked PIN", Enc: encoding.Binary, Pref: prefix.Binary.Fixed,
+			Length: 16, Description: "Encrypted PIN", Enc: encoding.Binary, Pref: prefix.Binary.Fixed,
 		}),
 		55: field.NewComposite(&field.Spec{
 			Length: 255, Description: "Chip data", Pref: prefix.ASCII.LLL,
@@ -168,7 +185,7 @@ var Spec = &iso8583.MessageSpec{
 				"9F37": tag(4, "Random number"),
 			},
 		}),
-		70: fixed(3, "Line check"),
+		70: fixed(3, "Echo test"),
 		90: fixed(42, "Original message"),
 	},
 }

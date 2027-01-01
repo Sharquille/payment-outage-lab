@@ -39,19 +39,21 @@ var timing = gateway.Timing{
 	Answer: 500 * time.Millisecond, Check: 400 * time.Millisecond, Idle: 100 * time.Millisecond, Retry: 20 * time.Millisecond,
 }
 
-// lab is one checkout, the payment company and the bank. The checkout and the
+// lab is one checkout, the payment processor and the bank. The checkout and the
 // cards keep their files in dir.
 type lab struct {
 	bank     *bank.Server
 	bankAddr string
 	stopBank func()
+	company  *gateway.Gateway
+	member   string // the number that the payment processor signs on with, if any
 	gateway  *httptest.Server
 	keys     gateway.Keys
 	posKeys  pos.Keys
 	checkout *pos.Client
 	cards    map[string]chip.Card
 	dir      string
-	used     string // the payment company's file of used sale IDs, if it has one
+	used     string // the payment processor's file of used sale IDs, if it has one
 	release  func() error
 	logs     *lockedBuffer
 }
@@ -107,7 +109,7 @@ func start(t *testing.T) *lab {
 	if l.posKeys.Pad, err = pinlock.PadKey(l.keys.PadBase, "STORE001"); err != nil {
 		t.Fatal(err)
 	}
-	l.bank = &bank.Server{Log: l.logger("bank"), PINKey: l.keys.BankPIN, Ledger: bank.NewLedger(accounts)}
+	l.bank = &bank.Server{Log: l.logger("bank"), PINKey: l.keys.BankPIN, Ledger: bank.NewLedger(accounts), HangUpAfter: 30 * time.Second}
 	l.startBank(t, "127.0.0.1:0")
 	l.startGateway(t)
 	l.checkout = l.newCheckout(t, l.dir)
@@ -210,7 +212,9 @@ func (l *lab) expect(t *testing.T, text string, do func()) {
 func (l *lab) startGateway(t *testing.T) {
 	t.Helper()
 	var line *gateway.BankLine
-	l.expect(t, "bank line up", func() { line = gateway.OpenBankLine(l.bankAddr, timing, l.logger("gateway")) })
+	how := timing
+	how.Member = l.member
+	l.expect(t, "bank line up", func() { line = gateway.OpenBankLine(l.bankAddr, how, l.logger("gateway")) })
 	t.Cleanup(line.Close)
 	g, err := gateway.New(l.keys, line, l.logger("gateway"))
 	if err != nil {
@@ -226,12 +230,12 @@ func (l *lab) startGateway(t *testing.T) {
 		l.release = g.Close
 	}
 	g.Acquirer = "400001" // only a switch looks at it
-	l.gateway = httptest.NewTLSServer(g.Handler())
+	l.company, l.gateway = g, httptest.NewTLSServer(g.Handler())
 	l.gateway.Client().Timeout = 2 * time.Second
 	t.Cleanup(l.gateway.Close)
 }
 
-// restartGateway brings the payment company back. It only knows what is in its
+// restartGateway brings the payment processor back. It only knows what is in its
 // file of used sale IDs.
 func (l *lab) restartGateway(t *testing.T) {
 	t.Helper()
@@ -345,7 +349,7 @@ func TestReusedIDWithDifferentAmountIsRejected(t *testing.T) {
 		t.Errorf("the report now says %+v", h)
 	}
 	l.forget(t)
-	again("the payment company knows the ID")
+	again("the payment processor knows the ID")
 	l.restartGateway(t)
 	again("the bank knows the ID")
 	// The first sale must survive: a rejected request is never cancelled.
@@ -369,7 +373,7 @@ func TestReusedIDWithAnotherCardIsRejected(t *testing.T) {
 
 // A sale whose ID can't be written down isn't sent, so the store may still sell
 // offline.
-func TestFullDiskAtThePaymentCompanyChargesNobody(t *testing.T) {
+func TestFullDiskAtThePaymentProcessorChargesNobody(t *testing.T) {
 	t.Parallel()
 	l := start(t)
 	l.used = filepath.Join(t.TempDir(), "data", "used-sales.json")
@@ -423,7 +427,7 @@ func TestUsedSalesAreAddedToTheFile(t *testing.T) {
 	l.wantBalance(t, opening-2000-2000-1000)
 }
 
-func TestOnePaymentCompanyPerFile(t *testing.T) {
+func TestOnePaymentProcessorPerFile(t *testing.T) {
 	t.Parallel()
 	l := start(t)
 	l.used = filepath.Join(t.TempDir(), "used-sales.json")
@@ -435,7 +439,7 @@ func TestOnePaymentCompanyPerFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	if other.Remember(l.used) == nil {
-		t.Error("two payment companies use the same file")
+		t.Error("two payment processors use the same file")
 	}
 }
 

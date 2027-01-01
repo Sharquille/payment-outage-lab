@@ -52,7 +52,7 @@ func run() error {
 		listeners = append(listeners, listener)
 	}
 	board, err := drills.New(".", drills.Ports{
-		Till: 8080, Company: 8443, Bank: 5001, Stranger: 5002, Settings: 8445, OldSettings: 8444,
+		Till: 8080, Company: 8443, Bank: 5001, Stranger: 5002, Settings: 8445,
 		Switch: 5010, Harbour: 5003, Report: 8092,
 	}, place)
 	if err != nil {

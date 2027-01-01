@@ -28,8 +28,9 @@ func ShopFiles() fs.FS {
 
 // Shop is the payment page for customers at home.
 type Shop struct {
-	Folder string // empty if there is no web shop. It is read for every visitor, so a change counts at once
-	Policy string // the Content-Security-Policy: what customers' browsers may load, and where they may send
+	Folder  string // empty if there is no web shop. It is read for every visitor, so a change counts at once
+	Confirm bool   // customers have to say yes in their bank's app
+	Policy  string // the Content-Security-Policy: what customers' browsers may load, and where they may send
 }
 
 // orderCents is the price of the one order in the web shop. The page shows it, but
@@ -48,10 +49,13 @@ func (s Shop) pages() http.Handler {
 	})
 }
 
-// payOnline pays for the order. The lab's banks only take cards with a chip, so
-// this uses the test card's own chip and PIN. It never keeps the security code.
+// payOnline pays for the order. The page may have to ask the customer first, and
+// then it comes back with a yes. The security code is never kept.
 func (t *Till) payOnline(w http.ResponseWriter, r *http.Request) {
-	var req struct{ Number, Expires, Code string }
+	var req struct {
+		Number, Expires, Code string
+		Confirmed             bool
+	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req); err != nil {
 		http.Error(w, "request is not valid JSON", http.StatusBadRequest)
 		return
@@ -66,14 +70,20 @@ func (t *Till) payOnline(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this shop needs a test card, with its date and its code", http.StatusBadRequest)
 		return
 	}
-	t.charge(w, r, card, "1234", orderCents)
+	if t.Shop.Confirm && !req.Confirmed {
+		writeJSON(w, map[string]string{"status": "confirm"})
+		return
+	}
+	t.charge(w, r, func(ctx context.Context, id string) (pos.Result, error) {
+		return t.client.PayOnline(ctx, id, card, req.Confirmed, orderCents)
+	})
 }
 
 // charge makes one sale, and answers with what became of it.
-func (t *Till) charge(w http.ResponseWriter, r *http.Request, card *chip.Chip, pin string, cents int64) {
+func (t *Till) charge(w http.ResponseWriter, r *http.Request, sell func(context.Context, string) (pos.Result, error)) {
 	id := pos.NewSaleID()
 	// Closing the page must not stop a sale halfway.
-	result, err := t.client.Pay(context.WithoutCancel(r.Context()), id, card, pin, cents)
+	result, err := sell(context.WithoutCancel(r.Context()), id)
 	if err != nil {
 		t.client.Log.Error("sale failed", "sale", id, "error", err.Error())
 		http.Error(w, err.Error(), http.StatusInternalServerError)

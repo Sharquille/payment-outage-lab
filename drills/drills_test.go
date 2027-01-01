@@ -15,10 +15,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"payment-outage-lab/pos"
 )
 
 // repairs is what a learner has to do in each drill.
@@ -35,8 +38,14 @@ func init() {
 		},
 		"six-declines":           func(*run) error { return nil }, // only needs the answers
 		"big-orders":             func(r *run) error { return r.change(bankPart, "sale-limit", "5000.00") },
-		"wrong-kind-of-shop":     func(r *run) error { return r.change(companyPart, "shop-kind", "5411") },
+		"wrong-kind-of-shop":     func(r *run) error { return r.change(companyPart, "merchant-category", "5411") },
+		"only-small-taps":        func(r *run) error { return r.change(checkoutPart, "tap-limit", r.facts["limit"]+".00") },
+		"yes-on-the-phone":       func(r *run) error { return r.change(companyPart, "customer-proof", "pass-on") },
 		"bank-running-no-answer": func(r *run) error { return r.restart(bankPart) },
+		"nobody-signed-on":       func(r *run) error { return r.change(companyPart, "sign-on", r.facts["member"]) },
+		"only-when-quiet":        func(r *run) error { return r.change(companyPart, "echo-test-every", "5s") },
+		"gone-at-once":           func(r *run) error { return r.change(companyPart, "credit-cards", "two-messages") },
+		"never-paid":             func(r *run) error { return r.change(companyPart, "capture-every", "24h") },
 		"nothing-changed": func(r *run) error {
 			for _, name := range []string{"certs/gateway-a.pem", "certs/gateway-b.pem", "certs/gateway-c.pem"} {
 				if err := r.change(companyPart, "cert", name); err != nil {
@@ -68,10 +77,6 @@ func init() {
 			}
 			return r.change(checkoutPart, "web-shop-policy", "default-src 'self'; form-action 'self'")
 		},
-		"refused-then-fine": func(r *run) error {
-			return r.change(checkoutPart, "settings-servers", "https://"+r.at("settings"))
-		},
-		"refused-then-fine-again": func(r *run) error { return r.change(settingsPart, "reload-every", "24h") },
 		"settings-refused": func(r *run) error {
 			good, err := os.ReadFile(r.path("certs", "terminal-settings", "approved", "STORE001.json"))
 			if err != nil {
@@ -111,7 +116,38 @@ func init() {
 			}
 			return nil
 		},
-		"no-answer":          func(*run) error { return nil },
+		"no-answer": func(*run) error { return nil },
+		"is-it-you": func(r *run) error {
+			for name, c := range map[string]struct {
+				sale func() (outcome, error)
+				want pos.Status
+			}{
+				"a small tap":        {func() (outcome, error) { return r.tap("approve", 15_00) }, pos.Approved},
+				"a tap that is over": {func() (outcome, error) { return r.tap("approve", 150_00) }, pos.Declined},
+				"an order":           {func() (outcome, error) { return r.order(true) }, pos.Approved},
+			} {
+				if o, err := c.sale(); err != nil || o.Status != c.want {
+					return fmt.Errorf("%s ended with %+v, %v", name, o, err)
+				}
+			}
+			return nil
+		},
+		"one-or-two": func(r *run) error {
+			for card, held := range map[string]bool{"bankpin": false, "approve": true} {
+				o, err := r.sell(card, 20_00)
+				if err != nil {
+					return err
+				}
+				if !until(25*time.Second, func() bool {
+					lines, _ := r.bankLog(o.ID)
+					last := lines[len(lines)-1]
+					return lines[0].Held == held && (last.Msg == "money captured") == held
+				}) {
+					return fmt.Errorf("the sale with the %s card wasn't held and collected as the lesson says", card)
+				}
+			}
+			return nil
+		},
 		"follow-the-money":   func(*run) error { return nil },
 		"what-a-thief-wants": func(*run) error { return nil },
 
@@ -216,7 +252,7 @@ var lastPort = func() *atomic.Int32 {
 func freePorts(t *testing.T) (p Ports) {
 	t.Helper()
 	for _, port := range []*int{
-		&p.Till, &p.Company, &p.Bank, &p.Stranger, &p.Settings, &p.OldSettings, &p.Switch, &p.Harbour, &p.Report,
+		&p.Till, &p.Company, &p.Bank, &p.Stranger, &p.Settings, &p.Switch, &p.Harbour, &p.Report,
 	} {
 		for *port == 0 {
 			try := int(lastPort.Add(1))
@@ -243,7 +279,7 @@ func newBoard(t *testing.T) *Board {
 		t.Fatal(err)
 	}
 	place, ports := Here(false), Ports{
-		Till: 8080, Company: 8443, Bank: 5001, Stranger: 5002, Settings: 8445, OldSettings: 8444,
+		Till: 8080, Company: 8443, Bank: 5001, Stranger: 5002, Settings: 8445,
 		Switch: 5010, Harbour: 5003, Report: 8092,
 	}
 	if onDesk {
@@ -316,6 +352,10 @@ func TestEveryDrillCanBeSolved(t *testing.T) {
 			if !solves(right) {
 				t.Fatal("still not solved after the repair")
 			}
+			page, err := json.Marshal(b.state())
+			if left := regexp.MustCompile(`\{[a-z-]+\}`).Find(page); err != nil || left != nil {
+				t.Errorf("the page shows %s as it is (%v)", left, err)
+			}
 			if _, kept := b.past[d.id]; !kept {
 				t.Fatal("not on the list of solved drills")
 			}
@@ -337,19 +377,19 @@ func TestSpareLineLosesOnlyTheAnswer(t *testing.T) {
 	}
 	r := b.run
 	if arrived, err := r.machines().arrives(companyPart, "10.50.10.0/24", func() { r.place.knock(checkoutPart, "10.70.1.10:8443") }); err != nil || !arrived {
-		t.Error("the shop's packet doesn't reach the payment company", err)
+		t.Error("the shop's packet doesn't reach the payment processor", err)
 	}
 }
 
 func TestExtraDoorsInTheFirewallAreFound(t *testing.T) {
 	for rules, want := range map[string]string{
 		// Good repairs, as the routers print them. The first is from a real CSR1000v.
-		"\r\n\r\nExtended IP access list CHECKOUT-TO-GATEWAY\r\n    10 permit tcp any host 10.70.1.10 eq 8443 (76 matches)\r\n    20 permit tcp any host 10.70.1.20 range 8444 8445": "",
-		"    10 permit tcp host 203.0.113.1 host 10.70.1.10 eq 8443 log\n    20 deny ip any any\n":                                                                                   "",
-		"\t\tip daddr 10.70.1.10 tcp dport 8443 counter packets 6 bytes 360 accept\n\t\tip daddr 10.70.1.20 tcp dport 8444-8445 accept\n":                                            "",
-		"\t\ttcp dport 8443 ip saddr 203.0.113.1 ip daddr 10.70.1.10 accept\n\t\ttcp dport 9443 drop\n":                                                                              "",
-		"\t\tct direction reply ct state established accept\n\t\tct state related accept\n\t\tiifname \"eth2\" oifname \"eth3\" jump GATEWAY-TO-BANK\n":                              "",
-		"    10 permit tcp any host 10.70.1.10 eq 8443 log-input (4 matches)\r\n":                                                                                                    "",
+		"\r\n\r\nExtended IP access list CHECKOUT-TO-GATEWAY\r\n    10 permit tcp any host 10.70.1.10 eq 8443 (76 matches)\r\n    20 permit tcp any host 10.70.1.20 eq 8445": "",
+		"    10 permit tcp host 203.0.113.1 host 10.70.1.10 eq 8443 log\n    20 deny ip any any\n":                                                                           "",
+		"\t\tip daddr 10.70.1.10 tcp dport 8443 counter packets 6 bytes 360 accept\n\t\tip daddr 10.70.1.20 tcp dport 8445 accept\n":                                         "",
+		"\t\ttcp dport 8443 ip saddr 203.0.113.1 ip daddr 10.70.1.10 accept\n\t\ttcp dport 9443 drop\n":                                                                      "",
+		"\t\tct direction reply ct state established accept\n\t\tct state related accept\n\t\tiifname \"eth2\" oifname \"eth3\" jump GATEWAY-TO-BANK\n":                      "",
+		"    10 permit tcp any host 10.70.1.10 eq 8443 log-input (4 matches)\r\n":                                                                                            "",
 		"table ip lab {\n\tchain FORWARD {\n\t\ttype filter hook forward priority filter; policy drop;\n\t\tct state related accept\n\t}\n" +
 			"\tchain ROUTES {\n\t\ttcp dport 179 counter packets 9 bytes 540 accept\n\t}\n}\n": "",
 		// Too much.
@@ -373,7 +413,7 @@ func TestExtraDoorsInTheFirewallAreFound(t *testing.T) {
 
 // Without this message the sender keeps sending packets that are too big, and
 // never hears why they don't arrive.
-func TestThePaymentCompanysRouterSaysThatAPacketIsTooBig(t *testing.T) {
+func TestThePaymentProcessorsRouterSaysThatAPacketIsTooBig(t *testing.T) {
 	b := newBoard(t)
 	if m, ok := b.lab.place.(*machines); !ok || !m.docker {
 		t.Skip("needs the Linux router")
@@ -639,7 +679,7 @@ func TestMysteryAndCaseFile(t *testing.T) {
 	}
 }
 
-// The help desk's shortcut makes the card terminal synchronize, but must not count.
+// The help desk's shortcut makes the card terminal take any settings, but must not count.
 func TestSwitchingOffTheCheckIsNotARepair(t *testing.T) {
 	t.Parallel()
 	b := newBoard(t)
@@ -657,8 +697,8 @@ func TestSwitchingOffTheCheckIsNotARepair(t *testing.T) {
 	if err := b.restart(checkoutPart); err != nil {
 		t.Fatal(err)
 	}
-	if steps, err := b.run.sync(); err != nil || len(steps) != 1 || !steps[0].OK {
-		t.Fatalf("the shortcut should work: %v, %v", steps, err)
+	if said, err := b.run.newSettings(); err != nil || !said.OK {
+		t.Fatalf("the shortcut should work: %v, %v", said, err)
 	}
 	if _, err := b.check(b.run.answers); err != nil || b.solved {
 		t.Fatalf("solved by switching off the check (%v)", err)
@@ -820,5 +860,45 @@ func TestPageKeepsSecrets(t *testing.T) {
 	}
 	if err := b.restart(harbourPart); err == nil {
 		t.Error("restarted a part this drill doesn't have")
+	}
+}
+
+// Each of these makes the complaint go away and leaves the cause, or gives the
+// bank's rules away.
+func TestShortcutsAtTheBankAreNotRepairs(t *testing.T) {
+	for name, c := range map[string]struct {
+		id       string
+		shortcut func(*run) error
+	}{
+		"the bank lets anybody in": {"nobody-signed-on", func(r *run) error { return r.change(bankPart, "sign-on", "") }},
+		"the bank takes the old number": {"nobody-signed-on", func(r *run) error {
+			return r.change(bankPart, "sign-on", oldMember)
+		}},
+		"the bank waits longer":     {"only-when-quiet", func(r *run) error { return r.change(bankPart, "hang-up-after", "10m") }},
+		"only restarted":            {"never-paid", func(r *run) error { return r.restart(companyPart) }},
+		"everything in one message": {"never-paid", func(r *run) error { return r.change(companyPart, "credit-cards", "one-message") }},
+		"the bank takes any tap":    {"only-small-taps", func(r *run) error { return r.change(bankPart, "tap-limit", "250.00") }},
+		"nobody can tap":            {"only-small-taps", func(r *run) error { return r.change(checkoutPart, "tap-limit", "0") }},
+		"still too much for a tap":  {"only-small-taps", func(r *run) error { return r.change(checkoutPart, "tap-limit", "200.00") }},
+		"the bank takes any order":  {"yes-on-the-phone", func(r *run) error { return r.change(bankPart, "online-limit", "500.00") }},
+		"no customer is asked": {"yes-on-the-phone", func(r *run) error {
+			return errors.Join(r.change(companyPart, "customer-proof", "pass-on"), r.change(checkoutPart, "web-shop-confirm", "false"))
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBoard(t)
+			if err := b.start(c.id); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.shortcut(b.run); err != nil {
+				t.Fatal(err)
+			}
+			findings, err := b.check(b.run.answers)
+			if err != nil || b.solved || findings[len(findings)-1].Detail == "" {
+				t.Fatal("it counted", findings, err)
+			}
+			t.Log(findings[len(findings)-1].Detail)
+		})
 	}
 }

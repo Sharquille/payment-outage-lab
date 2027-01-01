@@ -50,7 +50,7 @@ func newVisitor(r *run, from string) visitor {
 	}}, from}
 }
 
-// askCompany sends a sale straight to the payment company, without a card terminal. The
+// askCompany sends a sale straight to the payment processor, without a card terminal. The
 // card's signature is nonsense, so the bank never pays for it.
 func (r *run) askCompany(who visitor, terminal, card string, cents int64) (id string, result pos.Result, err error) {
 	id = pos.NewSaleID()

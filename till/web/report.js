@@ -1,21 +1,21 @@
 'use strict';
 {
   const names = {
-    approved: 'Paid', declined: 'Declined', cancelled: 'Cancelled', offline: 'Refused', asked: 'In progress',
-    'to send': 'Waiting to be sent', 'to cancel': 'Waiting to be cancelled', 'not paid': 'Not paid',
+    approved: 'Paid', declined: 'Declined', cancelled: 'Reversed', offline: 'Refused', asked: 'In progress',
+    'to send': 'Waiting to be sent', 'to cancel': 'Waiting to be reversed', 'not paid': 'Not paid',
     stuck: "Can't be sent",
   };
   const looks = { approved: 'good', 'to send': 'wait', 'to cancel': 'wait', asked: 'wait', 'not paid': 'bad', stuck: 'bad' };
   const steps = {
     asked: () => 'Asked for approval',
     'to send': () => 'No line. The card approved it, and the sale was saved on this card terminal',
-    'to cancel': () => 'No clear answer. A cancel was saved',
+    'to cancel': () => 'No clear answer. A reversal was saved',
     approved: () => 'The bank approved it',
     declined: s => `Declined: ${why(s)}`,
     offline: s => `No line, and refused: ${why(s)}`,
-    cancelled: () => 'Cancelled. If the bank had taken the money, it gave it back',
-    'not paid': s => `The bank refused the saved sale: ${why(s)}. The store lost this money`,
-    stuck: () => "The payment company can't open the saved sale, because its key has changed. Counted as lost, and still tried again",
+    cancelled: () => 'Reversed. If the bank had taken the money, it gave it back',
+    'not paid': s => `The bank refused the offline sale: ${why(s)}. The store lost this money`,
+    stuck: () => "The payment processor can't open the offline sale, because its key has changed. Counted as lost, and still tried again",
   };
   const time = at => new Date(at).toLocaleTimeString([], { hour12: false });
   const open = new Set();
@@ -43,7 +43,7 @@
       add(line, 'time', time(step.at));
       add(line, 'span', steps[step.state] ? steps[step.state](sale) : step.state);
     }
-    add(box, 'p', `Sale ID ${sale.id}` + (sale.approval ? `. Auth number ${sale.approval}` : ''));
+    add(box, 'p', `Sale ID ${sale.id}` + (sale.approval ? `. Auth ID ${sale.approval}` : ''));
     return box;
   }
 

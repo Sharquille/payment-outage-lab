@@ -83,7 +83,7 @@ func (s *Switch) Report() http.Handler {
 		w.Header().Set("Content-Type", "text/csv")
 		w.Header().Set("Content-Disposition", `attachment; filename="switch-journal.csv"`)
 		out := csv.NewWriter(w)
-		out.Write([]string{"time", "type", "kind", "card", "amount", "code", "auth number", "sale ID", "trace", "terminal", "shop", "acquirer", "bank", "milliseconds"})
+		out.Write([]string{"time", "type", "kind", "card", "amount", "code", "auth ID", "sale ID", "trace", "terminal", "shop", "acquirer", "bank", "milliseconds"})
 		for _, e := range s.entries() {
 			out.Write([]string{
 				e.Time.Format(time.RFC3339Nano), e.Type, e.Kind, e.Card, fmt.Sprintf("%d.%02d", e.Cents/100, e.Cents%100),

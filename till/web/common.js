@@ -1,14 +1,22 @@
 'use strict';
+// The drills page shows this one in a frame, among its tools, and gives it the height that it needs.
+if (window.top !== window) {
+  document.documentElement.classList.add('framed');
+  new ResizeObserver(() => parent.postMessage({ height: document.body.offsetHeight }, '*')).observe(document.body);
+}
 const money = cents => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
 // What the bank's response codes mean.
 const codes = {
-  '05': 'the bank gives no reason', '12': 'the sale was already cancelled', '14': 'unknown card', '41': 'card reported lost',
-  '43': 'card reported stolen', '51': 'not enough money', '54': 'card has expired', '55': 'wrong PIN', '57': 'not allowed for this card',
-  '61': 'over the bank\'s limit', '63': 'security check failed', '75': 'PIN blocked', '91': 'the bank can\'t be reached',
-  '92': 'no bank found for this card', '94': 'sale ID already used',
+  '05': 'do not honor', '12': 'invalid transaction', '14': 'invalid card number', '41': 'lost card', '43': 'stolen card',
+  '51': 'insufficient funds', '54': 'expired card', '55': 'incorrect PIN', '57': 'not permitted to this card', '58': 'not permitted to this sender',
+  '61': 'exceeds amount limit', '63': 'security violation', '65': 'the bank wants the customer checked first', '75': 'too many PIN tries',
+  '91': 'the issuing bank can\'t be reached', '92': 'no route to the issuer', '94': 'duplicate transaction',
 };
 const why = s => s.reason || (codes[s.code] ? `${codes[s.code]} (code ${s.code})` : s.code ? `code ${s.code}` : '');
+
+// tapCents is the largest amount that a customer may tap. 0 means that nobody can.
+let tapCents = 0;
 
 // watch asks the checkout again and again, and says so if it stops answering. It
 // waits while nobody is looking at the page.
@@ -39,6 +47,7 @@ watch('api/status', s => {
   const text = (s.online ? 'Online' : 'No line to the bank') + waiting;
   if (light.textContent !== text) light.textContent = text; // screen readers say every change
   light.className = s.online ? 'on' : 'off';
-  const sync = document.getElementById('sync');
-  if (sync) sync.hidden = !s.can_sync;
+  tapCents = s.tap_cents;
+  const settings = document.getElementById('settings');
+  if (settings) settings.hidden = !s.has_settings;
 });

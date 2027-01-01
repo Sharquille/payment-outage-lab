@@ -8,7 +8,6 @@ import (
 	"errors"
 	"flag"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,8 +17,6 @@ import (
 	"payment-outage-lab/pos"
 )
 
-const closedFor = 2500 * time.Millisecond // how long a reload takes
-
 var terminalFormat = regexp.MustCompile(`^[A-Z0-9]{8}$`)
 
 func main() {
@@ -27,7 +24,6 @@ func main() {
 	cert := flag.String("cert", "certs/settings.pem", "HTTPS certificate")
 	key := flag.String("key", "certs/settings-key.pem", "HTTPS private key")
 	folder := flag.String("folder", "certs/terminal-settings", "one settings file and signature for each checkout")
-	every := flag.Duration("reload-every", 24*time.Hour, "how often to read the certificate again; the port is closed meanwhile")
 	flag.Parse()
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("part", "settings-server")
 
@@ -51,36 +47,16 @@ func main() {
 		log.Info("settings sent", "terminal", terminal, "from", r.RemoteAddr)
 	})
 
-	for {
-		err := serve(*addr, *cert, *key, mux, *every, log)
-		if err != nil {
-			log.Error("stopped", "error", err.Error())
-			os.Exit(1)
+	pair, err := tls.LoadX509KeyPair(*cert, *key)
+	if err == nil {
+		server := &http.Server{
+			Addr: *addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute,
+			TLSConfig: &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS13},
+			ErrorLog:  slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 		}
-		log.Info("reloading, port closed")
-		time.Sleep(closedFor)
+		log.Info("listening", "addr", *addr)
+		err = server.ListenAndServeTLS("", "")
 	}
-}
-
-// serve answers until it is time to reload.
-func serve(addr, cert, key string, handler http.Handler, reload time.Duration, log *slog.Logger) error {
-	pair, err := tls.LoadX509KeyPair(cert, key)
-	if err != nil {
-		return err
-	}
-	listener, err := net.Listen("tcp", addr)
-	if err != nil {
-		return err
-	}
-	server := &http.Server{
-		Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Second,
-		TLSConfig: &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS13},
-		ErrorLog:  slog.NewLogLogger(log.Handler(), slog.LevelWarn),
-	}
-	log.Info("listening", "addr", addr, "reload_every", reload.String())
-	time.AfterFunc(reload, func() { server.Close() })
-	if err := server.ServeTLS(listener, "", ""); !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
+	log.Error("stopped", "error", err.Error())
+	os.Exit(1)
 }

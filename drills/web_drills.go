@@ -26,12 +26,14 @@ const shopConf = `
 web-shop = web-shop
 
 # A rule for customers' browsers: on this page, only load from the shop itself, and
-# only send to the shop itself. Take away the # and the space to switch it on.
+# only send to the shop itself.
 # web-shop-policy = default-src 'self'; form-action 'self'
 `
 
+type shopScript struct{ file, why string }
+
 // shopScripts are the scripts on the payment page, and why the shop needs each one.
-var shopScripts = []struct{ file, why string }{
+var shopScripts = []shopScript{
 	{"cards.js", "Fills in the card that the customer picks"},
 	{"delivery.js", "Says on which day the order arrives"},
 	{"offers.js", "Shows this week's offers"},
@@ -53,20 +55,35 @@ document.addEventListener('submit', e => {
 var webDrills = []drill{
 	{
 		id: "only-online-customers", title: "Only online customers", track: "Security", level: "Hard",
-		complaint: "Cards are being stolen, and all of them were used in your new web shop. Cards that were only used in the store are fine. The shop works, no alarm went off, and your web designer says that nobody touched it. Find out how the cards get away, stop it, and make sure that it can't happen the same way again.",
+		complaint: "Cards are being stolen, and **all of them were used in your new web shop**. The shop works, no alarm went off, and your web designer says that nobody touched it. Find out how the cards get away, stop it, and make sure that it can't happen the same way again.",
 		questions: []question{
 			{
-				Read: "Be a customer, and pay with a test card. It works, so there is no error to look for. Find out what else happens to the card. [[shop]]",
-				Ask:  "Which address are the cards sent to, besides the shop? It ends in .example",
+				Title: "Buy something",
+				More:  "Can't you find it? The address is also in the file that sends the cards. It is cut into pieces there, back to front, so that nobody finds it by searching.",
+				Do: []string{
+					"[[shop]] Right-click an empty spot of the shop, choose **Inspect**, and then **Network**.",
+					"Pay with a test card. Each new line is something that the page sent.",
+					"One line goes to an address that **isn't the shop's**. Click it.",
+				},
+				Ask: "Which address are the cards sent to, besides the shop? It ends in .example",
+				Yes: "The customer's own browser sent the card there. The shop's logs never see it.",
 			},
-			{Ask: "Which file sends them there?"},
+			{
+				Title: "Find the file",
+				Do: []string{
+					"[[files]] Which script is **no longer the approved one**?",
+					"Click it to see what was added.",
+				},
+				Ask: "Which file sends them there?",
+				Yes: "One of the scripts of the page, and it has nothing to do with paying. Every script on a page can read everything on it.",
+			},
 		},
 		hints: []string{
 			"Cards from the store and from the web shop take the same way to the bank, and only the web shop's are stolen. So look at what is different: the page itself, in the customer's browser.",
-			"Your browser can show everything that a page sends. In the web shop, right-click on an empty spot, choose Inspect, and click Network in the panel that opens. Leave it open and pay again. Each new line is one thing that the page sent. One goes to an address that isn't the shop's. Click it, and read what is in it.",
-			"One of the page's scripts does that. A script is a small program that runs in the customer's browser, and each one can read the whole page. The shop has a list of the scripts that it approved, with the reason for each one and its fingerprint: `cat web-shop-approved/list.txt`",
-			"A fingerprint changes when anything in the file changes. Work them out for the scripts that customers get now, and compare them with the list: `sha256sum web-shop/*.js`. Or let the command line compare every file, and show what was added: `diff web-shop-approved web-shop`",
-			"Put the approved file back over the changed one: `cp web-shop-approved/*.js web-shop/`. Then switch on the rule for browsers, at the end of `nano settings/checkout.conf`, and restart the checkout. Load the web shop again and pay with the Network panel open: only the shop's own line is left.",
+			"In the web shop, right-click on an empty spot, choose Inspect, and click Network in the panel that opens. Leave it open and pay again. One line goes to an address that isn't the shop's.",
+			"A script is a small program that runs in the customer's browser. In Files, compare the fingerprints. When anything in a file changes, its fingerprint does too.",
+			"Put the approved copy back over the changed one. That removes the thief's code, but it doesn't stop the next one.",
+			"In Settings, under Checkout, there is a rule for customers' browsers. It is switched off. Switch it on, and press Save and restart.",
 		},
 		learned: learned{
 			Cause:   "Somebody had added a few lines to one of the payment page's scripts, one that has nothing to do with paying. Whenever a customer paid, those lines sent the card to the thief as well. Every script on a page can read everything on it.",
@@ -74,6 +91,7 @@ var webDrills = []drill{
 			Study:   "Security+: malicious code, hashing, file integrity monitoring, supply chain risk. CCNA: HTTP and DNS.",
 			Tell:    "Somebody had hidden code in our web shop that copied cards while customers paid. It is gone, and customers' browsers now refuse to send anything from that page to anyone but us. Please treat every card that was used in the web shop as stolen. Cards that were only used in the store are safe. We are now finding out how they got in.",
 			Explain: "A shop says: \"Our page is encrypted, and our server's logs are clean, so no card can have been stolen here.\" What did they miss?",
+			Pro:     "On the command line, `sha256sum web-shop/*.js` works out the fingerprints, and `diff web-shop-approved web-shop` shows what was added. `cat web-shop-approved/list.txt` is the shop's list of scripts, with the reason for each one. [[terminal]]",
 		},
 		breakIt: func(r *run) error {
 			if err := r.add(checkoutPart, shopConf); err != nil {

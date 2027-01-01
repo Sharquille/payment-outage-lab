@@ -54,7 +54,7 @@ func TestCheckoutCannotPoseAsAnother(t *testing.T) {
 	}
 }
 
-// Each sale ID is written down before it is sent. A saved sale adds two lines for
+// Each sale ID is written down before it is sent. An offline sale adds two lines for
 // every try, so the file is made short again now and then.
 func TestTheFileOfUsedSalesStaysShort(t *testing.T) {
 	g := &Gateway{sales: map[saleKey]*sale{}}
@@ -92,9 +92,9 @@ func TestTheFileOfUsedSalesStaysShort(t *testing.T) {
 	}
 }
 
-// A payment company that forgot a sale could charge it twice, so a full one
+// A payment processor that forgot a sale could charge it twice, so a full one
 // refuses new sales and still knows the old ones.
-func TestAFullPaymentCompanyRefusesNewSales(t *testing.T) {
+func TestAFullPaymentProcessorRefusesNewSales(t *testing.T) {
 	g := &Gateway{log: slog.New(slog.DiscardHandler), sales: map[saleKey]*sale{}} // no bank: asking it would crash
 	paid := pos.Result{Status: pos.Approved, Code: "00"}
 	g.sales[saleKey{"STORE001", "PAIDPAIDPAID"}] = &sale{card: g.cards.Of("4111111111111111"), amount: 100, result: paid}

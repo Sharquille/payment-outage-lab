@@ -35,13 +35,22 @@ const (
 	Offline   Status = "offline"   // no line to the bank, and not allowed offline; no charge
 )
 
+// How a card pays, if it isn't in the card terminal.
+const (
+	Tapped = "tap"
+	Online = "online" // the customer types the number in a web shop
+)
+
 type SaleRequest struct {
 	ID       string          `json:"id"`
 	Terminal string          `json:"terminal"`
 	Card     string          `json:"card"`
 	Amount   int64           `json:"amount"`        // cents
 	PIN      *pinlock.Locked `json:"pin,omitempty"` // only for cards whose PIN the bank checks
-	Proof    chip.Proof      `json:"proof"`
+	Proof    chip.Proof      `json:"proof,omitzero"`
+	Entry    string          `json:"entry,omitempty"`
+	// Confirmation proves that the customer said yes in the bank's app.
+	Confirmation string `json:"confirmation,omitempty"`
 }
 
 type CancelRequest struct {
@@ -57,7 +66,7 @@ type Result struct {
 	Reason   string `json:"reason,omitempty"`   // for the cashier, when the bank wasn't involved
 }
 
-// Settled is a saved sale or cancel that has now been dealt with.
+// Settled is an offline sale or cancel that has now been dealt with.
 type Settled struct {
 	Entry
 	Result Result
@@ -66,15 +75,16 @@ type Settled struct {
 // Limits is how much the store will risk while the bank can't be reached.
 type Limits struct {
 	PerSale int64 // cents
-	Waiting int64 // cents, over all saved sales
+	Waiting int64 // cents, over all offline sales
+	Tap     int64 // cents, the largest sale without a PIN; 0 turns taps off
 }
 
 var (
 	// errRejected means the gateway refused the request itself. Trying again
 	// would not help.
 	errRejected = errors.New("gateway rejected the request")
-	// errCantOpen means the gateway doesn't have the key to a saved sale.
-	errCantOpen = errors.New("gateway can't open the saved sale")
+	// errCantOpen means the gateway doesn't have the key to an offline sale.
+	errCantOpen = errors.New("gateway can't open the offline sale")
 
 	saleIDFormat = regexp.MustCompile(`^[A-Z0-9]{12}$`)
 )
@@ -82,13 +92,13 @@ var (
 // Keys are a checkout's own secrets, loaded when it is set up.
 type Keys struct {
 	Pad     []byte `json:"pad"`     // the PIN pad's key
-	Gateway []byte `json:"gateway"` // the payment company's public key
+	Gateway []byte `json:"gateway"` // the payment processor's public key
 }
 
 // Client is one checkout. It handles one customer at a time.
 type Client struct {
 	GatewayURL string
-	GatewayKey hpke.PublicKey // seals saved sales
+	GatewayKey hpke.PublicKey // seals offline sales
 	Terminal   string
 	HTTP       *http.Client // its Timeout must be longer than the gateway's wait for the bank
 	Pad        *pinlock.Pad
@@ -106,12 +116,51 @@ func NewSaleID() string { return rand.Text()[:12] }
 
 func ValidSaleID(id string) bool { return saleIDFormat.MatchString(id) }
 
-// Pay takes one payment. If the bank can't be reached, the card may approve a
-// small sale itself. If the outcome is unclear, Pay cancels the sale.
+// Pay takes one payment with the card in the card terminal. If the bank can't be
+// reached, the card may approve a small sale itself. If the outcome is unclear, Pay
+// cancels the sale.
+func (c *Client) Pay(ctx context.Context, id string, card *chip.Chip, pin string, cents int64) (Result, error) {
+	return c.pay(ctx, id, card, cents, func(sale chip.Sale, req *SaleRequest) (err error) {
+		if req.Proof, err = card.Start(sale, pin); err != nil || !card.NeedsBankPIN() {
+			return err
+		}
+		locked, err := c.Pad.Lock(pin, card.Number())
+		req.PIN = &locked
+		return err
+	})
+}
+
+// Tap takes one payment without a PIN, up to the limit for that.
+func (c *Client) Tap(ctx context.Context, id string, card *chip.Chip, cents int64) (Result, error) {
+	return c.pay(ctx, id, card, cents, func(sale chip.Sale, req *SaleRequest) (err error) {
+		if cents > c.Limits.Tap {
+			return chip.Refusal("too much for a tap, so insert the card")
+		}
+		req.Entry = Tapped
+		req.Proof, err = card.Tap(sale)
+		return err
+	})
+}
+
+// PayOnline takes one payment in a web shop, where there is no card and no PIN.
+// The customer may have confirmed it in the bank's app.
+func (c *Client) PayOnline(ctx context.Context, id string, card *chip.Chip, confirmed bool, cents int64) (Result, error) {
+	return c.pay(ctx, id, card, cents, func(sale chip.Sale, req *SaleRequest) error {
+		req.Entry = Online
+		if confirmed {
+			req.Confirmation = card.Confirm(sale)
+			c.Log.Info("customer said yes in the bank's app", "sale", id, "terminal", c.Terminal, "proof", "sent to the payment processor")
+		}
+		return nil
+	})
+}
+
+// pay takes one payment. start gets what the bank needs from the card or the
+// customer.
 //
 // The sale is on the disk before it is sent, so a checkout that crashes
 // halfway knows to cancel it later.
-func (c *Client) Pay(ctx context.Context, id string, card *chip.Chip, pin string, cents int64) (Result, error) {
+func (c *Client) pay(ctx context.Context, id string, card *chip.Chip, cents int64, start func(chip.Sale, *SaleRequest) error) (Result, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !ValidSaleID(id) || cents < 1 {
@@ -127,16 +176,8 @@ func (c *Client) Pay(ctx context.Context, id string, card *chip.Chip, pin string
 	sale := chip.Sale{ID: id, Terminal: c.Terminal, Cents: cents}
 	req := SaleRequest{ID: id, Terminal: c.Terminal, Card: card.Number(), Amount: cents}
 	entry := Entry{ID: id, State: Asked, Cents: cents, Last4: last4(req.Card), Since: time.Now().UTC()}
-	var err error
-	if req.Proof, err = card.Start(sale, pin); err != nil {
+	if err := start(sale, &req); err != nil {
 		return c.refuse(log, entry, Declined, err)
-	}
-	if card.NeedsBankPIN() {
-		locked, err := c.Pad.Lock(pin, card.Number())
-		if err != nil {
-			return Result{}, err
-		}
-		req.PIN = &locked
 	}
 	if err := c.Store.put(entry); err != nil {
 		return Result{}, err
@@ -148,17 +189,17 @@ func (c *Client) Pay(ctx context.Context, id string, card *chip.Chip, pin string
 		log.Error("sale rejected", "error", err.Error())
 		return Result{}, errors.Join(err, c.Store.remove(id))
 	case err != nil && !sent && ctx.Err() == nil: // a sale the shop stopped must not go ahead offline
-		log.Warn("payment company unreachable", "error", err.Error())
+		log.Warn("payment processor unreachable", "error", err.Error())
 		return c.payOffline(log, card, sale, req, entry)
 	case err != nil:
-		log.Warn("result unknown, cancelling", "error", err.Error())
+		log.Warn("result unknown, reversing", "error", err.Error())
 		return c.cancel(ctx, entry)
 	case result.Status == Offline:
 		log.Warn("bank unreachable")
 		return c.payOffline(log, card, sale, req, entry)
 	}
 	log.Info("sale finished", "status", result.Status, "code", result.Code, "approval", result.Approval)
-	if result.Status == Approved {
+	if result.Status == Approved && req.Entry != Online {
 		err = card.BankApproved()
 	}
 	return result, errors.Join(err, c.finish(entry, result))
@@ -175,6 +216,8 @@ func (c *Client) finish(e Entry, r Result) error {
 func (c *Client) payOffline(log *slog.Logger, card *chip.Chip, sale chip.Sale, req SaleRequest, entry Entry) (Result, error) {
 	var err error
 	switch {
+	case req.Entry != "":
+		err = chip.Refusal("the bank can't be reached, and only an inserted card can pay without it")
 	case sale.Cents > c.Limits.PerSale:
 		err = chip.Refusal("too large to sell offline")
 	case c.Store.WaitingCents()+sale.Cents > c.Limits.Waiting:
@@ -232,7 +275,7 @@ func (c *Client) cancel(ctx context.Context, entry Entry) (Result, error) {
 	}
 	result, err := c.sendCancel(ctx, entry)
 	if err != nil || result.Status != Cancelled {
-		return Result{Status: Unknown, Reason: "cancel saved, will be sent again"}, err
+		return Result{Status: Unknown, Reason: "reversal saved, will be sent again"}, err
 	}
 	return result, nil
 }
@@ -243,13 +286,13 @@ func (c *Client) sendCancel(ctx context.Context, e Entry) (Result, error) {
 	log := c.Log.With("sale", e.ID, "terminal", c.Terminal)
 	result, sent, err := c.post(ctx, "/v1/cancels", CancelRequest{e.ID, c.Terminal, e.Cents})
 	if err != nil {
-		log.Warn("cancel not confirmed", "error", err.Error())
+		log.Warn("reversal not confirmed", "error", err.Error())
 		if sent {
 			return Result{Status: Unknown}, nil
 		}
 		return Result{Status: Offline}, nil
 	}
-	log.Info("cancel confirmed")
+	log.Info("reversal confirmed")
 	return result, c.finish(e, result)
 }
 
@@ -313,10 +356,10 @@ func (c *Client) sendSale(ctx context.Context, e Entry) (Result, error) {
 	result, sent, err := c.post(ctx, "/v1/saved-sales", SavedSale{e.ID, c.Terminal, e.Sealed})
 	switch {
 	case err != nil && !sent, err == nil && result.Status == Offline:
-		log.Warn("saved sale still waiting, no line to the bank")
+		log.Warn("offline sale still waiting, no line to the bank")
 		return Result{Status: Offline}, nil
 	case errors.Is(err, errCantOpen):
-		log.Error("saved sale can't be opened by the payment company")
+		log.Error("offline sale can't be opened by the payment processor")
 		if e.State == Stuck {
 			return Result{Status: Unknown}, nil
 		}
@@ -324,10 +367,10 @@ func (c *Client) sendSale(ctx context.Context, e Entry) (Result, error) {
 		return Result{Status: Unknown}, c.Store.put(e)
 	case err != nil:
 		// The bank charges each sale ID once, so sending it again is safe.
-		log.Warn("saved sale still waiting", "error", err.Error())
+		log.Warn("offline sale still waiting", "error", err.Error())
 		return Result{Status: Unknown}, nil
 	}
-	log.Info("saved sale finished", "status", result.Status, "code", result.Code)
+	log.Info("offline sale finished", "status", result.Status, "code", result.Code)
 	if result.Status == Declined {
 		e.State, e.Code, e.Sealed = NotPaid, result.Code, nil
 		return result, c.Store.put(e)

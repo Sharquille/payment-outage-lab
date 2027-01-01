@@ -21,7 +21,8 @@
     <div id="screen" class="screen">
       <p id="label">Amount</p>
       <p id="big">$0.00</p>
-      <p id="hint" role="status">Type an amount, then tap a card</p>
+      <p id="hint" role="status">Type an amount, then pick a card</p>
+      <p id="ways" hidden><button data-way="tap">Tap</button><button data-way="insert">Insert</button></p>
     </div>
     <div id="keys" class="keys">
       <button>1</button><button>2</button><button>3</button>
@@ -32,15 +33,17 @@
     </div>
   </section>
   <section class="wallet">
-    <h2>Test cards</h2>
+    <h2>Your wallet</h2>
+    <div id="cards">
     <button class="card one" data-card="approve"><b>Everyday card</b><i></i><span>•••• 1111</span><small>The card checks the PIN. It can pay small amounts with no line.</small></button>
     <button class="card two" data-card="bankpin"><b>Bank PIN card</b><i></i><span>•••• 4444</span><small>Only the bank can check the PIN, so it needs a line.</small></button>
     <button class="card three" data-card="decline"><b>Empty card</b><i></i><span>•••• 0002</span><small>There is no money in the account.</small></button>
-    <div id="sync" hidden>
-      <button id="syncnow">Synchronize settings</button>
-      <ol id="steps" role="status"></ol>
+    <p id="pocket">Every PIN is 1234. The cards, the money and the bank are made up.</p>
     </div>
-    <p>Every PIN is 1234. The cards, the money and the bank are made up.</p>
+    <div id="settings" hidden>
+      <button id="fetch">Get new settings</button>
+      <p id="fetched" role="status"></p>
+    </div>
   </section>
 </main>
 </body>

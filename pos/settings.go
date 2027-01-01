@@ -9,11 +9,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"syscall"
-	"time"
 )
 
-// Settings is what the payment company decides for a checkout.
+// Settings is what the payment processor decides for a checkout.
 type Settings struct {
 	Version           int   `json:"version"`
 	OfflineSaleLimit  int64 `json:"offline_sale_limit_cents"`
@@ -25,56 +23,38 @@ const SignatureHeader = "Settings-Signature"
 
 // SettingsSource is where a checkout fetches its settings.
 type SettingsSource struct {
-	Servers []string          // tried in this order
-	Signer  ed25519.PublicKey // settings not signed by this key are refused; nil accepts any
+	Server string            // empty if it has none
+	Signer ed25519.PublicKey // settings not signed by this key are refused; nil accepts any
 }
 
-// SyncStep is one try, in words a cashier sees. The log has the details.
-type SyncStep struct {
+// Fetched says how fetching new settings went, in words a cashier sees. The log
+// has the details.
+type Fetched struct {
 	OK   bool   `json:"ok"`
 	Text string `json:"text"`
 }
 
-const syncRounds = 4
-
-// Sync fetches the checkout's settings and starts using them. It goes through
-// the servers a few times before it gives up. The old settings stay in use
-// until good new ones arrive.
-func (c *Client) Sync(ctx context.Context) (steps []SyncStep) {
-	for round := range syncRounds {
-		if round > 0 {
-			select {
-			case <-ctx.Done():
-				return steps
-			case <-time.After(time.Second):
-			}
+// NewSettings fetches the checkout's settings and starts using them. The old ones
+// stay in use until good new ones arrive.
+func (c *Client) NewSettings(ctx context.Context) Fetched {
+	log := c.Log.With("server", c.Settings.Server)
+	got, err := c.fetchSettings(ctx, c.Settings.Server)
+	if err != nil {
+		log.Warn("no new settings", "error", err.Error())
+		if errors.Is(err, errBadSignature) {
+			return Fetched{false, "Settings refused. The signature is wrong"}
 		}
-		for _, server := range c.Settings.Servers {
-			log := c.Log.With("server", server)
-			got, err := c.fetchSettings(ctx, server)
-			if err == nil {
-				c.mu.Lock()
-				c.Limits = Limits{PerSale: got.OfflineSaleLimit, Waiting: got.OfflineTotalLimit}
-				c.mu.Unlock()
-				log.Info("settings synchronized", "version", got.Version,
-					"offline_sale_limit_cents", got.OfflineSaleLimit, "offline_total_limit_cents", got.OfflineTotalLimit)
-				return append(steps, SyncStep{true, fmt.Sprintf("Synchronized. Settings version %d", got.Version)})
-			}
-			log.Warn("settings not synchronized", "error", err.Error())
-			switch {
-			case errors.Is(err, errBadSignature):
-				return append(steps, SyncStep{false, "Settings refused. The signature is wrong"}) // trying again won't help
-			case errors.Is(err, syscall.ECONNREFUSED):
-				steps = append(steps, SyncStep{false, "Connection refused"})
-			default:
-				steps = append(steps, SyncStep{false, "Could not synchronize"})
-			}
-		}
+		return Fetched{false, "The new settings did not arrive"}
 	}
-	return steps
+	c.mu.Lock()
+	c.Limits = Limits{PerSale: got.OfflineSaleLimit, Waiting: got.OfflineTotalLimit}
+	c.mu.Unlock()
+	log.Info("new settings in use", "version", got.Version,
+		"offline_sale_limit_cents", got.OfflineSaleLimit, "offline_total_limit_cents", got.OfflineTotalLimit)
+	return Fetched{true, fmt.Sprintf("The new settings are in use. Version %d", got.Version)}
 }
 
-var errBadSignature = errors.New("the settings are not signed by the payment company")
+var errBadSignature = errors.New("the settings are not signed by the payment processor")
 
 func (c *Client) fetchSettings(ctx context.Context, server string) (s Settings, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, server+"/v1/settings/"+c.Terminal, nil)

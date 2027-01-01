@@ -114,10 +114,10 @@ func TestTillSellsThroughAnOutage(t *testing.T) {
 	}
 	everything := get(t, server.URL+"/api/sales", nil) // while two sealed sales are on the disk
 
-	// Nobody touches the card terminal, and the saved sales still go out.
+	// Nobody touches the card terminal, and the offline sales still go out.
 	l.startBank(t, l.bankAddr)
 	want := "4444 > asked > offline\n0002 > asked > to send > not paid\n1111 > asked > to send > approved\n4444 > asked > declined\n1111 > asked > approved\n"
-	waitFor(t, "the saved sales to be sent", func() bool { return report() == want })
+	waitFor(t, "the offline sales to be sent", func() bool { return report() == want })
 	l.wantBalance(t, opening-3000)
 
 	everything += get(t, server.URL+"/api/sales", nil) + l.logs.String()

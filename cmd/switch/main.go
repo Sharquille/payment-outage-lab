@@ -30,7 +30,7 @@ func main() {
 func run(log *slog.Logger) error {
 	addr := flag.String("addr", "127.0.0.1:5010", "address to listen on")
 	report := flag.String("report", "127.0.0.1:8092", "address of the report page")
-	acquirer := flag.String("our-acquirer", "400001", "our payment company's number")
+	acquirer := flag.String("our-acquirer", "400001", "our payment processor's number")
 	keys := flag.String("keys", "certs/switch.json", "PIN keys")
 	routes := flag.String("routes", "settings/routes.csv", "which first digits belong to which bank")
 	ours := flag.String("our-bank", "127.0.0.1:5001", "address of our bank")

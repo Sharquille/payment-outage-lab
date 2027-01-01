@@ -8,15 +8,26 @@ table { border-collapse: collapse; }
 th, td { padding: 8px 20px 8px 0; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 .n { text-align: right; }
 #totals { margin-bottom: 32px; }
-form { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; margin-bottom: 12px; }
-label { font-weight: 600; }
+form { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 12px; }
+label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 input, select { font: inherit; padding: 7px 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--card); color: inherit; }
 #find { width: 270px; max-width: 100%; }
 .wide { overflow-x: auto; }
 #journal { width: 100%; }
-.good { color: var(--good); }
-.bad { color: var(--bad); font-weight: 600; }
-.two { white-space: pre; line-height: 1.25; }
-.two::first-line { font-size: 15px; }
-td.two { font-size: 12px; }
-#journal th, #journal td { padding-right: 10px; }
+/* Each cell has its main value, and a second line in small print. */
+#journal td { white-space: pre; vertical-align: top; font-size: 13px; line-height: 1.4; color: var(--soft); }
+#journal td::first-line { font-size: 15px; color: var(--ink); }
+#journal .good::first-line { color: var(--good); font-weight: 600; }
+#journal .bad::first-line { color: var(--bad); font-weight: 600; }
+#journal :is(th, td) { padding-right: 12px; }
+#journal :is(th, td):last-child { padding-right: 0; }
+
+/* Among the tools of the drills page, that page already says what this is. */
+.framed body { background: var(--card); font-size: 14px; }
+.framed h1 { display: none; }
+.framed header { padding: 0 0 4px; border: 0; }
+.framed main { padding: 0 0 12px; }
+.framed #totals { margin-bottom: 20px; }
+.framed :is(th, td) { padding: 6px 12px 6px 0; }
+.framed #journal td { font-size: 12px; }
+.framed #journal td::first-line { font-size: 14px; }

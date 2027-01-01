@@ -1,5 +1,5 @@
 // Package drills breaks the lab on purpose, so people can practise finding out
-// why. It runs the bank, the payment company and the checkout, on this computer
+// why. It runs the bank, the payment processor and the checkout, on this computer
 // or on machines of their own, records their packets, and checks whether the
 // learner really fixed the fault.
 package drills
@@ -26,29 +26,28 @@ import (
 	"payment-outage-lab/pos"
 )
 
-// Ports is where each part listens. Stranger and OldSettings are only used to
-// break things.
+// Ports is where each part listens. Stranger is only used to break things.
 type Ports struct {
 	Till, Company, Bank, Stranger int
-	Settings, OldSettings         int
+	Settings                      int
 	Switch, Harbour, Report       int
 }
 
 func (p Ports) services() map[string]int {
 	return map[string]int{
-		"till": p.Till, "company": p.Company, "bank": p.Bank, "settings": p.Settings, "old-settings": p.OldSettings,
+		"till": p.Till, "company": p.Company, "bank": p.Bank, "settings": p.Settings,
 		"switch": p.Switch, "harbour": p.Harbour, "report": p.Report, "stranger": p.Stranger,
 	}
 }
 
 // cards are the ports worth recording. The other two only carry web pages.
 func (p Ports) cards() []int {
-	return []int{p.Company, p.Bank, p.Stranger, p.Settings, p.OldSettings, p.Switch, p.Harbour}
+	return []int{p.Company, p.Bank, p.Stranger, p.Settings, p.Switch, p.Harbour}
 }
 
 const (
 	bankPart     = "bank"
-	companyPart  = "payment-company"
+	companyPart  = "payment-processor"
 	checkoutPart = "checkout"
 	settingsPart = "settings-server"
 	switchPart   = "switch"
@@ -83,7 +82,7 @@ settings = certs/harbour-bank.json
 # cert = certs/bank.pem
 # key = certs/bank-key.pem
 `},
-	companyPart: {title: "Payment company", binary: "gateway", conf: `# The payment company's settings. Restart the payment company after a change.
+	companyPart: {title: "Payment processor", binary: "gateway", conf: `# The payment processor's settings. Restart the payment processor after a change.
 addr = {company-at}
 bank = {bank-at}
 cert = certs/gateway.pem
@@ -109,15 +108,11 @@ data = data
 offline-sale-limit = 50.00
 offline-total-limit = 200.00
 `},
-	settingsPart: {title: "Settings server", binary: "settings-server", conf: `# The payment company's settings server. Restart it after a change.
+	settingsPart: {title: "Settings server", binary: "settings-server", conf: `# The payment processor's settings server. Restart it after a change.
 addr = {settings-at}
 cert = certs/settings.pem
 key = certs/settings-key.pem
 folder = certs/terminal-settings
-
-# How often it reads its certificate again. The port is closed meanwhile, so
-# the normal value is once a day, at night: 24h
-reload-every = 24h
 `},
 	switchPart: {title: "Switch", binary: "switch", conf: `# The switch's settings. Restart the switch after a change.
 addr = {switch-at}
@@ -236,7 +231,7 @@ func (l *lab) add(name, conf string) error {
 	return errors.Join(err, f.Close())
 }
 
-// set changes one setting in a file.
+// set changes one setting in a file. Without a value, it is switched off.
 func (l *lab) set(name, key, value string) error {
 	text, err := os.ReadFile(l.confFile(name))
 	if err != nil {
@@ -245,7 +240,11 @@ func (l *lab) set(name, key, value string) error {
 	lines := strings.Split(string(text), "\n")
 	for i, line := range lines {
 		if k, _, ok := strings.Cut(strings.TrimPrefix(line, "# "), " = "); ok && k == key {
-			lines[i] = key + " = " + value
+			if value == "" {
+				lines[i] = "# " + strings.TrimPrefix(line, "# ")
+			} else {
+				lines[i] = key + " = " + value
+			}
 			return os.WriteFile(l.confFile(name), []byte(strings.Join(lines, "\n")), 0o644)
 		}
 	}
@@ -413,12 +412,27 @@ func (l *lab) sell(card string, cents int64) (o outcome, err error) {
 }
 
 func (l *lab) sellWithPIN(card, pin string, cents int64) (o outcome, err error) {
-	body, err := json.Marshal(map[string]any{"card": card, "pin": pin, "cents": cents})
+	return l.post("/api/sales", map[string]any{"card": card, "pin": pin, "cents": cents})
+}
+
+// tap makes one sale without a PIN.
+func (l *lab) tap(card string, cents int64) (o outcome, err error) {
+	return l.post("/api/sales", map[string]any{"card": card, "cents": cents, "tap": true})
+}
+
+// order pays for the order in the web shop. The customer may have said yes in the
+// bank's app.
+func (l *lab) order(confirmed bool) (o outcome, err error) {
+	return l.post("/shop/pay", map[string]any{"number": "4111 1111 1111 1111", "expires": "12/29", "code": "123", "confirmed": confirmed})
+}
+
+func (l *lab) post(path string, order map[string]any) (o outcome, err error) {
+	body, err := json.Marshal(order)
 	if err != nil {
 		return o, err
 	}
 	client := http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Post(l.till("/api/sales"), "application/json", bytes.NewReader(body))
+	resp, err := client.Post(l.till(path), "application/json", bytes.NewReader(body))
 	if err != nil {
 		return o, err
 	}
@@ -478,6 +492,7 @@ func (l *lab) bankLog(sale string) (lines []bankLine, err error) {
 type bankLine struct {
 	Msg, Sale, Code string
 	Refunded        int64
+	Held            bool `json:"only_held"`
 }
 
 // free reports whether nothing else is using the lab's ports.

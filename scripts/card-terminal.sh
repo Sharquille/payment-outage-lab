@@ -1,6 +1,6 @@
 #!/bin/sh
 # Opens the practice card terminal in a browser. Press Enter here to cut the line to the
-# payment company, and again to mend it.
+# payment processor, and again to mend it.
 . "$(dirname "$0")/lab.sh"
 till=""
 trap 'stop $till 2>/dev/null; stop $gateway 2>/dev/null; stop $bank 2>/dev/null; rm -rf "$tmp"' EXIT

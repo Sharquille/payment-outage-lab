@@ -1,4 +1,4 @@
-// Package gateway is the payment company: it checks requests from checkouts,
+// Package gateway is the payment processor: it checks requests from checkouts,
 // stops duplicates, re-locks PINs for the bank, and passes sales and cancels on.
 package gateway
 
@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"payment-outage-lab/cardmsg"
 	"payment-outage-lab/pinlock"
@@ -30,11 +31,15 @@ import (
 
 const maxAmount = 999_999_999_999 // twelve digits, the size of field 4
 
-// The one shop this payment company works for.
+// The one shop this payment processor works for.
 const shopID = "PRACTICESHOP001"
 
 // Groceries is a merchant category code: the card companies' number for a kind of shop.
 const Groceries = "5411"
+
+// debitCards start with these digits, and always pay with one message. Real payment
+// companies get such a list from the card networks.
+const debitCards = "55"
 
 var shop = cardmsg.Place("PRACTICE SHOP", "SAMPLETOWN", "NY", "US")
 
@@ -52,19 +57,20 @@ type sale struct {
 	// maybeCharged is set once a request reached the bank and got no answer.
 	maybeCharged bool
 	original     string     // the last request that was sent, for field 90 of a cancel
+	toCollect    string     // the auth ID of money that the bank holds for the shop
 	result       pos.Result // empty until the outcome is certain
 }
 
-// maxSales is how many sales the payment company remembers. It never forgets one,
+// maxSales is how many sales the payment processor remembers. It never forgets one,
 // because the same sale could then be charged again. It refuses new ones instead.
 // The thieves of one drill make 5,000 an hour, and all of these take 14 MB.
 const maxSales = 30_000
 
-// Keys are the payment company's secrets.
+// Keys are the payment processor's secrets.
 type Keys struct {
 	PadBase []byte `json:"pad_base"` // every PIN pad's key comes from this one
 	BankPIN []byte `json:"bank_pin"` // shared with the bank
-	Open    []byte `json:"open"`     // opens saved sales
+	Open    []byte `json:"open"`     // opens offline sales
 }
 
 // Fingerprints tell two cards apart, even if their last four digits are the same,
@@ -83,10 +89,12 @@ func (key Fingerprints) Of(card string) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// used is what the payment company still knows about a sale after a restart.
+// used is what the payment processor still knows about a sale after a restart.
 type used struct {
 	Card   string `json:"card"` // its fingerprint
 	Amount int64  `json:"amount"`
+	// ToCollect is the auth ID of money that the bank still holds.
+	ToCollect string `json:"to_collect,omitempty"`
 }
 
 // Gateway serves the checkout API.
@@ -94,10 +102,16 @@ type Gateway struct {
 	// CheckStores refuses a checkout whose certificate doesn't carry its own
 	// terminal ID. The web server must ask for the certificate.
 	CheckStores bool
-	// Acquirer is the payment company's own number, for a switch.
+	// Acquirer is the payment processor's own number, for a switch.
 	Acquirer string
-	// ShopKind tells the card's bank what the shop sells. See Groceries.
+	// ShopKind tells the issuing bank what the shop sells. See Groceries.
 	ShopKind string
+	// TwoMessages only asks for the money of a credit card at first, and collects
+	// it later. See debitCards.
+	TwoMessages bool
+	// KeepProof keeps the proof that an online customer confirmed an order, instead of
+	// passing it on to the bank.
+	KeepProof bool
 
 	keys  Keys
 	open  hpke.PrivateKey
@@ -128,10 +142,10 @@ func (g *Gateway) Remember(file string) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return err
 	}
-	// A second payment company would write over what this one knows.
+	// A second payment processor would write over what this one knows.
 	lock, err := safefile.Lock(file + ".lock")
 	if err != nil {
-		return fmt.Errorf("another payment company is using %s: %w", file, err)
+		return fmt.Errorf("another payment processor is using %s: %w", file, err)
 	}
 	g.file, g.lock, g.used = file, lock, map[string]used{}
 	text, err := os.ReadFile(file)
@@ -154,12 +168,12 @@ func (g *Gateway) Remember(file string) error {
 	for key, u := range g.used {
 		terminal, id, _ := strings.Cut(key, " ")
 		// Nobody knows any more whether the bank answered.
-		g.sales[saleKey{terminal, id}] = &sale{card: u.Card, amount: u.Amount, maybeCharged: true}
+		g.sales[saleKey{terminal, id}] = &sale{card: u.Card, amount: u.Amount, maybeCharged: true, toCollect: u.ToCollect}
 	}
 	return nil
 }
 
-// Close lets another payment company use the file.
+// Close lets another payment processor use the file.
 func (g *Gateway) Close() error { return g.lock.Close() }
 
 // save writes down that a sale ID is used, or that it isn't if s has no amount.
@@ -169,7 +183,7 @@ func (g *Gateway) save(terminal, id string, s *sale) error {
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	key, now := terminal+" "+id, used{s.card, s.amount}
+	key, now := terminal+" "+id, used{s.card, s.amount, s.toCollect}
 	if s.amount == 0 {
 		delete(g.used, key)
 	} else {
@@ -180,7 +194,7 @@ func (g *Gateway) save(terminal, id string, s *sale) error {
 	if errors.Is(err, fs.ErrNotExist) {
 		return safefile.Write(g.file, g.used)
 	}
-	// A saved sale adds two lines for each try, for as long as its bank is away.
+	// An offline sale adds two lines for each try, for as long as its bank is away.
 	if g.added++; err == nil && g.added >= maxSales && safefile.Write(g.file, g.used) == nil {
 		g.added = 0
 	}
@@ -220,7 +234,11 @@ func (g *Gateway) find(terminal, id string) (s *sale, full bool) {
 func (g *Gateway) takeSale(w http.ResponseWriter, r *http.Request) {
 	var req pos.SaleRequest
 	if readJSON(w, r, &req) && g.knows(w, r, req.Terminal) {
-		g.askBank(w, req, cardmsg.Sale)
+		kind := cardmsg.Sale
+		if g.TwoMessages && !strings.HasPrefix(req.Card, debitCards) {
+			kind = cardmsg.Hold
+		}
+		g.askBank(w, req, kind)
 	}
 }
 
@@ -232,8 +250,12 @@ func (g *Gateway) takeSavedSale(w http.ResponseWriter, r *http.Request) {
 	}
 	req, err := saved.Open(g.open)
 	if err != nil {
-		g.log.Warn("saved sale can't be opened", "terminal", forLog(saved.Terminal), "error", err.Error())
-		http.Error(w, "this saved sale can't be opened", http.StatusUnprocessableEntity)
+		g.log.Warn("offline sale can't be opened", "terminal", forLog(saved.Terminal), "error", err.Error())
+		http.Error(w, "this offline sale can't be opened", http.StatusUnprocessableEntity)
+		return
+	}
+	if req.Entry != "" {
+		http.Error(w, "only an inserted card can pay offline", http.StatusUnprocessableEntity)
 		return
 	}
 	if g.knows(w, r, req.Terminal) {
@@ -271,8 +293,8 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 	if req.PIN != nil {
 		var err error
 		if pin, err = pinlock.Relock(g.keys.PadBase, g.keys.BankPIN, req.Terminal, *req.PIN, req.Card); err != nil {
-			g.log.Warn("locked PIN can't be used", "sale", req.ID, "terminal", req.Terminal, "error", err.Error())
-			http.Error(w, "the locked PIN can't be used", http.StatusBadRequest)
+			g.log.Warn("encrypted PIN can't be used", "sale", req.ID, "terminal", req.Terminal, "error", err.Error())
+			http.Error(w, "the encrypted PIN can't be used", http.StatusBadRequest)
 			return
 		}
 	}
@@ -288,7 +310,7 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.result.Status == pos.Cancelled {
-		log.Info("repeat of a cancelled sale")
+		log.Info("repeat of a reversed sale")
 		writeJSON(w, http.StatusOK, s.result)
 		return
 	}
@@ -315,18 +337,33 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 		}
 	}
 
-	log.Info("sale sent to bank", "cents", req.Amount, "card", "..."+req.Card[len(req.Card)-4:], "saved", kind == cardmsg.SavedSale)
 	m := cardmsg.Message{
 		Type: kind, Card: req.Card, ProcessingCode: cardmsg.Purchase, Amount: req.Amount,
 		SaleID: req.ID, Terminal: req.Terminal, Currency: cardmsg.USD, PIN: pin, Chip: &req.Proof, Acquirer: g.Acquirer,
 		Entry: cardmsg.ChipRead, ShopKind: g.ShopKind, ShopID: shopID, Shop: shop,
 	}
+	sent := []any{"cents", req.Amount, "card", "..." + req.Card[len(req.Card)-4:], "saved", kind == cardmsg.SavedSale}
+	switch req.Entry {
+	case pos.Tapped:
+		m.Entry = cardmsg.Tapped
+	case pos.Online:
+		m.Entry, m.Chip, m.Confirmation = cardmsg.Online, nil, cardmsg.NotConfirmed
+		proof := "none came"
+		if req.Confirmation != "" {
+			proof = "kept in our books"
+			if !g.KeepProof {
+				proof, m.Confirmation = "passed on", cardmsg.Confirmed+req.Confirmation
+			}
+		}
+		sent = append(sent, "proof", proof)
+	}
+	log.Info("sale sent to bank", sent...)
 	reply, err := g.bank.Send(&m)
 	if m.Trace != "" {
 		s.original = cardmsg.Original(m)
 	}
 	if err == nil && reply.Code == cardmsg.BankUnavailable {
-		err = ErrNotSent // a switch says so when it can't reach the card's bank
+		err = ErrNotSent // a switch says so when it can't reach the issuing bank
 	}
 	switch {
 	case errors.Is(err, ErrNotSent) && !s.maybeCharged:
@@ -341,7 +378,7 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 		s.maybeCharged = true
 		log.Warn("no answer from bank, result unknown", "error", err.Error(), "trace", m.Trace)
 		writeJSON(w, http.StatusGatewayTimeout, pos.Result{Status: pos.Unknown})
-	case reply.Code == cardmsg.Duplicate && kind == cardmsg.Sale:
+	case reply.Code == cardmsg.Duplicate && kind != cardmsg.SavedSale:
 		// The bank remembers a sale from before the gateway restarted.
 		s.amount, s.card = 0, ""
 		if err := g.save(req.Terminal, req.ID, s); err != nil {
@@ -352,9 +389,60 @@ func (g *Gateway) askBank(w http.ResponseWriter, req pos.SaleRequest, kind strin
 		s.result = pos.Result{Status: pos.Declined, Code: reply.Code}
 		if reply.Code == cardmsg.Approved {
 			s.result = pos.Result{Status: pos.Approved, Code: reply.Code, Approval: reply.Approval}
+			if kind == cardmsg.Hold {
+				s.toCollect = reply.Approval
+				if err := g.save(req.Terminal, req.ID, s); err != nil {
+					log.Error("after a restart, nobody will capture this sale", "error", err.Error())
+				}
+			}
 		}
 		log.Info("bank answered", "status", s.result.Status, "code", reply.Code, "approval", reply.Approval, "trace", m.Trace)
 		writeJSON(w, http.StatusOK, s.result)
+	}
+}
+
+// Collect fetches the money that the bank holds for the shop: at once, and then
+// again and again, until stop is closed.
+func (g *Gateway) Collect(every time.Duration, stop <-chan struct{}) {
+	for wait := time.Duration(0); ; {
+		select {
+		case <-stop:
+			return
+		case <-time.After(wait):
+		}
+		if wait = every; !g.bank.Up() {
+			wait = min(every, time.Second)
+			continue
+		}
+		g.mu.Lock()
+		sales := maps.Clone(g.sales)
+		g.mu.Unlock()
+		for key, s := range sales {
+			g.collect(key, s)
+		}
+	}
+}
+
+func (g *Gateway) collect(key saleKey, s *sale) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.toCollect == "" {
+		return
+	}
+	log := g.log.With("sale", key.id, "terminal", key.terminal)
+	m := cardmsg.Message{
+		Type: cardmsg.SavedSale, ProcessingCode: cardmsg.Purchase, Amount: s.amount, SaleID: key.id, Terminal: key.terminal,
+		Currency: cardmsg.USD, Acquirer: g.Acquirer, ShopID: shopID, Approval: s.toCollect,
+	}
+	reply, err := g.bank.Send(&m)
+	if err != nil || reply.Code == cardmsg.BankUnavailable {
+		log.Warn("money not captured, will try again", "cents", s.amount)
+		return
+	}
+	log.Info("money captured", "code", reply.Code, "cents", s.amount, "approval", s.toCollect, "trace", m.Trace)
+	s.toCollect = ""
+	if err := g.save(key.terminal, key.id, s); err != nil { // asking twice does no harm
+		log.Error("not written down that this sale is captured", "error", err.Error())
 	}
 }
 
@@ -391,16 +479,22 @@ func (g *Gateway) cancelSale(w http.ResponseWriter, r *http.Request) {
 		}
 		reply, err := g.bank.Send(&m)
 		if err == nil && reply.Code != cardmsg.Approved {
-			err = errors.New("bank refused the cancel with code " + reply.Code)
+			err = errors.New("bank refused the reversal with code " + reply.Code)
 		}
 		if err != nil {
-			log.Warn("cancel not confirmed", "error", err.Error())
+			log.Warn("reversal not confirmed", "error", err.Error())
 			writeJSON(w, http.StatusGatewayTimeout, pos.Result{Status: pos.Unknown})
 			return
 		}
 		s.result = pos.Result{Status: pos.Cancelled}
+		if s.toCollect != "" {
+			s.toCollect = ""
+			if err := g.save(req.Terminal, req.ID, s); err != nil { // the bank won't pay a cancelled sale
+				log.Error("not written down that this sale is reversed", "error", err.Error())
+			}
+		}
 	}
-	log.Info("cancel confirmed")
+	log.Info("reversal confirmed")
 	writeJSON(w, http.StatusOK, s.result)
 }
 
@@ -414,6 +508,10 @@ func check(req pos.SaleRequest) string {
 		return "card number must be 13 to 19 digits"
 	case req.Amount < 1 || req.Amount > maxAmount:
 		return "amount is out of range"
+	case req.Entry != "" && req.Entry != pos.Tapped && req.Entry != pos.Online:
+		return "nobody can pay that way"
+	case len(req.Confirmation) > 64:
+		return "the confirmation is too long"
 	}
 	return ""
 }

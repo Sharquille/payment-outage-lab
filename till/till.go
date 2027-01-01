@@ -34,7 +34,7 @@ func New(client *pos.Client, cards map[string]*chip.Chip) *Till {
 	return &Till{client: client, cards: cards}
 }
 
-// Run keeps the online light right, and sends saved sales and cancels while
+// Run keeps the online light right, and sends offline sales and cancels while
 // there is a line. It stops with ctx.
 func (t *Till) Run(ctx context.Context, every time.Duration) {
 	go repeat(ctx, every, func() { t.online.Store(t.client.Online(ctx)) })
@@ -42,7 +42,7 @@ func (t *Till) Run(ctx context.Context, every time.Duration) {
 		waits := func(e pos.Entry) bool { return e.State != pos.NotPaid }
 		if t.online.Load() && slices.ContainsFunc(t.client.Store.List(), waits) {
 			if _, err := t.client.SendSaved(ctx); err != nil {
-				t.client.Log.Error("saved sales not sent", "error", err.Error())
+				t.client.Log.Error("offline sales not sent", "error", err.Error())
 			}
 		}
 	})
@@ -69,8 +69,8 @@ func (t *Till) Handler() http.Handler {
 	mux.HandleFunc("GET /api/status", t.status)
 	mux.HandleFunc("GET /api/sales", t.sales)
 	mux.HandleFunc("POST /api/sales", t.pay)
-	mux.HandleFunc("POST /api/sync", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, t.client.Sync(context.WithoutCancel(r.Context())))
+	mux.HandleFunc("POST /api/settings", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, t.client.NewSettings(context.WithoutCancel(r.Context())))
 	})
 	if t.Shop.Folder != "" {
 		mux.Handle("GET /shop/", t.Shop.pages())
@@ -84,7 +84,8 @@ func (t *Till) status(w http.ResponseWriter, _ *http.Request) {
 		"terminal":      t.client.Terminal,
 		"online":        t.online.Load(),
 		"waiting_cents": t.client.Store.WaitingCents(),
-		"can_sync":      len(t.client.Settings.Servers) > 0,
+		"has_settings":  t.client.Settings.Server != "",
+		"tap_cents":     t.client.Limits.Tap,
 	})
 }
 
@@ -103,6 +104,7 @@ func (t *Till) pay(w http.ResponseWriter, r *http.Request) {
 		Card  string `json:"card"`
 		PIN   string `json:"pin"`
 		Cents int64  `json:"cents"`
+		Tap   bool   `json:"tap"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req); err != nil {
 		http.Error(w, "request is not valid JSON", http.StatusBadRequest)
@@ -113,7 +115,12 @@ func (t *Till) pay(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "a sale needs a test card and an amount", http.StatusBadRequest)
 		return
 	}
-	t.charge(w, r, card, req.PIN, req.Cents)
+	t.charge(w, r, func(ctx context.Context, id string) (pos.Result, error) {
+		if req.Tap {
+			return t.client.Tap(ctx, id, card, req.Cents)
+		}
+		return t.client.Pay(ctx, id, card, req.PIN, req.Cents)
+	})
 }
 
 func writeJSON(w http.ResponseWriter, body any) {

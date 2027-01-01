@@ -1,4 +1,4 @@
-Host checkout payment-company settings-server bank harbour-bank switch provider-a provider-b guest-wifi
+Host checkout payment-processor settings-server bank harbour-bank switch provider-a provider-b guest-wifi
 	User root
 	IdentityFile ~/.ssh/lab
 	# One connection carries every command, so each one takes no time.

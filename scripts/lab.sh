@@ -1,5 +1,5 @@
 # Shared by demo.sh and card-terminal.sh: builds the programs, and starts and stops the
-# bank and the payment company on this computer. Certificates, keys and saved
+# bank and the payment processor on this computer. Certificates, keys and saved
 # sales go in a temporary folder.
 set -eu
 cd "$(dirname "$0")/.."

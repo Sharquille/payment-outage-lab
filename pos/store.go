@@ -19,8 +19,8 @@ const (
 	Asked    = "asked"     // sent for approval, no answer yet; cancelled if the checkout restarts
 	ToCancel = "to cancel" // must be cancelled
 	ToSend   = "to send"   // approved by the card, not yet sent to the bank
-	NotPaid  = "not paid"  // the bank turned down a saved sale: the store lost this money
-	// Stuck is a saved sale that the payment company can't open, because its key
+	NotPaid  = "not paid"  // the bank turned down an offline sale: the store lost this money
+	// Stuck is an offline sale that the payment processor can't open, because its key
 	// has changed. It counts as lost, and is still sent again in case the key
 	// comes back.
 	Stuck = "stuck"
@@ -121,7 +121,7 @@ func (s *Store) get(id string) (Entry, bool) {
 	return e, ok
 }
 
-// WaitingCents is the money at risk: saved sales the bank hasn't seen.
+// WaitingCents is the money at risk: offline sales the bank hasn't seen.
 func (s *Store) WaitingCents() (total int64) {
 	for _, e := range s.List() {
 		if e.State == ToSend {
@@ -171,7 +171,7 @@ func (s *Store) remove(id string) error {
 
 func (s *Store) drop(id string) error {
 	if err := safefile.Remove(s.file(id)); err != nil {
-		return fmt.Errorf("clear saved sale: %w", err)
+		return fmt.Errorf("clear offline sale: %w", err)
 	}
 	delete(s.entries, id)
 	return nil

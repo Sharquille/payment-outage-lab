@@ -192,7 +192,7 @@ func TestAThiefLeftAloneSlowsDown(t *testing.T) {
 	}
 }
 
-// A payment company that hangs accepts the connection and says nothing. Each try
+// A payment processor that hangs accepts the connection and says nothing. Each try
 // must give its connection back.
 func TestVisitorsLeaveNoConnectionsBehind(t *testing.T) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -213,7 +213,7 @@ func TestVisitorsLeaveNoConnectionsBehind(t *testing.T) {
 	who := newVisitor(&run{lab: &lab{dir: t.TempDir()}}, internet)
 	who.client.Timeout = 100 * time.Millisecond
 	if _, err := who.client.Get("https://" + l.Addr().String()); err == nil {
-		t.Fatal("a silent payment company answered")
+		t.Fatal("a silent payment processor answered")
 	}
 	select {
 	case <-closed:
@@ -586,23 +586,29 @@ func TestThePageSaysWhereTheTerminalIs(t *testing.T) {
 
 // asks says which words in a text need which tool.
 var asks = map[string]*regexp.Regexp{
-	toolTerminal: regexp.MustCompile(`\[\[till\]\]|on the card terminal|card terminal's (page|screen)|open the card terminal|(?i:make a (\w+ )?sale)|Pay with|Synchronize`),
-	toolReport:   regexp.MustCompile(`\[\[report\]\]|sales report`),
-	toolSwitch:   regexp.MustCompile(`\[\[switch\]\]|switch report`),
-	toolShop:     regexp.MustCompile(`\[\[shop\]\]|in the web shop|open the web shop`),
-	toolCodes:    regexp.MustCompile(`decline codes`),
-	toolCommands: regexp.MustCompile("\\[\\[terminal\\]\\]|`(\\{(on-payment-company|bank-state|listeners)\\}|\\.\\./scripts/|(cat|cd|cp|diff|grep|ls|lsof|nano|nc|nft|openssl|ps|sha256sum|ssh|tail|wget) )|settings/[a-z-]+\\.(conf|csv)"),
-	toolPackets:  regexp.MustCompile(`\[\[packets\]\]|Wireshark|the filter|open (the|its) packets|the recording`),
-	toolKeys:     regexp.MustCompile(`checkout's keys`),
-	toolViews:    regexp.MustCompile(`[Rr]ecorded at`),
-	toolRouters:  regexp.MustCompile(`ssh (root@)?(store|pay)-edge`),
-	toolRoutes:   regexp.MustCompile(`show ip (route|bgp)`),
-	toolRules:    regexp.MustCompile(`access-list|nft `),
+	toolTerminal:    regexp.MustCompile(`\[\[till\]\]|on the card terminal|card terminal's (page|screen)|open the card terminal|(?i:make a (\w+ )?sale)|Get new settings`),
+	toolReport:      regexp.MustCompile(`\[\[report\]\]|sales report`),
+	toolSwitch:      regexp.MustCompile(`\[\[switch\]\]|switch report`),
+	toolShop:        regexp.MustCompile(`\[\[shop\]\]|in the web shop|open the web shop`),
+	toolMessages:    regexp.MustCompile(`\[\[messages\]\]|[Ii]n Messages`),
+	toolLogs:        regexp.MustCompile(`\[\[logs\]\]|[Ii]n Logs`),
+	toolSettings:    regexp.MustCompile(`\[\[settings\]\]|[Ii]n Settings`),
+	toolConnections: regexp.MustCompile(`\[\[connections\]\]|[Ii]n Connections`),
+	toolFiles:       regexp.MustCompile(`\[\[files\]\]|[Ii]n Files`),
+	toolPapers:      regexp.MustCompile(`\[\[papers\]\]|[Ii]n Papers`),
+	toolCodes:       regexp.MustCompile(`\[\[codes\]\]|in Codes`),
+	toolCommands:    regexp.MustCompile("\\[\\[terminal\\]\\]|`(\\{(on-payment-processor|bank-state|listeners)\\}|\\.\\./scripts/|(cat|cd|cp|diff|grep|ls|lsof|nano|nc|nft|openssl|ps|sha256sum|ssh|tail|wget) )|settings/[a-z-]+\\.(conf|csv)"),
+	toolPackets:     regexp.MustCompile(`\[\[packets\]\]|Wireshark|the filter|open (the|its) packets|the recording`),
+	toolKeys:        regexp.MustCompile(`checkout's keys`),
+	toolViews:       regexp.MustCompile(`[Rr]ecorded at`),
+	toolRouters:     regexp.MustCompile(`ssh (root@)?(store|pay)-edge`),
+	toolRoutes:      regexp.MustCompile(`show ip (route|bgp)`),
+	toolRules:       regexp.MustCompile(`access-list|nft `),
 }
 
 // texts is all that a learner reads before a drill is solved.
 func (d *drill) texts() string {
-	text := scenes[d.id].Start
+	text := scenes[d.id].Fix
 	for _, q := range d.questions {
 		text += "\n" + strings.Join(append(q.Do, q.Title, q.Read, q.Ask), "\n")
 	}
@@ -620,7 +626,7 @@ func TestACaseShowsWhatItAsksFor(t *testing.T) {
 	}
 	for _, d := range all {
 		s, text := scenes[d.id], d.texts()
-		if d.lesson != (s.You == "") || d.lesson != (s.From == "") || d.lesson != (s.When == "") || d.lesson != (s.Start == "") {
+		if d.lesson != (s.You == "") || d.lesson != (s.From == "") || d.lesson != (s.When == "") || (d.lesson || s.OnlyAnswers) != (s.Fix == "") {
 			t.Errorf("%s: the scene isn't finished", d.id)
 		}
 		for tool, asked := range asks {
@@ -628,12 +634,24 @@ func TestACaseShowsWhatItAsksFor(t *testing.T) {
 				t.Errorf("%s: %s is on the desk: %v, but the texts say %q", d.id, tool, has, asked.FindString(text))
 			}
 		}
+		if slices.Contains(s.Tools, toolSettings) && !slices.Equal(s.Parts, d.parts()) {
+			t.Errorf("%s: a part that isn't in Settings is a hint that it isn't the cause", d.id)
+		}
 		for _, name := range d.parts() {
+			if slices.Contains(s.Tools, toolSettings) {
+				break
+			}
 			file := regexp.MustCompile(`(settings/` + name + `\.conf|logs/` + name + `\.log)`)
 			restart := strings.Contains(strings.ToLower(text), "restart the "+strings.ToLower(programs[name].title))
 			if has := slices.Contains(s.Parts, name); !d.lesson && has != (restart || file.MatchString(text)) {
 				t.Errorf("%s: %s is on the desk: %v, but the texts say %q", d.id, name, has, file.FindString(text))
 			}
+		}
+		// What the page makes easy, people still meet in a real job.
+		if page := slices.ContainsFunc(s.Tools, func(tool string) bool {
+			return slices.Contains([]string{toolMessages, toolLogs, toolConnections, toolFiles, toolSettings}, tool)
+		}); page != (d.learned.Pro != "") {
+			t.Errorf("%s: uses the page's own tools: %v, but says how engineers do it: %q", d.id, page, d.learned.Pro)
 		}
 		if slices.Contains(s.Tools, toolSwitch) && !slices.Contains(d.parts(), switchPart) {
 			t.Errorf("%s: has a switch report, but no switch", d.id)
@@ -650,7 +668,9 @@ func TestEveryCodeIsExplainedEverywhere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	known := regexp.MustCompile(`= "(\d\d)"`).FindAllStringSubmatch(string(list), -1)
+	_, codes, _ := strings.Cut(string(list), "// Response codes")
+	codes, _, _ = strings.Cut(codes, "\n)")
+	known := regexp.MustCompile(`= "(\d\d)"`).FindAllStringSubmatch(codes, -1)
 	if len(known) < 16 {
 		t.Fatalf("found only %d codes", len(known))
 	}
@@ -675,17 +695,43 @@ func TestEveryButtonInATextExists(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, d := range all {
+		// The repair brings its tool to the front, so nobody has to look for it.
+		if s := scenes[d.id]; s.Fix != "" && !d.network && !strings.Contains(s.Fix, "[["+toolSettings+"]]") && !strings.Contains(s.Fix, "[["+toolFiles+"]]") {
+			t.Errorf("%s: the repair doesn't open the tool that it needs", d.id)
+		}
 		for _, q := range d.questions {
-			if d.lesson && (q.Title == "" || q.Read == "") {
-				t.Errorf("%s: the step %q has no title or nothing to read", d.id, q.Ask)
+			if q.Title == "" || d.lesson && q.Read == "" && q.Do == nil {
+				t.Errorf("%s: the task %q has no title, or doesn't say what to do", d.id, q.Ask)
+			}
+			// People came to do something, not to read. The rest can wait until the answer is right.
+			if n := len(strings.Fields(q.Read)); n > 35 {
+				t.Errorf("%s: %q has %d words to read before there is something to do", d.id, q.Title, n)
+			}
+			if !d.counted && q.Yes == "" && !d.network {
+				t.Errorf("%s: %q doesn't say why the answer is right", d.id, q.Title)
 			}
 			for _, action := range append(q.Do, q.Read) {
 				for _, found := range regexp.MustCompile(`\[\[(.*?)\]\]`).FindAllStringSubmatch(action, -1) {
-					if door := found[1]; door != "terminal" && !strings.Contains(string(page), door+": ['") {
+					if door := found[1]; door != "terminal" && door != "packets" && !strings.Contains(string(page), door+": ['") {
 						t.Errorf("%s: %q asks for %q, which the page can't open", d.id, q.Title, door)
 					}
 				}
 			}
 		}
+	}
+}
+
+// The page's script finds everything by its id, and would only find the first of two.
+func TestEveryIDOnThePageIsUsedOnce(t *testing.T) {
+	page, err := web.ReadFile("web/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, found := range regexp.MustCompile(` id="([^"]+)"`).FindAllStringSubmatch(string(page), -1) {
+		if seen[found[1]] {
+			t.Errorf("two parts of the page are called %q", found[1])
+		}
+		seen[found[1]] = true
 	}
 }

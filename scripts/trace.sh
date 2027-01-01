@@ -24,7 +24,7 @@ def clock: .[11:-6] | (if contains(".") then . else . + "." end + "000")[0:12];
 def detail:
 	if .key == "cents" then "amount: \(.value | dollars)"
 	elif .key | . == "balance" or . == "refunded" or endswith("_cents") then "\(.key | rtrimstr("_cents")): \(.value | dollars)"
-	elif .key == "approval" then "auth number: \(if .value == "" then "none" else .value end)"
+	elif .key == "approval" then "auth ID: \(if .value == "" then "none" else .value end)"
 	else "\(.key | gsub("_"; " ")): \(if .value == "" then "none" else .value end)" end;
 # Puts as many details on a line as fit in 80 columns.
 def wrap: reduce .[] as $d ([]; if length > 0 and (.[-1] + $d | length) < 53 then .[-1] += "   " + $d else . + [$d] end);

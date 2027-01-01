@@ -52,7 +52,7 @@ figcaption { font-size: 9pt; color: var(--soft); margin-top: 5pt; }
 #case li { margin-bottom: 2.5pt; }
 #case h3 { margin-top: 12pt; }
 #tour .two figure + figure { margin-top: 9pt; }
-#tour .top img { height: 38mm; object-fit: cover; object-position: top; }
+#tour .top img {  object-fit: cover; object-position: top; }
 #quick .two { grid-template-columns: 2fr 3fr; }
 #quick .two td { padding-top: 3.4pt; padding-bottom: 3.4pt; }
 .fields code, .fields td:first-child { white-space: nowrap; }
@@ -78,7 +78,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <h1>Payment outage lab</h1>
   <p class="lead">User manual. A card is declined. The shop asks why, and you are the one they call.</p>
   <img src="images/case.png" alt="The lab's page during a case">
-  <p class="foot">Version 0.7.0, December 2026<br>All cards, banks and money in this lab are made up.</p>
+  <p class="foot">Version 0.7.1, December 2026<br>All cards, banks and money in this lab are made up.</p>
 </section>
 
 <section id="contents">
@@ -88,18 +88,18 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <li><a href="#payment"><span>How a card payment works</span><span data-page="payment">4</span></a></li>
     <li><a href="#open"><span>Open the lab</span><span data-page="open">5</span></a></li>
     <li><a href="#tour"><span>A tour of the page</span><span data-page="tour">6</span></a></li>
-    <li><a href="#first"><span>Your first lesson, step by step</span><span data-page="first">8</span></a></li>
-    <li><a href="#case"><span>How to work a case</span><span data-page="case">9</span></a></li>
-    <li><a href="#files"><span>Logs and settings</span><span data-page="files">10</span></a></li>
-    <li><a href="#packets"><span>Reading packets</span><span data-page="packets">11</span></a></li>
-    <li><a href="#routers"><span>The network and its routers</span><span data-page="routers">13</span></a></li>
-    <li><a href="#list"><span>All lessons and cases</span><span data-page="list">15</span></a></li>
-    <li><a href="#record"><span>Your record, and starting again</span><span data-page="record">16</span></a></li>
-    <li><a href="#trouble"><span>When something doesn't work</span><span data-page="trouble">17</span></a></li>
-    <li><a href="#rules"><span>The rules, and who answers for them</span><span data-page="rules">18</span></a></li>
-    <li><a href="#safe"><span>Safe use, and what is simplified</span><span data-page="safe">19</span></a></li>
-    <li><a href="#quick"><span>Quick reference</span><span data-page="quick">20</span></a></li>
-    <li><a href="#words"><span>Words you will meet</span><span data-page="words">23</span></a></li>
+    <li><a href="#first"><span>Your first lesson, step by step</span><span data-page="first">9</span></a></li>
+    <li><a href="#case"><span>How to work a case</span><span data-page="case">10</span></a></li>
+    <li><a href="#files"><span>The command line</span><span data-page="files">11</span></a></li>
+    <li><a href="#packets"><span>Reading packets</span><span data-page="packets">12</span></a></li>
+    <li><a href="#routers"><span>The network and its routers</span><span data-page="routers">14</span></a></li>
+    <li><a href="#list"><span>All lessons and cases</span><span data-page="list">16</span></a></li>
+    <li><a href="#record"><span>Your record, and starting again</span><span data-page="record">18</span></a></li>
+    <li><a href="#trouble"><span>When something doesn't work</span><span data-page="trouble">19</span></a></li>
+    <li><a href="#rules"><span>The rules, and who answers for them</span><span data-page="rules">20</span></a></li>
+    <li><a href="#safe"><span>Safe use, and what is simplified</span><span data-page="safe">21</span></a></li>
+    <li><a href="#quick"><span>Quick reference</span><span data-page="quick">22</span></a></li>
+    <li><a href="#words"><span>Words you will meet</span><span data-page="words">25</span></a></li>
   </ol>
   <div class="note"><p><b>In a hurry?</b> <a href="#open">Open the lab</a>, then do <a href="#first">your first lesson</a>. You can read the rest when you need it.</p></div>
   <p><b>Not set up yet?</b> This manual is about using the lab. The steps to install it are on the <a href="https://github.com/Sharquille/payment-outage-lab#set-it-up">project's page</a>, github.com/Sharquille/payment-outage-lab, and you only need the ones for your own set-up.</p>
@@ -107,19 +107,19 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
 
 <section id="welcome">
   <h2>Welcome</h2>
-  <p>When a card is declined, the shop sees one word. Behind that word, up to four companies sent each other a message: the shop, its payment company, the card network and the customer's bank. This lab is a small copy of all of them. You pick a case, and the lab breaks something. Somebody complains, and you find the reason, repair it and explain it to them.</p>
+  <p>When a card is declined, the shop sees one word. Behind that word, up to four companies sent each other a message: the shop, its payment processor, the card network and the issuing bank, which is the bank that gave out the card. This lab is a small copy of all of them. You pick a case, and the lab breaks something. Somebody complains, and you find the reason, repair it and explain it to them.</p>
   <p>You learn payments, networks and security together, because they fail together. One wrong line in a router is also a red light on a card terminal, a queue of customers, and money that somebody loses.</p>
   <h3>Who it is for</h3>
   <ul>
-    <li><b>Beginners.</b> You need no knowledge of payments, networks or security. The six lessons start from nothing.</li>
+    <li><b>Beginners.</b> You need no knowledge of payments, networks or security. The eight lessons start from nothing.</li>
     <li><b>IT and network people</b> who want to know what an outage costs a shop, and how payment messages look on a cable.</li>
-    <li><b>Security people</b> who work, or want to work, with payment companies and banks.</li>
+    <li><b>Security people</b> who work, or want to work, with payment processors and banks.</li>
   </ul>
   <h3>What you will do</h3>
   <table>
     <thead><tr><th>Part</th><th>How many</th><th>What happens</th></tr></thead>
-    <tr><td>Lessons</td><td>6</td><td>Nothing is broken. You read a little, do something on the running system, and answer from what you see.</td></tr>
-    <tr><td>Cases</td><td>26</td><td>Something is broken, exposed or odd. You find out what, and repair it. Every case has hints.</td></tr>
+    <tr><td>Lessons</td><td>8</td><td>Nothing is broken. You do something on the running system, and answer from what you see.</td></tr>
+    <tr><td>Cases</td><td>30</td><td>Something is broken, exposed or odd. You find out what, and repair it. Every case has hints.</td></tr>
   </table>
   <h3>What you need to know about this manual</h3>
   <ul>
@@ -136,17 +136,17 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <h2>How a card payment works</h2>
   <p>A card payment is a question: can this card pay this much? It travels through several companies, and the answer comes back the same way, usually in about a second.</p>
   <figure>
-    <svg viewBox="0 0 700 196" role="img" aria-label="A sale goes from the card terminal to the payment company, the card network and the card's bank. The answer comes back the same way.">
+    <svg viewBox="0 0 700 196" role="img" aria-label="A sale goes from the card terminal to the payment processor, the card network and the issuing bank. The answer comes back the same way.">
       <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1d1b16"/></marker></defs>
       <g fill="#edf0e6" stroke="#1f1b16" stroke-width="1.2">
         <rect x="2" y="52" width="132" height="74" rx="9"/><rect x="190" y="52" width="132" height="74" rx="9"/><rect x="378" y="52" width="132" height="74" rx="9"/><rect x="566" y="52" width="132" height="74" rx="9"/>
       </g>
-      <g font-size="14" font-weight="600" text-anchor="middle"><text x="68" y="84">Card terminal</text><text x="256" y="84">Payment company</text><text x="444" y="84">Card network</text><text x="632" y="84">The card's bank</text></g>
+      <g font-size="12.5" font-weight="600" text-anchor="middle"><text x="68" y="84">Card terminal</text><text x="256" y="84">Payment processor</text><text x="444" y="84">Card network</text><text x="632" y="84">Issuing bank</text></g>
       <g font-size="11" text-anchor="middle" fill="#6f675c"><text x="68" y="104">asks for the money</text><text x="256" y="104">carries the question</text><text x="444" y="104">finds the right bank</text><text x="632" y="104">says yes or no</text></g>
       <g stroke="#1f1b16" stroke-width="1.6" fill="none"><path d="M136 78h50" marker-end="url(#a)"/><path d="M324 78h50" marker-end="url(#a)"/><path d="M512 78h50" marker-end="url(#a)"/><path d="M562 102h-50" marker-end="url(#a)"/><path d="M374 102h-50" marker-end="url(#a)"/><path d="M186 102h-50" marker-end="url(#a)"/></g>
       <text x="350" y="28" font-size="12.5" text-anchor="middle">The question: card, amount, sale ID</text>
-      <text x="350" y="160" font-size="12.5" text-anchor="middle">The answer: a response code, and an auth number if it is yes</text>
-      <text x="350" y="184" font-size="11" text-anchor="middle" fill="#6f675c">Most cases have no card network. There, the payment company talks to the bank directly.</text>
+      <text x="350" y="160" font-size="12.5" text-anchor="middle">The answer: a response code, and an auth ID if it is yes</text>
+      <text x="350" y="184" font-size="11" text-anchor="middle" fill="#6f675c">Most cases have no card network. There, the payment processor talks to the bank directly.</text>
     </svg>
   </figure>
   <p>In the lab you will meet two more names. The <b>checkout</b> is the computer behind the card terminal. The <b>switch</b> is the card network's computer.</p>
@@ -154,7 +154,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <ol>
     <li><b>One ID follows the sale.</b> Every program writes the same sale ID in its log, so you can follow one sale from end to end.</li>
     <li><b>The response code says why.</b> <code>00</code> is yes. Anything else is no, with a reason. The <a href="#quick">quick reference</a> lists them all.</li>
-    <li><b>No answer isn't "no".</b> The bank may have taken the money before the line failed. So the checkout sends a cancel, and keeps sending it until the bank confirms.</li>
+    <li><b>No answer isn't "no".</b> The bank may have taken the money before the line failed. So the checkout sends a reversal, and keeps sending it until the bank confirms.</li>
     <li><b>The shop can sell without a line, at its own risk.</b> The card approves a small sale itself, and the card terminal sends it later. If the bank then says no, the shop loses that money.</li>
     <li><b>The PIN never travels in the open between companies.</b> Either the card's chip checks it in the shop, or it is locked up and sent to the bank.</li>
   </ol>
@@ -172,7 +172,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
 
 <section id="open">
   <h2>Open the lab</h2>
-  <p>The lab is one page in a browser, plus a command line for the logs and settings. How you open them depends on where your lab runs. Docker is enough for every lesson and case. EVE-NG is an extra, for people who already have it:</p>
+  <p>The lab is one page in a browser. The six network cases also need a command line, and elsewhere it's an extra. How you open them depends on where your lab runs. Docker is enough for every lesson and case. EVE-NG is an extra, for people who already have it:</p>
   <table>
     <thead><tr><th style="width:19%">It runs in</th><th style="width:43%">Open the page</th><th>Open the command line</th></tr></thead>
     <tr><td><b>Docker, full</b></td><td>Type <code>scripts/docker.sh start</code>, then open <code>http://127.0.0.1:8090</code></td><td>In a new terminal window: <code>docker exec <span class="whole">-it</span> -u desk <span class="whole">-w /lab/drill-lab</span> <span class="whole">payment-lab-desk</span> sh -l</code></td></tr>
@@ -192,31 +192,47 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
 <section id="tour" class="flow snug">
   <h2>A tour of the page</h2>
   <p>Everything starts from one page, called Payment drills. Its green button always leads to what comes next, or back to what you were doing. If you would rather choose, click any lesson or case in the list on the left. A green dot marks the ones you have solved.</p>
-  <p>A case opens with a scene: who you are, who is calling, and what they say. You first decide how urgent it is. Then your tools appear on the right, and only the ones that this case needs. In a narrow window, they are below the steps.</p>
-  <figure style="width: 62%"><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case. What the caller says is at the top, with the three steps below it. One step is open at a time.</figcaption></figure>
-  <p>In the steps and hints, every command has a label that says where you type it. Click a command to copy it, without its label.</p>
-  <table>
-    <thead><tr><th style="width:25%">Label</th><th>Where you type it</th></tr></thead>
-    <tr><td>Command line</td><td>In the command line, in the lab's folder</td></tr>
-    <tr><td>Router</td><td>In the same window, after <code>ssh store-edge</code> or <code>ssh pay-edge</code> has taken you to that router</td></tr>
-    <tr><td>Wireshark</td><td>In the bar at the top of the Wireshark window</td></tr>
-  </table>
+  <p>A case opens with a call: who it is, and what they say. You first decide how urgent it is. Then the page shows <b>one task at a time</b> on the left, and your tools on the right. You only see the tools that the task needs. In a narrow window, they are below the task.</p>
+  <figure style="width: 78%"><img src="images/case.png" alt="A case on the lab's page"><figcaption>A case. The call is at the top, with the task below it. The tools stay next to it.</figcaption></figure>
   <table>
     <thead><tr><th style="width:25%">Part of the page</th><th>What it does</th></tr></thead>
-    <tr><td>The steps</td><td>Do what the open step says. Then the next one opens. Click a step's name to open it again.</td></tr>
-    <tr><td>Your tools</td><td>What this case needs, such as the card terminal, the sales report, a command line or Wireshark.</td></tr>
-    <tr><td>Logs and settings</td><td>The programs that matter in this case, each with its log, its settings and a Restart button. If another one stops, it appears here too.</td></tr>
-    <tr><td>Decline codes</td><td>What each response code means, in the cases about declined cards.</td></tr>
-    <tr><td>Packets</td><td>What the programs sent each other since you started, for Wireshark. Only in cases where it helps.</td></tr>
+    <tr><td>The task</td><td>What to do now, with a button for each tool that it needs. When your answer is right, the page says why, and the next task opens. The numbers above it take you back to an earlier one.</td></tr>
     <tr><td>Show a hint</td><td>One at a time, from a gentle push to the full answer. Using them is fine.</td></tr>
     <tr><td>Start this one again</td><td>Puts everything back, with new amounts and new sale IDs.</td></tr>
     <tr><td>All lessons and cases</td><td>Back to the list. What you were doing stays open until you start something else.</td></tr>
     <tr><td>Your record</td><td>What you have shown you can do, and your case file.</td></tr>
     <tr><td>Surprise me</td><td>Starts a case and hides its name, because real problems don't come with a title.</td></tr>
   </table>
+  <h3 style="break-before: page">Your tools</h3>
+  <p>Each tool has its own colour and sign, and answers one question. The page shows the ones that the open task needs. In a case, a button next to them brings out the rest, such as <b>3 more tools</b>.</p>
+  <table>
+    <thead><tr><th style="width:25%">Tool</th><th>What it answers</th></tr></thead>
+    <tr><td>Card terminal</td><td>What does the customer see? Type an amount, take a card from the wallet, and type the PIN.</td></tr>
+    <tr><td>Web shop</td><td>What does an online customer see?</td></tr>
+    <tr><td>Sales report</td><td>What does the shop think happened?</td></tr>
+    <tr><td>Switch report</td><td>What did the card network pass on, and to which bank?</td></tr>
+    <tr><td>Messages</td><td>What did the companies say to each other? Click a row to see the request and the response, field by field.</td></tr>
+    <tr><td>Connections</td><td>Who tried to reach whom, and how far did they get? <a href="#calls">The results</a> are explained below.</td></tr>
+    <tr><td>Logs</td><td>What did each company write down? Type a sale ID in the Find box to follow one sale.</td></tr>
+    <tr><td>Files</td><td>Is this file still the approved one? It shows what was changed, and can put the approved copy back.</td></tr>
+    <tr><td>Codes</td><td>What does a response code mean?</td></tr>
+    <tr><td>Papers</td><td>What was agreed, or announced?</td></tr>
+    <tr><td>Settings</td><td>Which rules do the programs follow? This is the only place where you change something.</td></tr>
+  </table>
+  <p>In Messages, Connections and Logs, press <b>Look again</b> after something new has happened.</p>
+  <h3 id="calls">How a connection can end</h3>
+  <table>
+    <thead><tr><th style="width:25%">Result</th><th>What it means</th></tr></thead>
+    <tr><td>Connected</td><td>Somebody picked up, and both sides talk.</td></tr>
+    <tr><td>Refused</td><td>The computer is there, but no program listens on that port.</td></tr>
+    <tr><td>No reply</td><td>The call got lost on the way.</td></tr>
+    <tr><td>Silent, or went quiet</td><td>Somebody picked up, but doesn't answer, or stopped answering.</td></tr>
+    <tr><td>Hung up</td><td>The other side heard the first words, and closed the line.</td></tr>
+    <tr><td>Broken off</td><td>The caller didn't trust the certificate that it saw.</td></tr>
+  </table>
   <h3>The card terminal and the two reports</h3>
   <div class="two">
-    <figure><img src="images/till.png" alt="The practice card terminal after an approved sale"><figcaption>The card terminal. Its light is green while there is a line to the bank.</figcaption></figure>
+    <figure><img src="images/till.png" alt="The practice card terminal after an approved sale"><figcaption>The card terminal and the wallet. The light is green while there is a line to the bank.</figcaption></figure>
     <div>
       <figure class="top"><img src="images/till-report.png" alt="The sales report with one sale opened"><figcaption>The sales report. Click a sale to see its steps and its ID.</figcaption></figure>
       <figure><img src="images/switch-report.png" alt="The switch report with one sale"><figcaption>The switch report, in lessons and cases that have a card network.</figcaption></figure>
@@ -229,33 +245,31 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <p>Lesson 1 follows one sale through every company. Nothing is broken, so you can't do anything wrong. The page leads you through four steps, and each one ends with a question.</p>
   <p>To begin, press <b>Start here</b>, the green button.</p>
   <ol>
-    <li><b>Meet the players.</b> Read, choose an answer, and press Check. If you aren't sure, look at the picture in <a href="#payment">How a card payment works</a>.</li>
-    <li><b>Make a sale.</b> The button in the step opens the card terminal. After the sale, open the sales report and click your sale. Its ID has 12 letters and digits. Copy it into the box and press Check.</li>
-    <li><b>Follow it.</b> The button in the step opens the command line. In Docker there is no button: the page shows a command that you type in a new terminal window on your own computer. Then click the command in the step to copy it, paste it there, and press Enter. Your sale's ID is already in it:
-    <pre><code>../scripts/trace.sh &lt;sale ID&gt; logs/*.log</code></pre>
-    You get a table of everything that the programs did, in the order it happened. The PART column says which program it was. Count the different names.</li>
-    <li><b>The proof.</b> The button opens the switch report. Your sale is there, with its auth number.</li>
+    <li><b>Who is involved?</b> Choose an answer, and press Check. If you aren't sure, look at the picture in <a href="#payment">How a card payment works</a>.</li>
+    <li><b>Sell something.</b> The card terminal is open on the right. Type an amount, pick a card in the wallet, and type the PIN. Then open the sales report and click your sale. Its ID has 12 letters and digits. Copy it into the box and press Check.</li>
+    <li><b>Follow your sale.</b> Open Logs, and type the sale ID in the Find box. You see everything that the programs wrote about it. Count the different companies.</li>
+    <li><b>Get the proof.</b> Open the switch report. Your sale is there, with its auth ID.</li>
   </ol>
   <p>If an answer says <b>Not yet</b>, look at the evidence again. You can try as often as you like.</p>
   <figure class="narrow"><img src="images/solved.png" alt="The end of lesson 1, with every answer right"><figcaption>When every answer is right, the page explains what you saw.</figcaption></figure>
-  <p>The green button below it starts the next lesson. Do all six in order. Together they give you every tool that the cases ask for.</p>
+  <p>The green button below it starts the next lesson. Do all eight in order. Together they give you every tool that the cases ask for.</p>
 </section>
 
 <section id="case" class="snug">
   <h2>How to work a case</h2>
-  <p>A case starts with a complaint, not with a fault. The person who complains tells you what they see. They are often wrong about the cause. The page has three steps for every case.</p>
+  <p>A case starts with a complaint, not with a fault. The person who complains tells you what they see. They are often wrong about the cause. Every case goes the same way.</p>
   <h3>1. How urgent is it?</h3>
   <p>Is money or card data being lost right now? Can a whole group of customers not pay? Choose Now, Today or This week. The page then says what we would choose, and why.</p>
   <h3>2. Find the cause</h3>
   <ol>
     <li><b>See it for yourself.</b> Open the card terminal and sell something with each card. Which fail, and what does it say?</li>
-    <li><b>Draw the path.</b> Checkout, payment company, bank, and in some cases a switch or routers.</li>
-    <li><b>Find the first step that goes wrong.</b> Follow one sale by its ID through the logs. The last program that saw it, and the first one that didn't, are the two ends of your problem.</li>
-    <li><b>Prove it.</b> Find the log line or the packet that shows the cause. Until then, you are guessing.</li>
+    <li><b>Draw the path.</b> Checkout, payment processor, bank, and in some cases a switch or routers.</li>
+    <li><b>Find the first step that goes wrong.</b> Follow one sale by its ID in Logs, or look in Connections. The last program that saw it, and the first one that didn't, are the two ends of your problem.</li>
+    <li><b>Prove it.</b> Find the message or the line in a log that shows the cause. Until then, you are guessing.</li>
   </ol>
   <p>Look before you restart, because a restart can destroy the evidence. And test from both ends: "It works from here" only proves that it works from there. Some cases ask what you found.</p>
   <h3>3. Repair it, and check</h3>
-  <p>Change one setting, press Restart next to that program, and try again. If it didn't help, put it back before you try something else.</p>
+  <p>In Settings, change one thing, press <b>Save and restart</b>, and try again. If a program can't start with what you typed, the old setting comes back by itself. If it didn't help, put it back before you try something else.</p>
   <p>Then press <b>Check my work</b>. It looks at your answers and makes its own test sales. A shortcut that leaves the system unsafe doesn't count, so never switch off a security check to make an error go away. The check may be the only part that is right.</p>
   <h3>After it is solved</h3>
   <p>The page says what it was, and the green button leads to the next one. There is more practice under <b>Go further, if you like</b>:</p>
@@ -269,7 +283,8 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
 </section>
 
 <section id="files">
-  <h2>Logs and settings</h2>
+  <h2>The command line</h2>
+  <p>You only need this chapter for the six network cases, or if you like to work as engineers do. When a lesson or case is solved, <b>Go further</b> says how they would have done it. In those texts, a label says where to type a command, and a click copies it.</p>
   <p>All of the lab's files are in one folder, called <code>drill-lab</code>. Each new lesson or case empties it and fills it again. When you quit the lab, the folder is deleted. Recordings that you opened with the Wireshark button stay in <code>captures</code>.</p>
   <table>
     <thead><tr><th>Folder</th><th>What it holds</th></tr></thead>
@@ -282,7 +297,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <table>
     <thead><tr><th style="width:52%">Type</th><th>To</th></tr></thead>
     <tr><td><code>tail logs/bank.log</code></td><td>See the last ten lines of the bank's log</td></tr>
-    <tr><td><code>tail -f logs/payment-company.log</code></td><td>Watch new lines arrive. Ctrl-C stops it</td></tr>
+    <tr><td><code>tail -f logs/payment-processor.log</code></td><td>Watch new lines arrive. Ctrl-C stops it</td></tr>
     <tr><td><code>grep &lt;word&gt; logs/checkout.log</code></td><td>Show only the lines with that word</td></tr>
     <tr><td><code>tail logs/bank.log | jq .</code></td><td>The same lines, with each field on its own line</td></tr>
     <tr><td><code>../scripts/trace.sh &lt;sale ID&gt; logs/*.log</code></td><td>Show one sale's journey through every program, as a table</td></tr>
@@ -290,13 +305,13 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <h3>Changing a setting</h3>
   <ol>
     <li>In the command line, open the file:
-    <pre><code>nano settings/payment-company.conf</code></pre></li>
+    <pre><code>nano settings/payment-processor.conf</code></pre></li>
     <li>Move with the arrow keys and change the line. A line that starts with <code>#</code> is switched off. Remove the <code>#</code> and the space after it to switch the line on.</li>
     <li>Press Ctrl-O and Enter to save, then Ctrl-X to close.</li>
-    <li>On the page, under Logs and settings, press Restart next to that program. A change only counts after a restart.</li>
+    <li>In Settings, press <b>Save and restart</b> under that program, or the Restart button on the page. A change only counts after a restart.</li>
   </ol>
-  <p>On the desk you can also use Text editor, in the bar at the bottom. The files are in <code>/lab/drill-lab/settings</code>.</p>
-  <div class="keep" style="break-before: page">
+  <p>On the desk you can also use <b>Text editor</b>, in the bar at the bottom.</p>
+  <div class="keep">
   <h3>Getting on a machine</h3>
   <p>In the full lab, each program has its own machine. From the desk, type <code>ssh</code> and a name from the <a href="#routers">map</a>:</p>
   <pre><code>ssh checkout</code></pre>
@@ -314,6 +329,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
 
 <section id="packets" class="flow tight">
   <h2>Reading packets</h2>
+  <p>Messages and Connections already show you what is in the recording. With Wireshark, a free program, you can look at every packet yourself. The network cases need it, and elsewhere it's an extra.</p>
   <p>A packet is one small piece of a conversation between two machines. The lab records them all from the moment a lesson or case starts, and Wireshark shows them. Packets are the best evidence there is: a log says what a program thinks it did, and a packet shows what it sent.</p>
   <h3>Open a recording</h3>
   <ol>
@@ -340,7 +356,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <tr><td><code>tcp.flags.syn == 1</code></td><td>Who tried to connect, and to which port</td></tr>
     <tr><td><code>tcp.flags.reset == 1</code></td><td>Connections that were refused or cut off</td></tr>
     <tr><td><code>tls.handshake</code></td><td>Encrypted connections being set up</td></tr>
-    <tr><td><code>http</code></td><td>What the checkout and the payment company say. Only in a recording with keys</td></tr>
+    <tr><td><code>http</code></td><td>What the checkout and the payment processor say. Only in a recording with keys</td></tr>
   </table>
   <h3>With keys, or without</h3>
   <p><b>Open in Wireshark</b> shows what a stranger on the network would see. The line from the checkout is encrypted, so it looks like noise. <b>Open with the checkout's keys</b> unlocks it. That only works because this practice card terminal writes its keys to a file, which a real card terminal must never do.</p>
@@ -357,27 +373,27 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <h2>The network and its routers</h2>
   <p>Only the full labs have a network of their own. This is its map:</p>
   <figure>
-    <svg viewBox="0 0 1240 640" role="img" aria-label="The map of the full lab: the shop, two internet providers, the payment company, the banks and the switch, and your desk below them">
+    <svg viewBox="0 0 1240 640" role="img" aria-label="The map of the full lab: the shop, two internet providers, the payment processor, the banks and the switch, and your desk below them">
       <g stroke-width="2" stroke-dasharray="7 5">
         <rect x="14" y="20" width="340" height="440" rx="14" fill="#e9f6ee" stroke="#16a34a"/><rect x="368" y="20" width="204" height="440" rx="14" fill="#f0f2f5" stroke="#64748b"/><rect x="586" y="20" width="344" height="440" rx="14" fill="#fcf1e6" stroke="#d97706"/><rect x="944" y="20" width="282" height="440" rx="14" fill="#f3eefd" stroke="#7c3aed"/><rect x="368" y="480" width="562" height="140" rx="14" fill="#eaf0fd" stroke="#2563eb"/>
       </g>
-      <g font-size="21" font-weight="600"><text x="32" y="54">The shop</text><text x="386" y="54">The internet</text><text x="604" y="54">The payment company</text><text x="962" y="54">The banks and switch</text><text x="386" y="514">Your desk</text></g>
+      <g font-size="21" font-weight="600"><text x="32" y="54">The shop</text><text x="386" y="54">The internet</text><text x="604" y="54">The payment processor</text><text x="962" y="54">The banks and switch</text><text x="386" y="514">Your desk</text></g>
       <g stroke="#334155" stroke-width="2.4" fill="none"><path d="M95 130 275 250M95 370 275 250M275 250 465 130M275 250 465 370M465 130 755 250M465 370 755 250M755 250V130M660 130H860M755 250H1010M1010 250 1130 130M1010 250H1130M1010 250 1130 370"/></g>
       <g fill="#fff" stroke="#1f1b16" stroke-width="2">
         <rect x="32" y="102" width="126" height="56" rx="9"/><rect x="32" y="342" width="126" height="56" rx="9"/><rect x="212" y="222" width="126" height="56" rx="9" fill="#cfd8c2"/><rect x="402" y="102" width="126" height="56" rx="9"/><rect x="402" y="342" width="126" height="56" rx="9"/><rect x="692" y="222" width="126" height="56" rx="9" fill="#cfd8c2"/><rect x="592" y="102" width="156" height="56" rx="9"/><rect x="768" y="102" width="154" height="56" rx="9"/><rect x="1062" y="102" width="136" height="56" rx="9"/><rect x="1062" y="222" width="136" height="56" rx="9"/><rect x="1062" y="342" width="136" height="56" rx="9"/><rect x="402" y="534" width="126" height="56" rx="9"/>
       </g>
-      <g font-size="17" text-anchor="middle"><text x="95" y="136">checkout</text><text x="95" y="376">guest-wifi</text><text x="275" y="256">store-edge</text><text x="465" y="136">provider-a</text><text x="465" y="376">provider-b</text><text x="755" y="256">pay-edge</text><text x="670" y="136">payment-company</text><text x="845" y="136">settings-server</text><text x="1130" y="136">bank</text><text x="1130" y="256">switch</text><text x="1130" y="376">harbour-bank</text><text x="465" y="568">desk</text></g>
+      <g font-size="17" text-anchor="middle"><text x="95" y="136">checkout</text><text x="95" y="376">guest-wifi</text><text x="275" y="256">store-edge</text><text x="465" y="136">provider-a</text><text x="465" y="376">provider-b</text><text x="755" y="256">pay-edge</text><text x="670" y="136">payment-processor</text><text x="845" y="136">settings-server</text><text x="1130" y="136">bank</text><text x="1130" y="256">switch</text><text x="1130" y="376">harbour-bank</text><text x="465" y="568">desk</text></g>
       <g font-size="15" fill="#6f675c"><text x="465" y="180" text-anchor="middle">main line</text><text x="465" y="420" text-anchor="middle">backup line</text><text x="548" y="558">Start here. It reaches every machine over its own</text><text x="548" y="580">cables, so breaking the shop can't lock you out.</text></g>
     </svg>
     <figcaption>The two green boxes are the routers. The other machines are small Linux systems.</figcaption>
   </figure>
-  <p><code>store-edge</code> stands in the shop, and <code>pay-edge</code> in front of the payment company. In Docker they are Linux, with FRR for the routes and nftables for the firewall, as in many cloud networks. With EVE-NG you also get Cisco's own software and a live map. Every case is in both.</p>
+  <p><code>store-edge</code> stands in the shop, and <code>pay-edge</code> in front of the payment processor. In Docker they are Linux, with FRR for the routes and nftables for the firewall, as in many cloud networks. With EVE-NG you also get Cisco's own software and a live map. Every case is in both.</p>
   <h3>Get on a router</h3>
   <p>From the desk's command line:</p>
   <pre><code>ssh store-edge</code></pre>
   <table>
     <thead><tr><th style="width:44%">Type</th><th>To see</th></tr></thead>
-    <tr><td><code>show ip route 10.70.1.10</code></td><td>Which way a packet to the payment company goes</td></tr>
+    <tr><td><code>show ip route 10.70.1.10</code></td><td>Which way a packet to the payment processor goes</td></tr>
     <tr><td><code>show ip bgp</code></td><td>Every route the other networks offered, and which one won</td></tr>
     <tr><td><code>show ip access-lists</code></td><td>What may pass, and how often each rule was used. Cisco only</td></tr>
     <tr><td><code>show logging</code></td><td>What the router threw away, and other events. Cisco only</td></tr>
@@ -412,12 +428,14 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <h3>Lessons</h3>
   <table>
     <thead><tr><th style="width:5%"></th><th style="width:36%">Lesson</th><th>What it is about</th></tr></thead>
-    <tr><td><span class="box"></span></td><td>1. One sale, from tap to yes</td><td>Who does what between a tap and an approval</td></tr>
-    <tr><td><span class="box"></span></td><td>2. Read a card message</td><td>Message types, response codes and auth numbers, in Wireshark</td></tr>
+    <tr><td><span class="box"></span></td><td>1. One sale, from card to yes</td><td>Who does what between a card and an approval</td></tr>
+    <tr><td><span class="box"></span></td><td>2. Read a card message</td><td>What the messages between two companies mean: a yes, a no, and silence</td></tr>
     <tr><td><span class="box"></span></td><td>3. Where the PIN goes</td><td>How a PIN is checked without anyone seeing it</td></tr>
-    <tr><td><span class="box"></span></td><td>4. No answer isn't no</td><td>Cancels, and selling without a line</td></tr>
+    <tr><td><span class="box"></span></td><td>4. No answer isn't no</td><td>Reversals, and selling without a line</td></tr>
     <tr><td><span class="box"></span></td><td>5. Follow the money</td><td>What the banks owe each other at the end of the day</td></tr>
     <tr><td><span class="box"></span></td><td>6. What a thief wants</td><td>Which card data may be kept, shown and sent</td></tr>
+    <tr><td><span class="box"></span></td><td>7. One message or two</td><td>When a sale takes the money, and when it only asks for it</td></tr>
+    <tr><td><span class="box"></span></td><td>8. Is it really you?</td><td>A PIN, a tap, or a yes in the bank's app, and who pays if a thief did it</td></tr>
   </table>
   <h3>Cases</h3>
   <table>
@@ -425,6 +443,12 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <tr><td><span class="box"></span></td><td>Six customers, six declines</td><td>Declined cards</td><td>Easy</td></tr>
     <tr><td><span class="box"></span></td><td>Every big order bounces</td><td>Declined cards</td><td>Medium</td></tr>
     <tr><td><span class="box"></span></td><td>"My bank says my card is fine"</td><td>Declined cards</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>A sandwich works, a full basket doesn't</td><td>Checking the customer</td><td>Easy</td></tr>
+    <tr><td><span class="box"></span></td><td>"But I did say yes!"</td><td>Checking the customer</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>The line is up, but nothing goes through</td><td>Talking to the bank</td><td>Medium</td></tr>
+    <tr><td><span class="box"></span></td><td>It only happens when it's quiet</td><td>Talking to the bank</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>"You took my money already!"</td><td>Talking to the bank</td><td>Easy</td></tr>
+    <tr><td><span class="box"></span></td><td>Approved, but the shop got nothing</td><td>Talking to the bank</td><td>Medium</td></tr>
     <tr><td><span class="box"></span></td><td>No card reaches the bank</td><td>Networks and servers</td><td>Easy</td></tr>
     <tr><td><span class="box"></span></td><td>"It's not us"</td><td>Networks and servers</td><td>Medium</td></tr>
     <tr><td><span class="box"></span></td><td>Nobody changed anything</td><td>Networks and servers</td><td>Medium</td></tr>
@@ -435,9 +459,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <tr><td><span class="box"></span></td><td>One dollar at a time</td><td>Security</td><td>Hard</td></tr>
     <tr><td><span class="box"></span></td><td>Everything works</td><td>Security</td><td>Hard</td></tr>
     <tr><td><span class="box"></span></td><td>Only online customers</td><td>Security</td><td>Hard</td></tr>
-    <tr><td><span class="box"></span></td><td>Refused, then fine</td><td>Card terminal settings</td><td>Medium</td></tr>
-    <tr><td><span class="box"></span></td><td>Refused, then fine, again</td><td>Card terminal settings</td><td>Hard</td></tr>
-    <tr><td><span class="box"></span></td><td>"Just switch the check off"</td><td>Card terminal settings</td><td>Hard</td></tr>
+    <tr><td><span class="box"></span></td><td>"Just switch the check off"</td><td>Security</td><td>Hard</td></tr>
     <tr><td><span class="box"></span></td><td>Someone else's shop</td><td>The switch</td><td>Medium</td></tr>
     <tr><td><span class="box"></span></td><td>Turned away</td><td>The switch</td><td>Medium</td></tr>
     <tr><td><span class="box"></span></td><td>Who said no?</td><td>The switch</td><td>Hard</td></tr>
@@ -490,9 +512,9 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <tr><td>"The drills program has stopped"</td><td>Wait a few seconds. In EVE-NG it starts again by itself. With <code>eve.sh</code>, check that its terminal window is still open. On your computer, start the lab again.</td></tr>
     <tr><td>"This part of the lab isn't answering"</td><td>The card terminal and the reports only run during a lesson or a case, so start one. If one is running, restart that part on the page.</td></tr>
     <tr><td>"Packets aren't being recorded"</td><td>Your computer doesn't allow it yet. See step 2 of <a href="https://github.com/Sharquille/payment-outage-lab/blob/main/docs/small-lab.md#without-docker">Without Docker</a> in the project's set-up pages. Then start the case again.</td></tr>
-    <tr><td>Wireshark opens, but <code>card</code> is red or shows nothing</td><td>Open the recording with the button on the page, or with <code>scripts/wireshark.sh</code>. They load the part that reads card messages. If the page has a list next to Recorded at, choose <code>bank</code> or <code>payment-company</code>.</td></tr>
+    <tr><td>Wireshark opens, but <code>card</code> is red or shows nothing</td><td>Open the recording with the button on the page, or with <code>scripts/wireshark.sh</code>. They load the part that reads card messages. If the page has a list next to Recorded at, choose <code>bank</code> or <code>payment-processor</code>.</td></tr>
     <tr><td>A card says it is blocked</td><td>Three wrong PINs do that, as in real life. Start the lesson or case again for new cards.</td></tr>
-    <tr><td>You repaired it, but Check my work still says no</td><td>Did you restart the program? Did you save the file? Read the lines marked Not yet: they say what the lab still sees.</td></tr>
+    <tr><td>You repaired it, but Check my work still says no</td><td>Did you press Save and restart? Read the lines marked Not yet: they say what the lab still sees.</td></tr>
     <tr><td>"Nobody used this for 8 hours"</td><td>The lab stops a case that is left open. Your record, the logs and the recording are still there. Press Start it again.</td></tr>
     <tr><td>"The folder captures holds more than 1 GB"</td><td>Your saved recordings are in there. Delete the ones you don't need.</td></tr>
     <tr><td>"Clipboard write was denied", at the bottom of the desk's screen</td><td>This comes from EVE-NG: your browser doesn't share its clipboard with it. Copy and paste inside the desk still work, and you can still click the bar behind the message.</td></tr>
@@ -518,10 +540,10 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <h3>Who answers for what</h3>
   <table>
     <thead><tr><th>Who</th><th>Answers for</th></tr></thead>
-    <tr><td>The shop</td><td>Its card terminals and its own network, and who may touch them. It also keeps a list of which rules it follows itself and which ones the payment company follows for it (12.8.5)</td></tr>
-    <tr><td>The payment company</td><td>Its servers, keys, certificates and logs, and the line to the bank or the switch</td></tr>
+    <tr><td>The shop</td><td>Its card terminals and its own network, and who may touch them. It also keeps a list of which rules it follows itself and which ones the payment processor follows for it (12.8.5)</td></tr>
+    <tr><td>The payment processor</td><td>Its servers, keys, certificates and logs, and the line to the bank or the switch</td></tr>
     <tr><td>The switch</td><td>Sending each sale to the right bank, and locking PINs again for that bank</td></tr>
-    <tr><td>The card's bank</td><td>The customer's money, checking the PIN and the card, and the yes or no</td></tr>
+    <tr><td>The issuing bank</td><td>The customer's money, checking the PIN and the card, and the yes or no</td></tr>
   </table>
   <p>A shop that pays another company to handle its cards still has to check that the company follows the rules.</p>
 </section>
@@ -542,9 +564,9 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <tr><td>You type the PIN on a web page</td><td>A sealed PIN pad locks it at once, and destroys its keys if someone opens it</td></tr>
     <tr><td>The checkout can hand over its keys, so you can read its traffic</td><td>It must never do that</td></tr>
     <tr><td>Every machine has a command line and a packet recorder</td><td>A real payment server has neither</td></tr>
-    <tr><td>The card terminal always says that it read the chip, although you only click a card</td><td>The message also tells contactless, stripe and typed-in numbers apart, and the last two are riskier</td></tr>
-    <tr><td>The web shop pays with the test card's chip and PIN</td><td>There is no chip online. The bank checks the security code, and often asks the customer to confirm in an app</td></tr>
-    <tr><td>One message asks for the money and takes it (<code>0200</code>)</td><td>Many networks only ask first (<code>0100</code>), and collect the money later</td></tr>
+    <tr><td>You click a card, and the card terminal says that you tapped it or put it in</td><td>Some shops also read the stripe or type in the number. Both are riskier, and the message says so</td></tr>
+    <tr><td>The phone in the web shop is part of the shop's page, and the test card itself signs the customer's yes</td><td>The card network sends the shop's question to the bank, and the bank's own app asks. The bank also checks the security code</td></tr>
+    <tr><td>Each sale that was only asked for is captured with its own message (<code>0220</code>)</td><td>Many networks capture with one file that holds all the sales of the day</td></tr>
     <tr><td>The line to the bank isn't encrypted until you switch it on in a case</td><td>It is encrypted from the first day</td></tr>
     <tr><td>The banks and the switch forget everything when they restart</td><td>They keep every sale for years</td></tr>
     <tr><td>The switch only shows what the banks owe each other</td><td>The money really moves, usually a day or more later</td></tr>
@@ -558,15 +580,17 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <div>
       <h3 style="margin-top:0">Message types</h3>
       <table>
-        <thead><tr><th>Type</th><th>Meaning</th></tr></thead>
-        <tr><td><code>0200</code></td><td>Sale</td></tr>
-        <tr><td><code>0210</code></td><td>Sale answer</td></tr>
-        <tr><td><code>0220</code></td><td>Saved sale, sent later</td></tr>
-        <tr><td><code>0230</code></td><td>Saved sale answer</td></tr>
-        <tr><td><code>0420</code></td><td>Cancel</td></tr>
-        <tr><td><code>0430</code></td><td>Cancel answer</td></tr>
-        <tr><td><code>0800</code></td><td>Are you there?</td></tr>
-        <tr><td><code>0810</code></td><td>Yes, I am here</td></tr>
+        <thead><tr><th style="width:24%">Type</th><th>Meaning</th></tr></thead>
+        <tr><td class="whole"><code>0100</code></td><td>Authorization: may this card pay? Only asks</td></tr>
+        <tr><td class="whole"><code>0110</code></td><td>Authorization response. The bank holds the money</td></tr>
+        <tr><td class="whole"><code>0200</code></td><td>Sale: asks, and takes the money</td></tr>
+        <tr><td class="whole"><code>0210</code></td><td>Sale response</td></tr>
+        <tr><td class="whole"><code>0220</code></td><td>Advice: captures held money, or reports an offline sale</td></tr>
+        <tr><td class="whole"><code>0230</code></td><td>Advice response</td></tr>
+        <tr><td class="whole"><code>0420</code></td><td>Reversal: takes a sale back</td></tr>
+        <tr><td class="whole"><code>0430</code></td><td>Reversal response</td></tr>
+        <tr><td class="whole"><code>0800</code></td><td>Echo test: are you there? Or a sign-on</td></tr>
+        <tr><td class="whole"><code>0810</code></td><td>The response to that</td></tr>
       </table>
     </div>
     <div>
@@ -574,20 +598,22 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
       <table>
         <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
         <tr><td><code>00</code></td><td>Approved</td></tr>
-        <tr><td><code>05</code></td><td>No, and the bank doesn't say why</td></tr>
-        <tr><td><code>12</code></td><td>The sale was already cancelled</td></tr>
-        <tr><td><code>14</code></td><td>No card has this number</td></tr>
-        <tr><td class="whole"><code>41</code>, <code>43</code></td><td>The card was reported lost, or stolen</td></tr>
-        <tr><td><code>51</code></td><td>Not enough money in the account</td></tr>
-        <tr><td><code>54</code></td><td>The card has expired</td></tr>
-        <tr><td><code>55</code></td><td>Wrong PIN</td></tr>
-        <tr><td><code>57</code></td><td>This card may not be used for this kind of sale</td></tr>
-        <tr><td><code>61</code></td><td>Over the limit for one sale</td></tr>
-        <tr><td><code>63</code></td><td>Security check failed</td></tr>
-        <tr><td><code>75</code></td><td>PIN blocked after three wrong tries</td></tr>
-        <tr><td><code>91</code></td><td>The bank can't be reached</td></tr>
-        <tr><td><code>92</code></td><td>Nobody knows which bank this card belongs to</td></tr>
-        <tr><td><code>94</code></td><td>This sale ID was already used</td></tr>
+        <tr><td><code>05</code></td><td>Do not honor: no, and the bank doesn't say why</td></tr>
+        <tr><td><code>12</code></td><td>Invalid transaction, such as a sale that was already reversed</td></tr>
+        <tr><td><code>14</code></td><td>Invalid card number</td></tr>
+        <tr><td class="whole"><code>41</code>, <code>43</code></td><td>Lost card, stolen card</td></tr>
+        <tr><td><code>51</code></td><td>Insufficient funds: not enough money in the account</td></tr>
+        <tr><td><code>54</code></td><td>Expired card</td></tr>
+        <tr><td><code>55</code></td><td>Incorrect PIN</td></tr>
+        <tr><td><code>57</code></td><td>Transaction not permitted to cardholder</td></tr>
+        <tr><td><code>58</code></td><td>Transaction not permitted to terminal</td></tr>
+        <tr><td><code>61</code></td><td>Exceeds amount limit</td></tr>
+        <tr><td><code>63</code></td><td>Security violation</td></tr>
+        <tr><td><code>65</code></td><td>First make sure that it is the customer</td></tr>
+        <tr><td><code>75</code></td><td>PIN tries exceeded: three wrong PINs</td></tr>
+        <tr><td><code>91</code></td><td>Issuer unavailable</td></tr>
+        <tr><td><code>92</code></td><td>Unable to route: nobody knows this card's bank</td></tr>
+        <tr><td><code>94</code></td><td>Duplicate transaction</td></tr>
       </table>
     </div>
   </div>
@@ -598,7 +624,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <tr><td><code>8090</code></td><td>The lab's page</td><td>Only on the desk</td></tr>
     <tr><td><code>8080</code></td><td>The card terminal and its report</td><td><code>10.50.10.10</code></td></tr>
     <tr><td><code>8092</code></td><td>The switch report</td><td>Only on the desk's own network</td></tr>
-    <tr><td><code>8443</code></td><td>The payment company</td><td><code>10.70.1.10</code></td></tr>
+    <tr><td><code>8443</code></td><td>The payment processor</td><td><code>10.70.1.10</code></td></tr>
     <tr><td><code>8445</code></td><td>The settings server</td><td><code>10.70.1.20</code></td></tr>
     <tr><td><code>5001</code></td><td>Our bank</td><td><code>10.70.2.10</code></td></tr>
     <tr><td><code>5010</code></td><td>The switch</td><td><code>10.70.2.20</code></td></tr>
@@ -606,7 +632,7 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   </table>
   <p>On one computer, every part is at <code>127.0.0.1</code>.</p>
   </div>
-  <div class="keep" style="break-before: page">
+  <div class="keep">
   <h3>What is in a card message</h3>
   <table class="fields">
     <thead><tr><th>Field</th><th>What it is</th><th>Name at work</th><th>Example</th></tr></thead>
@@ -614,20 +640,21 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
     <tr><td>4</td><td>Amount, in cents</td><td>Transaction amount</td><td><code>000000001250</code></td></tr>
     <tr><td>7</td><td>When it was sent, in UTC</td><td>Transmission date and time</td><td><code>1227025850</code></td></tr>
     <tr><td>11</td><td>Number of this one message. Every company on the way gives it a new one</td><td>STAN, trace number</td><td><code>000123</code></td></tr>
-    <tr><td>18</td><td>Kind of shop</td><td>MCC</td><td><code>5411</code>, groceries</td></tr>
-    <tr><td>22</td><td>How the card was read</td><td>POS entry mode</td><td><code>051</code>, chip</td></tr>
-    <tr><td>32</td><td>Whose shop it is. Only in cases with a switch</td><td>Acquirer ID</td><td><code>400001</code></td></tr>
+    <tr><td>18</td><td>Merchant category code: what kind of shop it is</td><td>MCC</td><td><code>5411</code>, groceries</td></tr>
+    <tr><td>22</td><td>How the card was read</td><td>POS entry mode</td><td><code>051</code>, chip. <code>071</code>, a tap. <code>812</code>, a web shop</td></tr>
+    <tr><td>32</td><td>Which payment processor is asking. In cases with a switch, and when it signs on</td><td>Acquirer ID</td><td><code>400001</code></td></tr>
     <tr><td>37</td><td>Sale ID. It stays the same all the way</td><td>RRN</td><td><code>H2KMS25JJZ3K</code></td></tr>
-    <tr><td>38</td><td>The bank's proof that it said yes</td><td>Auth number, approval code</td><td><code>000001</code></td></tr>
+    <tr><td>38</td><td>The bank's proof that it said yes</td><td>Auth ID, approval code</td><td><code>000001</code></td></tr>
     <tr><td>39</td><td>Yes, or why not</td><td>Response code, decline code</td><td><code>00</code></td></tr>
     <tr><td>41</td><td>The card terminal</td><td>Terminal ID, TID</td><td><code>STORE001</code></td></tr>
     <tr><td>42, 43</td><td>The shop, and its name and place</td><td>Merchant ID, MID</td><td><code>PRACTICESHOP001</code></td></tr>
-    <tr><td>52</td><td>The locked PIN, if the bank checks it</td><td>PIN block</td><td>16 bytes</td></tr>
-    <tr><td>55</td><td>What the chip said: its signature, its counter and the amount it signed</td><td>EMV data, DE 55</td><td>Open it in Wireshark</td></tr>
-    <tr><td>90</td><td>In a cancel, the message that it undoes</td><td>Original data elements</td><td>Type, trace number, time</td></tr>
+    <tr><td>48</td><td>What we know of the customer's yes in a web shop. <code>05</code> comes with a proof, <code>07</code> means there is none</td><td>Additional data: ECI and CAVV</td><td><code>07</code></td></tr>
+    <tr><td>52</td><td>The encrypted PIN, if the bank checks it</td><td>PIN block</td><td>16 bytes</td></tr>
+    <tr><td>55</td><td>What the chip said: its signature, its counter and the amount it signed</td><td>EMV data, DE 55</td><td>Open it in Messages</td></tr>
+    <tr><td>90</td><td>In a reversal, the message that it undoes</td><td>Original data elements</td><td>Type, STAN, time</td></tr>
   </table>
   </div>
-  <div class="keep" style="break-before: page">
+  <div class="keep">
   <h3>Commands in the project's folder</h3>
   <table>
     <thead><tr><th style="width:44%">Command</th><th>What it does</th></tr></thead>
@@ -649,25 +676,36 @@ svg text { font-family: Karla, "Segoe UI", sans-serif; fill: var(--ink); }
   <h2>Words you will meet</h2>
   <table class="long">
     <thead><tr><th style="width:25%">Word</th><th>What it means</th></tr></thead>
-    <tr><td>Acquirer</td><td>The shop's side of a payment. Here, the payment company.</td></tr>
-    <tr><td>Auth number</td><td>The number that proves the bank said yes. Also called an approval code.</td></tr>
+    <tr><td>3-D Secure</td><td>In a web shop, the bank asks the customer: is this you? Mostly in the bank's app. The shop sends the proof along with the sale.</td></tr>
+    <tr><td>Acquirer</td><td>The shop's own bank, which gets the money in for the shop. The payment processor works for it. Here, the processor does both jobs.</td></tr>
+    <tr><td>Auth ID</td><td>Authorization ID, or approval code. It proves that the bank said yes.</td></tr>
     <tr><td>BGP</td><td>How networks tell each other which addresses they can reach.</td></tr>
+    <tr><td>Capture</td><td>Taking the money that is on hold. Only then does the shop get paid.</td></tr>
     <tr><td>Certificate</td><td>A file that proves who a machine is, signed by someone you trust.</td></tr>
     <tr><td>Checkout</td><td>The computer behind the shop's card terminal. It takes the payment.</td></tr>
     <tr><td>Clearing and settlement</td><td>After the sale: the banks work out who owes what, and then the money moves.</td></tr>
+    <tr><td>Echo test</td><td>A short message that only asks: are you there?</td></tr>
     <tr><td>Firewall</td><td>Rules that decide which packets may pass.</td></tr>
+    <tr><td>Hold</td><td>Money that the bank sets apart after a yes, until it is captured.</td></tr>
+    <tr><td>Host</td><td>The trade's word for the bank's computer that answers card messages.</td></tr>
     <tr><td>ISO 8583</td><td>The format of the messages that card companies send each other.</td></tr>
-    <tr><td>Issuer</td><td>The bank that gave the customer the card.</td></tr>
+    <tr><td>Issuer, issuing bank</td><td>The bank that gave the customer the card. It decides if the card may pay.</td></tr>
     <tr><td>Key check value</td><td>A short fingerprint of a key. Two sides compare it to see if they have the same key, without showing the key.</td></tr>
     <tr><td>Log</td><td>A file in which a program writes down what it does.</td></tr>
-    <tr><td>Offline sale</td><td>A sale that the card approves by itself while there is no line. The shop carries the risk.</td></tr>
+    <tr><td>MCC</td><td>Merchant category code. Four digits that say what kind of shop it is.</td></tr>
+    <tr><td>Merchant</td><td>The trade's word for the shop.</td></tr>
+    <tr><td>Offline sale</td><td>A sale that the card approves by itself while there is no line. The shop carries the risk. Saving such sales and sending them later is called store and forward.</td></tr>
     <tr><td>On-us</td><td>The shop and the card belong to the same bank's side. In "them-on-us" the card is another bank's, and in "us-on-them" the shop is.</td></tr>
     <tr><td>Packet</td><td>One small piece of a conversation between two machines.</td></tr>
+    <tr><td>Payment processor</td><td>The company that carries the shop's card payments to the banks.</td></tr>
     <tr><td>PCI DSS</td><td>The card industry's security rules.</td></tr>
     <tr><td>Port</td><td>A numbered door on a machine. Each program listens at its own.</td></tr>
-    <tr><td>Reversal</td><td>The trade's word for a cancel: it undoes a sale whose answer never came.</td></tr>
+    <tr><td>Reversal</td><td>A message that takes a sale back, for example because its answer never came.</td></tr>
     <tr><td>Router</td><td>A machine that passes packets from one network to the next.</td></tr>
+    <tr><td>Sign-on</td><td>The first message on a new line: the payment processor says who it is.</td></tr>
+    <tr><td>Single and dual message</td><td>With a single message, a sale asks for the money and takes it. With dual message, the first one asks and a second one captures.</td></tr>
     <tr><td>Switch</td><td>The card network's computer. It finds the right bank for each card. It isn't the network switch that you plug cables into.</td></tr>
+    <tr><td>Tap</td><td>Paying by holding the card on the reader. Also called contactless.</td></tr>
     <tr><td>TLS</td><td>The encryption behind HTTPS. It hides what is sent, and proves who you are talking to.</td></tr>
   </table>
   <p>For how the lab is built, and for its limits, see <code>docs/how-it-is-built.md</code> in the project. For the network and the test results, see <code>network/README.md</code>.</p>

@@ -45,7 +45,7 @@ func main() {
 // secrets is what labcert made for this checkout and its pretend customers.
 type secrets struct {
 	roots *x509.CertPool
-	own   []tls.Certificate // shows the payment company which checkout this is
+	own   []tls.Certificate // shows the payment processor which checkout this is
 	keys  pos.Keys
 	cards []chip.Card
 }
@@ -56,9 +56,9 @@ func run(args []string) error {
 	}
 	command := args[0]
 	flags := flag.NewFlagSet("pos "+command, flag.ExitOnError)
-	gatewayURL := flags.String("gateway", "https://localhost:8443", "payment company address")
+	gatewayURL := flags.String("gateway", "https://localhost:8443", "payment processor address")
 	certs := flags.String("certs", "certs", "folder made by labcert")
-	data := flags.String("data", "data", "folder for saved sales and the cards' memory")
+	data := flags.String("data", "data", "folder for offline sales and the cards' memory")
 	terminal := flags.String("terminal", "STORE001", "this checkout's ID")
 	id := flags.String("id", "", "sale ID (pay makes a new one if empty)")
 	cardName := flags.String("card", "approve", "test card: approve, bankpin or decline (shop takes a list, and uses them in turn)")
@@ -68,10 +68,12 @@ func run(args []string) error {
 	listen := flags.String("listen", "127.0.0.1:8080", "address of the card terminal's web page (till only)")
 	perSale := flags.String("offline-sale-limit", "50.00", "largest sale allowed offline, in dollars")
 	waiting := flags.String("offline-total-limit", "200.00", "most money that may wait to be sent, in dollars")
+	tapLimit := flags.String("tap-limit", "0", "largest sale that a customer may tap, without a PIN, in dollars; 0 turns taps off (till only)")
 	tlsKeys := flags.String("tls-keys", "", "write the HTTPS session keys here, so Wireshark can unlock a recording (practice only)")
-	settingsServers := flags.String("settings-servers", "", "addresses to fetch settings from, in order, with commas between")
+	settingsServer := flags.String("settings-server", "", "address to fetch settings from")
 	webShop := flags.String("web-shop", "", "folder with the web shop's payment page (till only)")
 	webShopPolicy := flags.String("web-shop-policy", "", "what customers' browsers may load, and where they may send, as a Content-Security-Policy")
+	webShopConfirm := flags.Bool("web-shop-confirm", false, "ask customers of the web shop to confirm the order in their bank's app")
 	settingsKey := flags.String("settings-key", "", "refuse settings that weren't signed with the partner of this key")
 	flags.Parse(args[1:])
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -80,7 +82,11 @@ func run(args []string) error {
 	cents, err1 := parseDollars(*amount)
 	perSaleCents, err2 := parseDollars(*perSale)
 	waitingCents, err3 := parseDollars(*waiting)
-	if err := errors.Join(err1, err2, err3); err != nil {
+	tapCents, err4 := int64(0), error(nil)
+	if *tapLimit != "0" {
+		tapCents, err4 = parseDollars(*tapLimit)
+	}
+	if err := errors.Join(err1, err2, err3, err4); err != nil {
 		return err
 	}
 	store, err := pos.OpenStore(filepath.Join(*data, *terminal))
@@ -125,13 +131,11 @@ func run(args []string) error {
 		HTTP:       web,
 		Pad:        pad,
 		Store:      store,
-		Limits:     pos.Limits{PerSale: perSaleCents, Waiting: waitingCents},
+		Limits:     pos.Limits{PerSale: perSaleCents, Waiting: waitingCents, Tap: tapCents},
 		Log:        slog.New(slog.NewJSONHandler(os.Stderr, nil)).With("part", "checkout"),
 	}
 
-	if *settingsServers != "" {
-		client.Settings.Servers = strings.Split(strings.ReplaceAll(*settingsServers, " ", ""), ",")
-	}
+	client.Settings.Server = *settingsServer
 	if *settingsKey != "" {
 		if err := safefile.Read(*settingsKey, &client.Settings.Signer); err != nil {
 			return err
@@ -151,7 +155,7 @@ func run(args []string) error {
 		}
 		return list(store)
 	case "till":
-		return serve(ctx, client, s.cards, till.Shop{Folder: *webShop, Policy: *webShopPolicy}, *data, *listen)
+		return serve(ctx, client, s.cards, till.Shop{Folder: *webShop, Policy: *webShopPolicy, Confirm: *webShopConfirm}, *data, *listen)
 	}
 
 	var cards []*chip.Chip
@@ -235,7 +239,7 @@ func serve(ctx context.Context, client *pos.Client, cards []chip.Card, shop till
 
 func load(dir, terminal string) (s secrets, err error) {
 	s.roots, err = loadCA(filepath.Join(dir, "ca.pem"))
-	// Only needed if the payment company checks who is calling.
+	// Only needed if the payment processor checks who is calling.
 	if own, err := tls.LoadX509KeyPair(filepath.Join(dir, terminal+".pem"), filepath.Join(dir, terminal+"-key.pem")); err == nil {
 		s.own = []tls.Certificate{own}
 	}
@@ -268,7 +272,7 @@ func report(id string, result pos.Result, err error) error {
 	return err
 }
 
-// httpClient allows a sale 10 seconds. A payment company that can't be reached,
+// httpClient allows a sale 10 seconds. A payment processor that can't be reached,
 // or has hung before the line is set up, is given up on after 3.
 func httpClient(roots *x509.CertPool, own []tls.Certificate) *http.Client {
 	const setup = 3 * time.Second

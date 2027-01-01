@@ -21,7 +21,7 @@ func TestTraceShowsOneSaleAsATable(t *testing.T) {
 TIME          PART      WHAT HAPPENED
 05:11:18.000  bank      sale answered
                         code: none   amount: $12.05   balance: $1000.00
-05:11:18.070  checkout  WARNING: cancel not confirmed
+05:11:18.070  checkout  WARNING: reversal not confirmed
                         error: no line   waiting: $0.50
 `,
 		},
@@ -32,7 +32,7 @@ TIME          PART      WHAT HAPPENED
 TIME          PART      WHAT HAPPENED
 01:11:18.000  bank      sale answered
                         code: none   amount: $12.05   balance: $1000.00
-01:11:18.071  checkout  WARNING: cancel not confirmed
+01:11:18.071  checkout  WARNING: reversal not confirmed
                         error: no line   waiting: $0.50
 `,
 		},
@@ -41,7 +41,7 @@ TIME          PART      WHAT HAPPENED
 			dir := t.TempDir()
 			for name, line := range map[string]string{
 				"bank.log":     `{"time":"` + c.bank + `","level":"INFO","msg":"sale answered","part":"bank","sale":"TESTSALE0001","terminal":"STORE001","code":"","cents":1205,"balance":100000}`,
-				"checkout.log": `{"time":"` + c.checkout + `","level":"WARN","msg":"cancel not confirmed","part":"checkout","sale":"TESTSALE0001","terminal":"STORE001","error":"no line","waiting_cents":50}`,
+				"checkout.log": `{"time":"` + c.checkout + `","level":"WARN","msg":"reversal not confirmed","part":"checkout","sale":"TESTSALE0001","terminal":"STORE001","error":"no line","waiting_cents":50}`,
 			} {
 				other := strings.ReplaceAll(line, "TESTSALE0001", "OTHERSALE001")
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(other+"\n"+line+"\n"), 0o600); err != nil {

@@ -36,7 +36,7 @@ If the lab runs but something in it puzzles you, look in the [user manual](user-
 
 ## How big a computer you need
 
-| Set-up | Processors | Free memory | Memory it really uses | Free disk | Ready in |
+| Set-up | CPU cores | Free memory | Memory it really uses | Free disk | Ready in |
 |---|---|---|---|---|---|
 | Docker, full | 2 | 1 GB | About 200 MB | 3 GB to build it, 1.4 GB afterwards | 5 seconds |
 | Docker, small | 1 | 1 GB | About 20 MB | 3 GB to build it, 1.2 GB afterwards | 1 second |
@@ -44,7 +44,7 @@ If the lab runs but something in it puzzles you, look in the [user manual](user-
 | EVE-NG, small | 2 | 2 GB | About 600 MB | 3 GB to build it, 1.2 GB afterwards | Under half a minute |
 | Without Docker | 1 | 1 GB | About 100 MB | 500 MB, besides Go and Wireshark | 1 second |
 
-- For EVE-NG, these numbers are for the server. It has only been tested on a server with 16 processors, so the number of processors is advice.
+- For EVE-NG, these numbers are for the server. It has only been tested on a server with 16 CPU cores, so the number of cores is advice.
 - The spare memory is for when you check an alarm and Wireshark reads the whole recording. Wireshark and the browser on your own computer come on top.
 - Keep about 1 GB of disk free besides these numbers. A case normally writes a few megabytes, and never more than about 1 GB, however long you leave it open.
 - Every machine in Docker and EVE-NG has a memory limit, so a mistake in one can't use up the whole computer.

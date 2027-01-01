@@ -25,7 +25,7 @@ import (
 	"time"
 )
 
-const version = "0.7.0" // tag of the Docker images, and part of the lab's name
+const version = "0.7.1" // tag of the Docker images, and part of the lab's name
 
 type machine struct {
 	name    string
@@ -75,7 +75,7 @@ var full = []machine{
 	{"provider-a", "isp", internet, 256, 465, 150, []string{"store-a", "pay-a", lines}, "main line"},
 	{"provider-b", "isp", internet, 256, 465, 390, []string{"store-b", "pay-b", lines}, "backup line"},
 	{"pay-edge", "", router, 4096, 750, 270, []string{"pay-a", "pay-b", "gateway", "cards", lines}, "firewall"},
-	{"payment-company", "gateway", secure, 64, 640, 150, []string{"gateway", lines}, "10.70.1.10"},
+	{"payment-processor", "gateway", secure, 64, 655, 150, []string{"gateway", lines}, "10.70.1.10"},
 	{"settings-server", "settings", server, 64, 860, 150, []string{"gateway", lines}, "10.70.1.20"},
 	{"switch", "switch", switches, 64, 1145, 270, []string{"cards", lines}, "10.70.2.20"},
 	{"bank", "bank", server, 64, 1145, 150, []string{"cards", lines}, "10.70.2.10"},
@@ -99,7 +99,7 @@ var zones = []struct {
 }{
 	{"The shop", "10.50.10.0/24 and guest Wi-Fi 10.50.30.0/24", 20, 40, 330, 430, "22, 163, 74"},
 	{"The internet", "", 365, 40, 200, 430, "100, 116, 139"},
-	{"The payment company", "10.70.1.0/24", 580, 40, 340, 430, "217, 119, 6"},
+	{"The payment processor", "10.70.1.0/24", 580, 40, 340, 430, "217, 119, 6"},
 	{"The banks and the switch", "10.70.2.0/24", 935, 40, 280, 430, "124, 58, 237"},
 	{"Your desk", "Click desk to begin.", 365, 490, 555, 160, "37, 99, 235"},
 }

@@ -45,6 +45,41 @@ func (b *Board) Handler() http.Handler {
 		findings, err := b.check(r.Form["answer"])
 		reply(w, findings, err)
 	})
+	mux.HandleFunc("POST /api/answer", func(w http.ResponseWriter, r *http.Request) {
+		t, err := b.answer(r.FormValue("task"), r.FormValue("answer"))
+		reply(w, t, err)
+	})
+	mux.HandleFunc("GET /api/messages", func(w http.ResponseWriter, r *http.Request) {
+		var t talk
+		err := b.look(toolMessages, func(now *run) (err error) { t, err = now.messages(r.Context()); return err })
+		reply(w, t, err)
+	})
+	mux.HandleFunc("GET /api/connections", func(w http.ResponseWriter, r *http.Request) {
+		var list []connection
+		err := b.look(toolConnections, func(now *run) (err error) { list, err = now.connections(r.Context()); return err })
+		reply(w, list, err)
+	})
+	mux.HandleFunc("GET /api/files", func(w http.ResponseWriter, _ *http.Request) {
+		var list []copied
+		err := b.look(toolFiles, func(now *run) (err error) { list, err = now.compare(scenes[b.drill.id].Files); return err })
+		reply(w, list, err)
+	})
+	mux.HandleFunc("POST /api/files", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, nil, b.approve(r.FormValue("name")))
+	})
+	mux.HandleFunc("GET /api/logs", func(w http.ResponseWriter, _ *http.Request) {
+		var list []logLine
+		err := b.look(toolLogs, func(now *run) (err error) { list, err = now.logLines(); return err })
+		reply(w, list, err)
+	})
+	mux.HandleFunc("GET /api/settings", func(w http.ResponseWriter, _ *http.Request) {
+		parts, err := b.settings()
+		reply(w, parts, err)
+	})
+	mux.HandleFunc("POST /api/settings", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		reply(w, nil, b.save(r.FormValue("part"), r.Form["name"], r.Form["value"]))
+	})
 	mux.HandleFunc("POST /api/wireshark", func(w http.ResponseWriter, r *http.Request) {
 		saved, err := b.openWireshark(r, r.FormValue("at"), r.FormValue("keys") == "yes")
 		reply(w, saved, err)
@@ -87,7 +122,8 @@ func (b *Board) Handler() http.Handler {
 		if r.URL.Path != "/api/state" { // an open page asks for that by itself
 			b.unused.Reset(idleLimit)
 		}
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+		// The card terminal and the switch report are pages of other programs of the lab.
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-src "+b.lab.till("/")+" "+b.lab.report()+"; frame-ancestors 'none'")
 		w.Header().Set("Cache-Control", "no-store")
 		own.ServeHTTP(w, r)
 	})

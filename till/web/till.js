@@ -2,7 +2,7 @@
 {
   const byId = id => document.getElementById(id);
   const cards = [...document.querySelectorAll('[data-card]')];
-  let step, amount, pin, card, timer;
+  let step, amount, pin, card, tap, timer;
 
   function show(name, label, big, hint) {
     step = name;
@@ -10,23 +10,31 @@
     byId('label').textContent = label;
     byId('big').textContent = big;
     byId('hint').textContent = hint;
+    byId('ways').hidden = step !== 'way';
     for (const c of cards) {
-      c.disabled = step !== 'amount' || amount === 0;
+      c.disabled = step !== 'amount';
       c.classList.toggle('used', c.dataset.card === card);
     }
   }
   function askAmount() {
-    show('amount', 'Amount', money(amount), amount ? 'Now tap a card' : 'Type an amount, then tap a card');
+    show('amount', 'Amount', money(amount), amount ? 'Now pick a card' : 'Type an amount, then pick a card');
   }
   function start() {
     amount = 0;
     pin = '';
     card = null;
+    tap = false;
     askAmount();
   }
-  function askPIN() {
+  // Only a card terminal that takes taps has to ask.
+  function askWay() {
+    if (!tapCents) return askPIN();
+    show('way', 'Pay with the card', money(amount), 'Hold it on the reader, or put it in');
+    byId('ways').firstChild.focus();
+  }
+  function askPIN(why = 'Type the PIN: 1234') {
     show('pin', `PIN for ${money(amount)}`, '●'.repeat(pin.length) + '○'.repeat(4 - pin.length),
-      pin.length === 4 ? 'Press OK' : 'Type the PIN: 1234');
+      pin.length === 4 ? 'Press OK' : why);
   }
 
   // What the cashier needs to know: may the customer leave with the goods?
@@ -45,7 +53,7 @@
     timer = setInterval(() => {
       byId('hint').textContent = `Still waiting, ${Math.round((Date.now() - began) / 1000)} seconds`;
     }, 1000);
-    const body = JSON.stringify({ card, pin, cents: amount });
+    const body = JSON.stringify({ card, pin, cents: amount, tap });
     pin = '';
     let ending, result;
     try {
@@ -72,6 +80,7 @@
       if (key === 'Backspace') amount = Math.floor(amount / 10);
       return askAmount();
     }
+    if (step === 'way') return;
     if (/^\d$/.test(key) && pin.length < 4) pin += key;
     if (key === 'Backspace') pin = pin.slice(0, -1);
     return key === 'Enter' && pin.length === 4 ? pay() : askPIN();
@@ -81,6 +90,13 @@
     const key = e.target.closest('button');
     if (key) press(key.dataset.key || key.textContent);
   });
+  byId('ways').addEventListener('click', e => {
+    if (!e.target.dataset.way) return;
+    tap = e.target.dataset.way === 'tap' && amount <= tapCents;
+    if (tap) return pay();
+    askPIN(e.target.dataset.way === 'tap' ? `Over ${money(tapCents)}, a tap isn't enough. The card is in the reader now. Type the PIN: 1234` : undefined);
+    byId('go').focus();
+  });
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // Enter and Space already press the button that has the focus.
@@ -88,28 +104,32 @@
     if (/^(\d|Enter|Escape|Backspace)$/.test(e.key)) press(e.key);
   });
   for (const c of cards) {
+    // The pocket of the wallet tells what the card can do.
+    const tell = () => { byId('pocket').textContent = c.querySelector('small').textContent; };
+    c.addEventListener('pointerenter', tell);
+    c.addEventListener('focus', tell);
     c.addEventListener('click', () => {
+      if (amount === 0) {
+        byId('hint').textContent = 'First type an amount. Then pick the card';
+        return;
+      }
       card = c.dataset.card;
-      askPIN();
       byId('go').focus();
+      askWay();
     });
   }
-  byId('syncnow').addEventListener('click', async () => {
-    byId('syncnow').disabled = true;
-    byId('steps').replaceChildren('Synchronizing');
-    let steps;
+  byId('fetch').addEventListener('click', async () => {
+    byId('fetch').disabled = true;
+    byId('fetched').textContent = 'Asking for new settings';
+    let said;
     try {
-      steps = await (await fetch('api/sync', { method: 'POST' })).json();
+      said = await (await fetch('api/settings', { method: 'POST' })).json();
     } catch {
-      steps = [{ text: 'The card terminal did not answer' }];
+      said = { text: 'The card terminal did not answer' };
     }
-    byId('steps').replaceChildren(...steps.map(step => {
-      const line = document.createElement('li');
-      line.textContent = step.text;
-      line.className = step.ok ? '' : 'bad';
-      return line;
-    }));
-    byId('syncnow').disabled = false;
+    byId('fetched').textContent = said.text;
+    byId('fetched').className = said.ok ? '' : 'bad';
+    byId('fetch').disabled = false;
   });
   start();
 }

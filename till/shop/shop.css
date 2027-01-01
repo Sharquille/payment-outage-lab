@@ -23,3 +23,9 @@ button { font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var
 #answer.good { color: var(--leaf); }
 #answer.bad { color: #b3261e; }
 #answer.wait { color: #8a4b00; }
+/* The customer's phone lies on top of the shop. */
+[hidden] { display: none !important; }
+#phone { position: fixed; right: max(5vw, 16px); bottom: 24px; width: min(280px, calc(100vw - 32px)); padding: 34px 22px 30px; border: 9px solid #14191c; border-radius: 34px; background: #fff; text-align: center; box-shadow: 0 14px 44px #0006; }
+#phone h2 { margin: 18px 0; }
+#phone button { width: 100%; margin-top: 10px; padding: 12px; }
+#yes { background: var(--leaf); color: #fff; }

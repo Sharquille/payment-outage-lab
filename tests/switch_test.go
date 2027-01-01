@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"payment-outage-lab/bank"
 	"payment-outage-lab/cardmsg"
@@ -17,17 +18,17 @@ import (
 	"payment-outage-lab/pos"
 )
 
-// throughSwitch puts a switch behind the payment company, with a second bank
+// throughSwitch puts a switch behind the payment processor, with a second bank
 // that has the bank PIN card and its own PIN key.
 func (l *lab) throughSwitch(t *testing.T) (harbour *bank.Server, stopHarbour func()) {
 	t.Helper()
-	harbour = &bank.Server{Log: l.logger("harbour"), PINKey: testKey(7), Ledger: bank.NewLedger([]bank.Account{
+	harbour = &bank.Server{Log: l.logger("harbour"), PINKey: testKey(7), HangUpAfter: 30 * time.Second, Ledger: bank.NewLedger([]bank.Account{
 		{Number: bankCard, PIN: pin, ChipKey: l.cards[bankCard].Key, Cents: opening},
 	})}
 	return harbour, l.newSwitch(t, l.bankAddr, harbour)
 }
 
-// newSwitch starts a switch that remembers nothing, and a payment company and
+// newSwitch starts a switch that remembers nothing, and a payment processor and
 // checkout that use it.
 func (l *lab) newSwitch(t *testing.T, ourBank string, harbour *bank.Server) (stopHarbour func()) {
 	t.Helper()
@@ -42,7 +43,7 @@ func (l *lab) newSwitch(t *testing.T, ourBank string, harbour *bank.Server) (sto
 	theirs := listen()
 	go harbour.Serve(theirs)
 
-	// As in real life, the switch gives up before the payment company does.
+	// As in real life, the switch gives up before the payment processor does.
 	impatient := timing
 	impatient.Answer /= 2
 	banks := map[string]*gateway.BankLine{}
@@ -143,7 +144,7 @@ func TestOneSaleIDCannotChargeTwoBanks(t *testing.T) {
 	}
 }
 
-// The payment company and the switch both restart. Only the file of used sale IDs
+// The payment processor and the switch both restart. Only the file of used sale IDs
 // still knows that the first bank has had this one.
 func TestOneSaleIDCannotChargeTwoBanksAfterEverythingRestarts(t *testing.T) {
 	l := start(t)
@@ -154,7 +155,7 @@ func TestOneSaleIDCannotChargeTwoBanksAfterEverythingRestarts(t *testing.T) {
 	first := l.pay(t, id, goodCard, 10_00)
 	wantStatus(t, first, pos.Approved)
 
-	l.newSwitch(t, ourBank, harbour) // and a new payment company
+	l.newSwitch(t, ourBank, harbour) // and a new payment processor
 	if r, err := l.checkout.Pay(t.Context(), id, l.insert(t, bankCard), pin, 10_00); err == nil {
 		t.Errorf("the second card got %+v", r)
 	}
@@ -199,7 +200,7 @@ func TestOneBankAwayDoesNotHoldUpTheOther(t *testing.T) {
 }
 
 // Field 90 must name the message that the receiver saw. The switch gives every
-// message a new trace number, so it has to translate.
+// message a new STAN, so it has to translate.
 func TestCancelNamesTheSaleItUndoes(t *testing.T) {
 	for name, through := range map[string]bool{"straight to the bank": false, "through a switch": true} {
 		t.Run(name, func(t *testing.T) {
@@ -207,7 +208,7 @@ func TestCancelNamesTheSaleItUndoes(t *testing.T) {
 			if through {
 				l.throughSwitch(t)
 			}
-			for range 3 { // sales for the other bank, so the two lines' trace numbers drift apart
+			for range 3 { // sales for the other bank, so the two lines' STANs drift apart
 				l.pay(t, pos.NewSaleID(), bankCard, 1_00)
 			}
 			id := pos.NewSaleID()
@@ -221,7 +222,7 @@ func TestCancelNamesTheSaleItUndoes(t *testing.T) {
 					continue
 				}
 				into := &sale
-				if strings.Contains(line, `"msg":"cancel confirmed"`) {
+				if strings.Contains(line, `"msg":"reversal confirmed"`) {
 					into = &cancel
 				}
 				if err := json.Unmarshal([]byte(line), into); err != nil {

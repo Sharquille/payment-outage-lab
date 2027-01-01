@@ -1,8 +1,8 @@
 // Package pinlock locks a PIN at the PIN pad, re-locks it at the payment
-// company, and opens it at the bank.
+// processor, and opens it at the bank.
 //
 // The pad uses AES DUKPT (ANSI X9.24-3): every PIN gets its own key, worked out
-// from the pad's key and a counter. The locked PIN is an ISO 9564 format 4
+// from the pad's key and a counter. The encrypted PIN is an ISO 9564 format 4
 // block, which also depends on the card number, so it is no use with another
 // card. Real systems do the work of Relock and Open inside a sealed hardware
 // box; here it is ordinary code.
@@ -32,7 +32,7 @@ type Locked struct {
 }
 
 // PadKey returns the key loaded into one checkout's PIN pad. The payment
-// company can work it out again from its base key and the terminal ID.
+// processor can work it out again from its base key and the terminal ID.
 func PadKey(base []byte, terminal string) ([]byte, error) {
 	if len(terminal) != 8 {
 		return nil, errors.New("terminal ID must be 8 characters")
@@ -110,7 +110,7 @@ func Relock(base, bankKey []byte, terminal string, l Locked, card string) (strin
 	}
 	block, err := hex.DecodeString(l.Block)
 	if err != nil {
-		return "", errors.New("locked PIN is not hexadecimal")
+		return "", errors.New("encrypted PIN is not hexadecimal")
 	}
 	padKey, err := PadKey(base, terminal)
 	if err != nil {

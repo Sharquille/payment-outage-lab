@@ -42,8 +42,8 @@ func Machines(inDocker bool) place { return &machines{docker: inDocker, ways: ma
 func (*machines) host(service string) string {
 	return map[string]string{
 		"till":    "0.0.0.0", // its own network, and the desk's
-		"company": "10.70.1.10", "settings": "10.70.1.20", "old-settings": "10.70.1.20",
-		"stranger": "127.0.0.1", // hides on the payment company's own machine
+		"company": "10.70.1.10", "settings": "10.70.1.20",
+		"stranger": "127.0.0.1", // hides on the payment processor's own machine
 		"bank":     "10.70.2.10", "switch": "10.70.2.20", "harbour": "10.70.2.30",
 		"report": "10.99.0.15",
 	}[service]
@@ -107,9 +107,9 @@ func webMachine(service string) string {
 
 func (*machines) words() map[string]string {
 	return map[string]string{
-		"on-payment-company": "ssh payment-company ",
-		"bank-state":         "ssh bank ps -o pid,stat,args",
-		"listeners":          "ssh payment-company netstat -ltnp",
+		"on-payment-processor": "ssh payment-processor ",
+		"bank-state":           "ssh bank ps -o pid,stat,args",
+		"listeners":            "ssh payment-processor netstat -ltnp",
 	}
 }
 
@@ -118,7 +118,7 @@ func (*machines) words() map[string]string {
 func (m *machines) opens(l *lab) map[string]string {
 	p := l.ports
 	return map[string]string{
-		checkoutPart: tcpPorts(p.Company, p.Settings, p.OldSettings),
+		checkoutPart: tcpPorts(p.Company, p.Settings),
 		companyPart:  tcpPorts(p.Bank, p.Stranger, p.Harbour, p.Switch),
 		switchPart:   tcpPorts(p.Bank, p.Harbour),
 		harbourPart:  tcpPorts(p.Switch),
